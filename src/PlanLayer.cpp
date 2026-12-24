@@ -93,8 +93,23 @@ void PlanLayer::ccTouchMoved(CCTouch* touch, CCEvent*) {
 	this->moveMap(touch->getDelta());
 }
 
+// Scroll up to zoom in, scroll down to zoom out.
 bool PlanLayer::scrollWheel(float y, float) {
-	this->moveMap({ 0, y });
+	// Don't zoom if a pop-up is open.
+	auto scene = CCDirector::get()->getRunningScene();
+	if (!scene || scene->getChildByType<FLAlertLayer>(0)) return false;
+
+	// TRY THIS: these are the furthest you can zoom out and in.
+	constexpr float smallest = .4f, biggest = 2.f;
+
+	auto mouse = getMousePos();
+	auto spotUnderMouse = m_map->convertToNodeSpace(mouse);
+
+	float zoom = std::pow(1.01f, -std::clamp(y, -30.f, 30.f));
+	m_map->setScale(std::clamp(m_map->getScale() * zoom, smallest, biggest));
+
+	// Zooming moves things, so slide the map back to keep the mouse on the same spot.
+	this->moveMap(mouse - m_map->convertToWorldSpace(spotUnderMouse));
 	return true;
 }
 
@@ -110,11 +125,12 @@ void PlanLayer::moveMap(CCPoint amount) {
 			top = std::max(top, position.y);
 		}
 	}
+	float zoom = m_map->getScale();
 	auto middle = CCDirector::get()->getWinSize() / 2;
 	auto position = m_map->getPosition() + amount;
 	m_map->setPosition({
-		std::clamp(position.x, middle.width - right, middle.width - left),
-		std::clamp(position.y, middle.height - top, middle.height - bottom)
+		std::clamp(position.x, middle.width - right * zoom, middle.width - left * zoom),
+		std::clamp(position.y, middle.height - top * zoom, middle.height - bottom * zoom)
 	});
 }
 
