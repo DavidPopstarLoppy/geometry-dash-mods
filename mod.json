@@ -1,0 +1,19 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "davidpopstarloppy.level-plan",
+	"name": "Level Plan",
+	"version": "v1.0.0",
+	"developer": "DavidPopstarLoppy",
+	"description": "Make your own path of levels. Beat one to unlock the next!",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	}
+}
