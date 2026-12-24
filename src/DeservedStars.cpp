@@ -37,12 +37,12 @@ constexpr std::array<double, 31> DEMON_STARS = {
 	28,     // 22 Supreme
 	30,     // 23 Ultimate
 	32,     // 24 Horrendous
-	// After Horrendous it goes up by 5.
+	// The hardest demons get special amounts.
 	37,     // 25 Inhumane
-	42,     // 26 Slaughter
-	47,     // 27 Apocalyptic
-	52,     // 28 Divine
-	57,     // 29 Silent
+	40,     // 26 Slaughter
+	50,     // 27 Apocalyptic
+	65,     // 28 Divine
+	75,     // 29 Silent
 	100     // 30 Infinite
 };
 
