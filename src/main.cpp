@@ -25,6 +25,94 @@ static CCNode* planButtonPicture() {
 	return picture;
 }
 
+// Puts a level on a path and says so.
+static void addLevel(GJGameLevel* level, int path, int spot) {
+	plan::add(path, spot, level->m_levelID.value(), level->m_levelName);
+	Notification::create(fmt::format("Added to {}!", plan::PATHS[path]), NotificationIcon::Success)->show();
+}
+
+// Asks which level the new one should go after. Shows 4 choices at a time.
+class ChooseSpotPopup : public Popup {
+protected:
+	static constexpr int PER_PAGE = 4;
+
+	Ref<GJGameLevel> m_level;
+	int m_path = 0;
+	int m_page = 0;
+	CCMenu* m_choices = nullptr;
+	CCMenuItemSpriteExtra* m_back = nullptr;
+	CCMenuItemSpriteExtra* m_next = nullptr;
+
+	bool init(GJGameLevel* level, int path) {
+		if (!Popup::init(340, 220)) return false;
+		m_level = level;
+		m_path = path;
+		this->setTitle("After which level?");
+
+		m_choices = CCMenu::create();
+		m_choices->setPosition({ 0, 0 });
+		m_mainLayer->addChild(m_choices);
+
+		auto arrows = CCMenu::create();
+		arrows->setPosition({ 0, 0 });
+		m_mainLayer->addChild(arrows);
+
+		m_back = CCMenuItemExt::createSpriteExtra(
+			CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"), [this](auto) { this->showPage(m_page - 1); }
+		);
+		m_back->setPosition({ 26, 100 });
+		arrows->addChild(m_back);
+
+		auto nextPicture = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+		nextPicture->setFlipX(true);
+		m_next = CCMenuItemExt::createSpriteExtra(nextPicture, [this](auto) { this->showPage(m_page + 1); });
+		m_next->setPosition({ 314, 100 });
+		arrows->addChild(m_next);
+
+		this->showPage(0);
+		return true;
+	}
+
+	void showPage(int page) {
+		m_page = page;
+		m_choices->removeAllChildren();
+
+		// Choice 0 is the start of the path, choice 1 is after the first level, and so on.
+		auto& levels = plan::levels(m_path);
+		int choices = levels.size() + 1;
+		for (int row = 0; row < PER_PAGE; row++) {
+			int spot = page * PER_PAGE + row;
+			if (spot >= choices) break;
+
+			auto text = spot == 0 ? std::string("Put it first") : fmt::format("{}. {}", spot, levels[spot - 1].name);
+			auto picture = ButtonSprite::create(text.c_str(), "goldFont.fnt", spot == 0 ? "GJ_button_02.png" : "GJ_button_01.png");
+			picture->setScale(std::min(.75f, 230 / picture->getContentSize().width));
+			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, spot](auto) { this->choose(spot); });
+			button->setPosition({ 170, 160.f - row * 36 });
+			m_choices->addChild(button);
+		}
+
+		m_back->setVisible(page > 0);
+		m_next->setVisible((page + 1) * PER_PAGE < choices);
+	}
+
+	void choose(int spot) {
+		addLevel(m_level, m_path, spot);
+		this->onClose(nullptr);
+	}
+
+public:
+	static ChooseSpotPopup* create(GJGameLevel* level, int path) {
+		auto popup = new ChooseSpotPopup();
+		if (popup->init(level, path)) {
+			popup->autorelease();
+			return popup;
+		}
+		delete popup;
+		return nullptr;
+	}
+};
+
 // Asks which path a level should go on.
 class ChoosePathPopup : public Popup {
 protected:
@@ -36,7 +124,7 @@ protected:
 		this->setTitle("Choose this level?");
 
 		auto text = CCLabelBMFont::create(
-			fmt::format("Where should {} go?", std::string(level->m_levelName)).c_str(), "bigFont.fnt"
+			fmt::format("What path should {} go on?", std::string(level->m_levelName)).c_str(), "bigFont.fnt"
 		);
 		text->limitLabelWidth(260, .4f, .1f);
 		text->setPosition({ 150, 145 });
@@ -57,8 +145,9 @@ protected:
 	}
 
 	void choose(int path) {
-		plan::add(path, m_level->m_levelID.value(), m_level->m_levelName);
-		Notification::create(fmt::format("Added to {}!", plan::PATHS[path]), NotificationIcon::Success)->show();
+		// An empty path has nothing to go after, so just add it.
+		if (plan::levels(path).empty()) addLevel(m_level, path, 0);
+		else ChooseSpotPopup::create(m_level, path)->show();
 		this->onClose(nullptr);
 	}
 

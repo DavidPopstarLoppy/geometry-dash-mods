@@ -21,7 +21,8 @@ namespace plan {
 	// Which path a level is on, or -1 if it isn't on one.
 	int pathOf(int levelID);
 
-	void add(int path, int levelID, const std::string& name);
+	// Spot 0 is the start of the path, 1 is after the first level, and so on.
+	void add(int path, int spot, int levelID, const std::string& name);
 	void remove(int levelID);
 
 	void setSkipped(int levelID, bool skipped);

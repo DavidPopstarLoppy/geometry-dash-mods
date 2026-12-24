@@ -44,9 +44,11 @@ int plan::pathOf(int levelID) {
 	return -1;
 }
 
-void plan::add(int path, int levelID, const std::string& name) {
+void plan::add(int path, int spot, int levelID, const std::string& name) {
 	if (pathOf(levelID) != -1) return;
-	paths()[path].push_back({ levelID, name, false });
+	auto& list = paths()[path];
+	spot = std::clamp(spot, 0, static_cast<int>(list.size()));
+	list.insert(list.begin() + spot, PlanLevel { levelID, name, false });
 	save(path);
 }
 

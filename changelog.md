@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Choose which level a new one goes after.
+
 # v1.1.0
 
 - Right click a level to skip it.
