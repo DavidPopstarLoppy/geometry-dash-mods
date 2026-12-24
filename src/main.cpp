@@ -1,5 +1,7 @@
 #include "DeservedStars.hpp"
+#include <capeling.garage-stats-menu/stats_api.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
+#include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/ProfilePage.hpp>
@@ -18,30 +20,41 @@ class $modify(DSStats, GameStatsManager) {
 	}
 };
 
-// Main menu: a button that shows your total.
+// Main menu: count beaten levels each time it opens.
 class $modify(DSMenuLayer, MenuLayer) {
 	bool init() {
 		if (!MenuLayer::init()) return false;
-
 		ds::countBeatenLevels();
-
-		if (auto menu = this->getChildByID("bottom-menu")) {
-			auto button = CCMenuItemSpriteExtra::create(ds::star(44.f), this, menu_selector(DSMenuLayer::onDeservedStars));
-			button->setID("deserved-stars-button"_spr);
-			menu->addChild(button);
-			menu->updateLayout();
-		}
 		return true;
-	}
-
-	void onDeservedStars(CCObject*) {
-		FLAlertLayer::create("Deserved Stars", fmt::format(
-			"You have <cy>{} Deserved Stars</c>\nfrom <cg>{}</c> beaten levels!",
-			ds::text(ds::total()), ds::levelCount()
-		), "OK")->show();
 	}
 };
 
+// The garage's stats list only takes whole numbers, so once it has made
+// our row we swap in the exact total (like 975.5).
+static void showExactTotal(CCNode* star) {
+	auto row = star->getParent();
+	if (!row) return;
+	for (auto child : CCArrayExt<CCNode*>(row->getChildren())) {
+		if (auto label = typeinfo_cast<Label*>(child)) {
+			label->setString(ds::text(ds::total()).c_str());
+			row->updateLayout();
+			return;
+		}
+	}
+}
+
+// Garage: adds your total to the list of stats in the top right.
+class $modify(DSGarageLayer, GJGarageLayer) {
+	bool init() {
+		stats_api::registerStatItem("deserved-stars"_spr, []() -> CCNode* {
+			auto star = ds::star(15.f);
+			Loader::get()->queueInMainThread([star = Ref<CCNode>(star)] { showExactTotal(star); });
+			return star;
+		}, static_cast<int>(ds::total()), .375f);
+
+		return GJGarageLayer::init();
+	}
+};
 // Level page: shows how many DS the level gives.
 class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 	bool init(GJGameLevel* level, bool challenge) {
