@@ -85,6 +85,13 @@ static void save() {
 	Mod::get()->setSavedValue("earned", earned());
 }
 
+// Autos are the 1-star levels. Main levels don't count as autos,
+// because Stereo Madness gives 1 star but you really have to play it!
+static bool isAuto(GJGameLevel* level) {
+	if (level->m_levelType == GJLevelType::Main) return false;
+	return level->m_autoLevel || level->m_stars.value() == 1;
+}
+
 static bool isBeaten(GJGameLevel* level) {
 	auto stats = GameStatsManager::get();
 	if (level->m_levelType == GJLevelType::Main) return stats->hasCompletedMainLevel(level->m_levelID.value());
@@ -93,6 +100,9 @@ static bool isBeaten(GJGameLevel* level) {
 
 // Writes a level into the list. Returns true if the list changed.
 static bool record(GJGameLevel* level) {
+	// Autos give nothing, so take them off the list if they're on it.
+	if (isAuto(level)) return earned().erase(fmt::to_string(level->m_levelID.value())) > 0;
+
 	auto amount = ds::worth(level);
 	if (amount <= 0) return false;
 
@@ -109,7 +119,7 @@ static bool record(GJGameLevel* level) {
 }
 
 double ds::worth(GJGameLevel* level) {
-	if (!level) return 0;
+	if (!level || isAuto(level)) return 0;
 	if (!isDemon(level)) return std::max(level->m_stars.value(), 0);
 
 	auto found = s_demons.find(level->m_levelID.value());
@@ -126,7 +136,10 @@ double ds::award(GJGameLevel* level) {
 }
 
 void ds::countBeatenLevels() {
-	bool changed = false;
+	// Older versions gave autos 1 DS. Main levels have IDs up to 22, so leave those alone.
+	bool changed = std::erase_if(earned(), [](auto& entry) {
+		return entry.second == 1 && numFromString<int>(entry.first).unwrapOr(0) > 22;
+	}) > 0;
 	auto manager = GameLevelManager::get();
 
 	// The main levels, then the four platformer towers.

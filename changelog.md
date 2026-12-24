@@ -1,3 +1,8 @@
+# v1.2.0
+
+- Auto levels give 0 Deserved Stars.
+- Deserved Stars now fly in on the level complete screen, like normal stars.
+
 # v1.1.0
 
 - Your Deserved Stars now show in the garage.

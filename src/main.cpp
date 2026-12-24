@@ -1,5 +1,7 @@
 #include "DeservedStars.hpp"
+#include <arcticwoof.currency-reward-api/API.hpp>
 #include <capeling.garage-stats-menu/stats_api.hpp>
+#include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
@@ -8,14 +10,56 @@
 
 using namespace geode::prelude;
 
+// The amount from the level that was just beaten.
+static double s_lastReward = 0;
+
 // Beating a level: give out the Deserved Stars.
 class $modify(DSStats, GameStatsManager) {
 	void completedLevel(GJGameLevel* level) {
 		GameStatsManager::completedLevel(level);
 
 		auto amount = ds::award(level);
-		if (amount > 0) {
-			Notification::create(fmt::format("+{} Deserved Stars!", ds::text(amount)), ds::star(24.f), 3.f)->show();
+		if (amount <= 0) return;
+
+		// Line the stars up for the level complete screen. The animation
+		// only counts in whole numbers, so round the totals down.
+		int after = static_cast<int>(ds::total());
+		int before = static_cast<int>(ds::total() - amount);
+		if (auto reward = arcticwoof::CurrencyQueue::createWithSprite(ds::star(30.f), "deserved-stars"_spr, true)) {
+			reward->setFlyingCurrencySprite(CCSprite::create("deserved-star-small.png"_spr));
+			reward->setValue(before);
+			reward->setCount(after - before);
+			reward->setColor({ 255, 225, 80 });
+			s_lastReward = amount;
+		}
+	}
+};
+
+// Level complete screen: Currency Reward API plays the star animation,
+// then we fix the text so it shows the exact amount (like +13.5).
+class $modify(DSEndLevelLayer, EndLevelLayer) {
+	static void onModify(auto& self) {
+		(void)self.setHookPriorityAfterPost("EndLevelLayer::playEndEffect", "arcticwoof.currency-reward-api");
+	}
+
+	void playEndEffect() {
+		EndLevelLayer::playEndEffect();
+		if (s_lastReward <= 0) return;
+
+		auto column = m_mainLayer->getChildByID("currency-reward-column");
+		if (!column) return;
+
+		auto texture = CCTextureCache::get()->addImage("deserved-star.png"_spr, false);
+		for (auto row : CCArrayExt<CCNode*>(column->getChildren())) {
+			auto content = row->getChildByType<CCNode>(0);
+			if (!content) continue;
+			auto star = content->getChildByType<CCSprite>(0);
+			auto label = content->getChildByType<Label>(0);
+			if (!star || !label || star->getTexture() != texture) continue;
+
+			label->setString(("+" + ds::text(s_lastReward)).c_str());
+			s_lastReward = 0;
+			return;
 		}
 	}
 };
@@ -62,7 +106,7 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 
 		auto amount = ds::worth(level);
 		auto menu = this->getChildByID("left-side-menu");
-		if (amount <= 0 || !menu) return true;
+		if (level->m_stars.value() <= 0 || !menu) return true;
 
 		auto picture = CCNode::create();
 		picture->setContentSize({ 40.f, 46.f });
