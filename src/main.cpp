@@ -17,6 +17,10 @@ class $modify(LFLevelPage, LevelPage) {
 		// -2 is The Tower, and real levels are above 0.
 		int id = level->m_levelID.value();
 		if (id > 0 || id == -2) return;
+
+		// The game can update the same page twice, so don't add a second island.
+		if (this->getChildByID("farm-menu"_spr)) return;
+
 		auto label = typeinfo_cast<CCLabelBMFont*>(this->getChildByID("coming-soon-label"));
 		if (!label) return;
 

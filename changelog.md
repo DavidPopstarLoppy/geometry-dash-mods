@@ -1,3 +1,7 @@
+# v1.1.1
+
+- Only one farm island shows on the main levels page.
+
 # v1.1.0
 
 - The Farming Shop asks if you want to buy or sell.
