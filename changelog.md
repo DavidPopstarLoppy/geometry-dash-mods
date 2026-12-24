@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Only rated levels make plants grow.
+
 # v1.1.1
 
 - Only one farm island shows on the main levels page.

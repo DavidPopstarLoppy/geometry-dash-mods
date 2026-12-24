@@ -143,7 +143,7 @@ void FarmLayer::drawPlot(int index) {
 
 	auto text = CCLabelBMFont::create(plot.isReady()
 		? "Click to harvest!"
-		: fmt::format("requires: {} non auto levels beaten", farm::LEVELS_TO_GROW).c_str(), "bigFont.fnt");
+		: fmt::format("requires: {} rated non auto levels beaten", farm::LEVELS_TO_GROW).c_str(), "bigFont.fnt");
 	text->limitLabelWidth(PLOT_WIDTH + 6, .4f, .1f);
 	text->setPosition(position - CCPoint { 0, PLOT_HEIGHT / 2 + 5 });
 	if (plot.isReady()) text->setColor({ 120, 255, 120 });

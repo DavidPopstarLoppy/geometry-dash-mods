@@ -54,14 +54,19 @@ static bool isAuto(GJGameLevel* level) {
 	return level->m_autoLevel || level->m_stars.value() == 1;
 }
 
-// Beating a level makes the wheat grow.
+// Rated levels give stars or moons. The main levels count as rated too.
+static bool isRated(GJGameLevel* level) {
+	return level->m_levelType == GJLevelType::Main || level->m_stars.value() > 0;
+}
+
+// Beating a rated level makes the wheat grow.
 class $modify(LFPlayLayer, PlayLayer) {
 	void levelComplete() {
 		PlayLayer::levelComplete();
 
 		// Practice mode, start positions and levels in your own editor don't count.
 		if (m_isPracticeMode || m_isTestMode) return;
-		if (m_level->m_levelType == GJLevelType::Editor || isAuto(m_level)) return;
+		if (m_level->m_levelType == GJLevelType::Editor || isAuto(m_level) || !isRated(m_level)) return;
 
 		auto growth = farm::levelBeaten(m_level->m_levelID.value());
 		if (growth.ready > 0) {
