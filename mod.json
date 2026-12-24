@@ -1,0 +1,23 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "davidpopstarloppy.deserved-stars",
+	"name": "Deserved Stars",
+	"version": "v1.0.0",
+	"developer": "DavidPopstarLoppy",
+	"description": "A badly drawn currency that pays what each demon deserves.",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3",
+		"hiimjustin000.demons_in_between": {
+			"version": ">=v1.7.6",
+			"required": false
+		}
+	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	}
+}
