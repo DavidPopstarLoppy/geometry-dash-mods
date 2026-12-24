@@ -1,3 +1,7 @@
+# v1.3.1
+
+- The garage shows your total rounded to the nearest whole number. The real total keeps its decimals.
+
 # v1.3.0
 
 - You now get part of a level's Deserved Stars for your best percent: 10% of a level worth 10 gives 1.
