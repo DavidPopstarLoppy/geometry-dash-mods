@@ -29,20 +29,21 @@ constexpr std::array<double, 31> DEMON_STARS = {
 	19,     // 15 Insane
 	20,     // 16 Cruel
 	21,     // 17 Crazy
-	// David's list stopped at Crazy, so these keep going up by 1.
 	22,     // 18 Bizarre
 	23,     // 19 Brutal
 	24,     // 20 Extreme
-	25,     // 21 Radical
-	26,     // 22 Supreme
-	27,     // 23 Ultimate
-	28,     // 24 Horrendous
-	29,     // 25 Inhumane
-	30,     // 26 Slaughter
-	31,     // 27 Apocalyptic
-	32,     // 28 Divine
-	33,     // 29 Silent
-	34      // 30 Infinite
+	// After Extreme it goes up by 2.
+	26,     // 21 Radical
+	28,     // 22 Supreme
+	30,     // 23 Ultimate
+	32,     // 24 Horrendous
+	// After Horrendous it goes up by 5.
+	37,     // 25 Inhumane
+	42,     // 26 Slaughter
+	47,     // 27 Apocalyptic
+	52,     // 28 Divine
+	57,     // 29 Silent
+	100     // 30 Infinite
 };
 
 // Level ID -> difficulty number, filled in by Demons In Between.
