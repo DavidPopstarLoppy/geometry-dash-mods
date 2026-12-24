@@ -9,9 +9,9 @@ public:
 protected:
 	cocos2d::CCNode* m_stats = nullptr;
 	cocos2d::CCNode* m_plots = nullptr;
-	cocos2d::CCSprite* m_packet = nullptr;
-	cocos2d::CCLabelBMFont* m_seedCount = nullptr;
+	cocos2d::CCNode* m_packets = nullptr;
 	cocos2d::CCSprite* m_dragging = nullptr; // the seeds you're holding
+	int m_dragCrop = 0;
 
 	bool init() override;
 	void onEnter() override;

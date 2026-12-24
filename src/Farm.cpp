@@ -12,12 +12,18 @@ static void change(const char* key, int amount) {
 	Mod::get()->setSavedValue(key, saved(key) + amount);
 }
 
+static void changeMoney(double amount) {
+	Mod::get()->setSavedValue("money", farm::money() + amount);
+}
+
 // Reads the saved plots, once, the first time they're needed.
-static std::array<Plot, farm::PLOTS>& plots() {
+static std::array<Plot, farm::MAX_PLOTS>& plots() {
 	static auto loaded = [] {
-		std::array<Plot, farm::PLOTS> found;
-		for (int i = 0; i < farm::PLOTS; i++) {
+		std::array<Plot, farm::MAX_PLOTS> found;
+		for (int i = 0; i < farm::MAX_PLOTS; i++) {
 			found[i].planted = Mod::get()->getSavedValue<bool>(fmt::format("plot-{}-planted", i));
+			// Plants from older versions don't have this saved, and they're all wheat (0).
+			found[i].crop = std::clamp(Mod::get()->getSavedValue<int>(fmt::format("plot-{}-crop", i)), 0, farm::CROP_COUNT - 1);
 			found[i].levels = Mod::get()->getSavedValue<std::vector<int>>(fmt::format("plot-{}-levels", i));
 		}
 		return found;
@@ -26,8 +32,14 @@ static std::array<Plot, farm::PLOTS>& plots() {
 }
 
 static void savePlot(int index) {
-	Mod::get()->setSavedValue(fmt::format("plot-{}-planted", index), plots()[index].planted);
-	Mod::get()->setSavedValue(fmt::format("plot-{}-levels", index), plots()[index].levels);
+	auto& plot = plots()[index];
+	Mod::get()->setSavedValue(fmt::format("plot-{}-planted", index), plot.planted);
+	Mod::get()->setSavedValue(fmt::format("plot-{}-crop", index), plot.crop);
+	Mod::get()->setSavedValue(fmt::format("plot-{}-levels", index), plot.levels);
+}
+
+int farm::plotCount() {
+	return hasUpgrade(Upgrade::Land) ? MAX_PLOTS : START_PLOTS;
 }
 
 const Plot& farm::plot(int index) {
@@ -49,52 +61,86 @@ int farm::points() {
 	return std::max(earned - saved("points-spent"), 0);
 }
 
-int farm::seeds() { return saved("seeds"); }
-int farm::wheat() { return saved("wheat"); }
-int farm::money() { return saved("money"); }
+double farm::money() { return Mod::get()->getSavedValue<double>("money"); }
+int farm::seeds(int crop) { return saved(CROPS[crop].seedKey); }
+int farm::amount(int crop) { return saved(CROPS[crop].item); }
 
-bool farm::buySeed() {
-	if (points() < SEED_PRICE) return false;
-	change("points-spent", SEED_PRICE);
-	change("seeds", 1);
+double farm::sellPrice(int crop) {
+	return CROPS[crop].sellPrice * (hasUpgrade(Upgrade::Money) ? MONEY_BOOST : 1.0);
+}
+
+static const char* upgradeKey(farm::Upgrade upgrade) {
+	return upgrade == farm::Upgrade::Land ? "upgrade-land" : "upgrade-money";
+}
+
+bool farm::hasUpgrade(Upgrade upgrade) {
+	return Mod::get()->getSavedValue<bool>(upgradeKey(upgrade));
+}
+
+int farm::upgradePrice(Upgrade upgrade) {
+	return upgrade == Upgrade::Land ? LAND_PRICE : MONEY_PRICE;
+}
+
+bool farm::buySeed(int crop) {
+	if (points() < CROPS[crop].seedPrice) return false;
+	change("points-spent", CROPS[crop].seedPrice);
+	change(CROPS[crop].seedKey, 1);
 	return true;
 }
 
-bool farm::plant(int index) {
-	if (seeds() < 1 || plots()[index].planted) return false;
-	change("seeds", -1);
-	plots()[index] = { true, {} };
+bool farm::buyUpgrade(Upgrade upgrade) {
+	if (hasUpgrade(upgrade) || money() < upgradePrice(upgrade)) return false;
+	changeMoney(-upgradePrice(upgrade));
+	Mod::get()->setSavedValue(upgradeKey(upgrade), true);
+	return true;
+}
+
+bool farm::plant(int index, int crop) {
+	if (seeds(crop) < 1 || plots()[index].planted) return false;
+	change(CROPS[crop].seedKey, -1);
+	plots()[index] = { true, crop, {} };
 	savePlot(index);
 	return true;
 }
 
 bool farm::harvest(int index) {
 	if (!plots()[index].isReady()) return false;
+	change(CROPS[plots()[index].crop].item, 1);
 	plots()[index] = {};
 	savePlot(index);
-	change("wheat", 1);
 	return true;
 }
 
-bool farm::sellWheat(int amount) {
-	if (amount < 1 || wheat() < amount) return false;
-	change("wheat", -amount);
-	change("money", amount * WHEAT_PRICE);
+bool farm::sell(int crop, int count) {
+	if (count < 1 || amount(crop) < count) return false;
+	change(CROPS[crop].item, -count);
+	changeMoney(count * sellPrice(crop));
 	return true;
 }
 
 farm::Growth farm::levelBeaten(int levelID) {
 	Growth growth;
-	for (int i = 0; i < PLOTS; i++) {
+	for (int i = 0; i < plotCount(); i++) {
 		auto& plot = plots()[i];
 		// Each level only helps a plant once, so you need different levels.
 		if (!plot.planted || plot.isReady() || std::ranges::find(plot.levels, levelID) != plot.levels.end()) continue;
 		plot.levels.push_back(levelID);
 		savePlot(i);
-		if (plot.isReady()) growth.ready++;
-		else growth.growing++;
+		if (plot.isReady()) {
+			growth.ready++;
+			growth.readyCrop = plot.crop;
+		}
+		else {
+			growth.growing++;
+			growth.growingCrop = plot.crop;
+		}
 	}
 	return growth;
+}
+
+std::string farm::dollars(double amount) {
+	if (amount == std::floor(amount)) return fmt::format("${:.0f}", amount);
+	return fmt::format("${:.2f}", amount);
 }
 
 CCSprite* farm::picture(const char* name, float width) {

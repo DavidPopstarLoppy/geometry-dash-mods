@@ -4,15 +4,33 @@
 
 using namespace geode::prelude;
 
-static constexpr float PLOT_WIDTH = 124;
-static constexpr float PLOT_HEIGHT = 80;
+// The farmland gets a bit smaller when you have 6, so they all fit.
+static bool isBigFarm() {
+	return farm::plotCount() > farm::START_PLOTS;
+}
 
-// Two rows of two, in the middle of the screen.
+static CCSize plotSize() {
+	return isBigFarm() ? CCSize { 108, 70 } : CCSize { 124, 80 };
+}
+
+// Two rows, with 2 or 3 in each.
 static CCPoint plotPosition(int index) {
 	auto winSize = CCDirector::get()->getWinSize();
+	int columns = farm::plotCount() / 2;
+	float gap = isBigFarm() ? 114 : 140;
+	float column = index % columns - (columns - 1) / 2.f;
 	return {
-		winSize.width / 2 + (index % 2 == 0 ? -70.f : 70.f),
-		winSize.height / 2 + (index < 2 ? 50.f : -60.f)
+		winSize.width / 2 - 20 + column * gap,
+		winSize.height / 2 + (index < columns ? 44.f : -62.f)
+	};
+}
+
+// The seed packets, on the right.
+static CCPoint packetPosition(int crop) {
+	auto winSize = CCDirector::get()->getWinSize();
+	return {
+		winSize.width - (crop % 2 == 0 ? 88.f : 34.f),
+		winSize.height / 2 + (crop < 2 ? 22.f : -46.f)
 	};
 }
 
@@ -49,39 +67,28 @@ bool FarmLayer::init() {
 	this->addChild(m_stats);
 	m_plots = CCNode::create();
 	this->addChild(m_plots);
+	m_packets = CCNode::create();
+	this->addChild(m_packets);
+
+	auto help = CCLabelBMFont::create("Hold and drag\nto plant", "bigFont.fnt", 200, kCCTextAlignmentCenter);
+	help->setScale(.28f);
+	help->setPosition({ winSize.width - 61, winSize.height / 2 + 62 });
+	this->addChild(help);
 
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
 	this->addChild(menu, 2);
-
-	// The seeds, on the right.
-	float right = winSize.width - 58;
-	float middle = winSize.height / 2;
-
-	auto help = CCLabelBMFont::create("Hold and drag\nto plant", "bigFont.fnt", 200, kCCTextAlignmentCenter);
-	help->setScale(.28f);
-	help->setPosition({ right, middle + 66 });
-	this->addChild(help);
-
-	m_packet = farm::picture("wheat-seeds", 48);
-	m_packet->setPosition({ right, middle + 24 });
-	this->addChild(m_packet);
-
-	m_seedCount = CCLabelBMFont::create("", "bigFont.fnt");
-	m_seedCount->setScale(.5f);
-	m_seedCount->setPosition({ right + 26, middle + 4 });
-	this->addChild(m_seedCount, 1);
 
 	// The shop, in the bottom left.
 	auto shop = farm::picture("farm-shop", 62);
 	auto shopButton = CCMenuItemExt::createSpriteExtra(shop, [this](auto) {
 		ShopPopup::create([this] { this->refresh(); })->show();
 	});
-	shopButton->setPosition({ 48, 50 });
+	shopButton->setPosition({ 44, 48 });
 	menu->addChild(shopButton);
 	auto shopText = CCLabelBMFont::create("Farming Shop", "bigFont.fnt");
-	shopText->setScale(.3f);
-	shopText->setPosition({ 48, 14 });
+	shopText->limitLabelWidth(76, .3f, .1f);
+	shopText->setPosition({ 44, 13 });
 	this->addChild(shopText);
 
 	this->setTouchEnabled(true);
@@ -102,65 +109,82 @@ void FarmLayer::keyBackClicked() {
 void FarmLayer::refresh() {
 	auto winSize = CCDirector::get()->getWinSize();
 
-	// Farm Points, money and wheat, in the top left.
+	// Farm Points and money, in the top left.
 	m_stats->removeAllChildren();
-	auto addStat = [&](CCNode* icon, int amount, float y) {
-		icon->setPosition({ 60, y });
-		m_stats->addChild(icon);
-		auto label = CCLabelBMFont::create(fmt::to_string(amount).c_str(), "bigFont.fnt");
+	auto addStat = [&](const char* text, float x, float y) {
+		auto label = CCLabelBMFont::create(text, "bigFont.fnt");
 		label->setAnchorPoint({ 0, .5f });
-		label->limitLabelWidth(60, .5f, .1f);
-		label->setPosition({ 76, y });
+		label->limitLabelWidth(70, .5f, .1f);
+		label->setPosition({ x, y });
 		m_stats->addChild(label);
 	};
-	addStat(farm::picture("farm-point", 26), farm::points(), winSize.height - 22);
-	auto dollar = CCLabelBMFont::create("$", "goldFont.fnt");
-	dollar->setScale(.8f);
-	addStat(dollar, farm::money(), winSize.height - 50);
-	addStat(farm::picture("wheat", 22), farm::wheat(), winSize.height - 78);
+	auto points = farm::picture("farm-point", 26);
+	points->setPosition({ 60, winSize.height - 20 });
+	m_stats->addChild(points);
+	addStat(fmt::to_string(farm::points()).c_str(), 76, winSize.height - 20);
+	addStat(farm::dollars(farm::money()).c_str(), 48, winSize.height - 44);
 
-	m_seedCount->setString(fmt::format("x{}", farm::seeds()).c_str());
-	auto shade = farm::seeds() > 0 ? ccColor3B { 255, 255, 255 } : ccColor3B { 110, 110, 110 };
-	m_packet->setColor(shade);
+	// The seeds you have. Ones you've run out of are dark.
+	m_packets->removeAllChildren();
+	for (int crop = 0; crop < farm::CROP_COUNT; crop++) {
+		auto position = packetPosition(crop);
+		auto packet = farm::picture(farm::CROPS[crop].seeds, 42);
+		packet->setPosition(position);
+		if (farm::seeds(crop) < 1) packet->setColor({ 110, 110, 110 });
+		m_packets->addChild(packet);
+
+		auto count = CCLabelBMFont::create(fmt::format("x{}", farm::seeds(crop)).c_str(), "bigFont.fnt");
+		count->limitLabelWidth(30, .4f, .1f);
+		count->setPosition(position + CCPoint { 14, -20 });
+		m_packets->addChild(count, 1);
+	}
 
 	m_plots->removeAllChildren();
-	for (int i = 0; i < farm::PLOTS; i++) this->drawPlot(i);
+	for (int i = 0; i < farm::plotCount(); i++) this->drawPlot(i);
 }
 
 void FarmLayer::drawPlot(int index) {
 	auto position = plotPosition(index);
+	auto size = plotSize();
 	auto& plot = farm::plot(index);
 
-	auto land = farm::picture("farmland", PLOT_WIDTH);
+	auto land = farm::picture("farmland", size.width);
 	land->setPosition(position);
 	m_plots->addChild(land);
 	if (!plot.planted) return;
 
+	auto& crop = farm::CROPS[plot.crop];
 	int beaten = plot.levels.size();
-	auto crop = farm::picture(plot.isReady() ? "crop-3" : beaten > 0 ? "crop-2" : "crop-1", PLOT_WIDTH);
-	crop->setPosition(position + CCPoint { 0, 8 });
-	m_plots->addChild(crop, 1);
+
+	// A little sprout, then half grown, then ready.
+	auto look = plot.isReady() ? crop.ripe : beaten * 3 >= crop.levels ? crop.growing : "crop-1";
+	auto plant = farm::picture(look, size.width);
+	plant->setPosition(position + CCPoint { 0, 8 });
+	m_plots->addChild(plant, 1);
 
 	auto text = CCLabelBMFont::create(plot.isReady()
 		? "Click to harvest!"
-		: fmt::format("requires: {} rated non auto levels beaten", farm::LEVELS_TO_GROW).c_str(), "bigFont.fnt");
-	text->limitLabelWidth(PLOT_WIDTH + 6, .4f, .1f);
-	text->setPosition(position - CCPoint { 0, PLOT_HEIGHT / 2 + 5 });
+		: fmt::format("requires: {} rated non auto levels beaten", crop.levels).c_str(), "bigFont.fnt");
+	text->limitLabelWidth(size.width + 4, .4f, .1f);
+	text->setPosition(position - CCPoint { 0, size.height / 2 + 5 });
 	if (plot.isReady()) text->setColor({ 120, 255, 120 });
 	m_plots->addChild(text, 2);
 
 	if (!plot.isReady()) {
-		auto progress = CCLabelBMFont::create(fmt::format("{}/{}", beaten, farm::LEVELS_TO_GROW).c_str(), "goldFont.fnt");
-		progress->setScale(.45f);
-		progress->setPosition(position - CCPoint { 0, PLOT_HEIGHT / 2 - 9 });
+		auto progress = CCLabelBMFont::create(
+			fmt::format("{} {}/{}", crop.name, beaten, crop.levels).c_str(), "goldFont.fnt"
+		);
+		progress->setScale(.4f);
+		progress->setPosition(position - CCPoint { 0, size.height / 2 - 8 });
 		m_plots->addChild(progress, 2);
 	}
 }
 
 int FarmLayer::plotAt(CCPoint position) {
-	for (int i = 0; i < farm::PLOTS; i++) {
+	auto size = plotSize();
+	for (int i = 0; i < farm::plotCount(); i++) {
 		auto middle = plotPosition(i);
-		CCRect area(middle.x - PLOT_WIDTH / 2, middle.y - PLOT_HEIGHT / 2, PLOT_WIDTH, PLOT_HEIGHT + 10);
+		CCRect area(middle.x - size.width / 2, middle.y - size.height / 2, size.width, size.height + 10);
 		if (area.containsPoint(position)) return i;
 	}
 	return -1;
@@ -174,24 +198,33 @@ bool FarmLayer::ccTouchBegan(CCTouch* touch, CCEvent*) {
 	auto position = touch->getLocation();
 
 	// Pick up some seeds.
-	if (ccpDistance(position, m_packet->getPosition()) < 34) {
-		if (farm::seeds() < 1) {
-			Notification::create("Buy wheat seeds in the Farming Shop first!", NotificationIcon::Info)->show();
+	for (int crop = 0; crop < farm::CROP_COUNT; crop++) {
+		if (ccpDistance(position, packetPosition(crop)) > 27) continue;
+		if (farm::seeds(crop) < 1) {
+			Notification::create(
+				fmt::format("Buy {} seeds in the Farming Shop first!", utils::string::toLower(farm::CROPS[crop].name)),
+				NotificationIcon::Info
+			)->show();
 			return false;
 		}
 		this->letGo();
-		m_dragging = farm::picture("wheat-seeds", 40);
+		m_dragCrop = crop;
+		m_dragging = farm::picture(farm::CROPS[crop].seeds, 40);
 		m_dragging->setPosition(position);
 		m_dragging->setRotation(-12);
 		this->addChild(m_dragging, 10);
 		return true;
 	}
 
-	// Harvest wheat that's ready.
-	int plot = this->plotAt(position);
-	if (plot != -1 && farm::harvest(plot)) {
+	// Harvest a plant that's ready.
+	int index = this->plotAt(position);
+	if (index == -1) return false;
+	auto& crop = farm::CROPS[farm::plot(index).crop];
+	if (farm::harvest(index)) {
 		playSound("gold02.ogg");
-		Notification::create("+1 wheat!", farm::picture("wheat", 18))->show();
+		Notification::create(
+			fmt::format("+1 {}!", utils::string::toLower(crop.name)), farm::picture(crop.item, 18)
+		)->show();
 		this->refresh();
 	}
 	return false;
@@ -205,9 +238,9 @@ void FarmLayer::ccTouchEnded(CCTouch* touch, CCEvent*) {
 	if (!m_dragging) return;
 	this->letGo();
 
-	int plot = this->plotAt(touch->getLocation());
-	if (plot == -1) return;
-	if (farm::plant(plot)) {
+	int index = this->plotAt(touch->getLocation());
+	if (index == -1) return;
+	if (farm::plant(index, m_dragCrop)) {
 		playSound("playSound_01.ogg");
 		this->refresh();
 	}

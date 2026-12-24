@@ -1,3 +1,8 @@
+# v1.3.0
+
+- New plants: carrots, potatoes and tomatoes!
+- Upgrades: 2 more farmlands, and 1.25x more dollars.
+
 # v1.2.0
 
 - Only rated levels make plants grow.

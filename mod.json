@@ -5,9 +5,9 @@
 	},
 	"id": "davidpopstarloppy.level-farming",
 	"name": "Level FARMing",
-	"version": "v1.2.0",
+	"version": "v1.3.0",
 	"developer": "DavidPopstarLoppy",
-	"description": "Turn Deserved Stars into Farm Points and grow wheat by beating levels!",
+	"description": "Turn Deserved Stars into Farm Points and grow plants by beating levels!",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3",
 		"davidpopstarloppy.deserved-stars": ">=v1.3.4"

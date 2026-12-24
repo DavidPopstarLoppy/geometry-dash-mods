@@ -59,7 +59,7 @@ static bool isRated(GJGameLevel* level) {
 	return level->m_levelType == GJLevelType::Main || level->m_stars.value() > 0;
 }
 
-// Beating a rated level makes the wheat grow.
+// Beating a rated level makes your plants grow.
 class $modify(LFPlayLayer, PlayLayer) {
 	void levelComplete() {
 		PlayLayer::levelComplete();
@@ -70,10 +70,10 @@ class $modify(LFPlayLayer, PlayLayer) {
 
 		auto growth = farm::levelBeaten(m_level->m_levelID.value());
 		if (growth.ready > 0) {
-			Notification::create("Your wheat is ready to harvest!", farm::picture("wheat", 18), 2.5f)->show();
+			Notification::create("Your plants are ready to harvest!", farm::picture(farm::CROPS[growth.readyCrop].item, 18), 2.5f)->show();
 		}
 		else if (growth.growing > 0) {
-			Notification::create("Your wheat grew!", farm::picture("wheat", 18), 2.f)->show();
+			Notification::create("Your plants grew!", farm::picture(farm::CROPS[growth.growingCrop].item, 18), 2.f)->show();
 		}
 	}
 };
