@@ -25,7 +25,6 @@ protected:
 
 	void refresh();
 	void drawPlot(int index);
-	void buySeed();
 	void letGo();
 	int plotAt(cocos2d::CCPoint position);
 };

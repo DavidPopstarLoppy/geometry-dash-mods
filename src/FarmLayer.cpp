@@ -72,24 +72,6 @@ bool FarmLayer::init() {
 	m_seedCount->setPosition({ right + 26, middle + 4 });
 	this->addChild(m_seedCount, 1);
 
-	auto buy = CCNode::create();
-	buy->setContentSize({ 84, 30 });
-	buy->setAnchorPoint({ .5f, .5f });
-	auto buyBack = CCScale9Sprite::create("GJ_button_01.png");
-	buyBack->setContentSize({ 84, 30 });
-	buyBack->setPosition({ 42, 15 });
-	buy->addChild(buyBack);
-	auto buyText = CCLabelBMFont::create(fmt::format("Buy: {}", farm::SEED_PRICE).c_str(), "bigFont.fnt");
-	buyText->setScale(.42f);
-	buyText->setPosition({ 34, 16 });
-	buy->addChild(buyText);
-	auto buyPoint = farm::picture("farm-point", 18);
-	buyPoint->setPosition({ 69, 15 });
-	buy->addChild(buyPoint);
-	auto buyButton = CCMenuItemExt::createSpriteExtra(buy, [this](auto) { this->buySeed(); });
-	buyButton->setPosition({ right, middle - 32 });
-	menu->addChild(buyButton);
-
 	// The shop, in the bottom left.
 	auto shop = farm::picture("farm-shop", 62);
 	auto shopButton = CCMenuItemExt::createSpriteExtra(shop, [this](auto) {
@@ -175,17 +157,6 @@ void FarmLayer::drawPlot(int index) {
 	}
 }
 
-void FarmLayer::buySeed() {
-	if (farm::buySeed()) {
-		playSound("buyItem01.ogg");
-		this->refresh();
-		return;
-	}
-	Notification::create(
-		fmt::format("You need {} Farm Points! Get more Deserved Stars.", farm::SEED_PRICE), NotificationIcon::Error
-	)->show();
-}
-
 int FarmLayer::plotAt(CCPoint position) {
 	for (int i = 0; i < farm::PLOTS; i++) {
 		auto middle = plotPosition(i);
@@ -205,7 +176,7 @@ bool FarmLayer::ccTouchBegan(CCTouch* touch, CCEvent*) {
 	// Pick up some seeds.
 	if (ccpDistance(position, m_packet->getPosition()) < 34) {
 		if (farm::seeds() < 1) {
-			Notification::create("Buy some wheat seeds first!", NotificationIcon::Info)->show();
+			Notification::create("Buy wheat seeds in the Farming Shop first!", NotificationIcon::Info)->show();
 			return false;
 		}
 		this->letGo();
