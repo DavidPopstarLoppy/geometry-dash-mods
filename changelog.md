@@ -1,3 +1,7 @@
+# v1.3.0
+
+- You now get part of a level's Deserved Stars for your best percent: 10% of a level worth 10 gives 1.
+
 # v1.2.0
 
 - Auto levels give 0 Deserved Stars.

@@ -6,12 +6,28 @@
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/ProfilePage.hpp>
 
 using namespace geode::prelude;
 
 // The amount from the level that was just beaten.
 static double s_lastReward = 0;
+
+// Gets the flying star animation ready. It only counts in whole numbers,
+// so the totals are rounded down and at least 1 star always flies.
+static bool lineUpStars(double amount) {
+	auto reward = arcticwoof::CurrencyQueue::createWithSprite(ds::star(30.f), "deserved-stars"_spr, true);
+	if (!reward) return false;
+
+	int after = static_cast<int>(ds::total());
+	int count = std::max(after - static_cast<int>(ds::total() - amount), 1);
+	reward->setFlyingCurrencySprite(CCSprite::create("deserved-star-small.png"_spr));
+	reward->setValue(after - count);
+	reward->setCount(count);
+	reward->setColor({ 255, 225, 80 });
+	return true;
+}
 
 // Beating a level: give out the Deserved Stars.
 class $modify(DSStats, GameStatsManager) {
@@ -21,16 +37,22 @@ class $modify(DSStats, GameStatsManager) {
 		auto amount = ds::award(level);
 		if (amount <= 0) return;
 
-		// Line the stars up for the level complete screen. The animation
-		// only counts in whole numbers, so round the totals down.
-		int after = static_cast<int>(ds::total());
-		int before = static_cast<int>(ds::total() - amount);
-		if (auto reward = arcticwoof::CurrencyQueue::createWithSprite(ds::star(30.f), "deserved-stars"_spr, true)) {
-			reward->setFlyingCurrencySprite(CCSprite::create("deserved-star-small.png"_spr));
-			reward->setValue(before);
-			reward->setCount(after - before);
-			reward->setColor({ 255, 225, 80 });
-			s_lastReward = amount;
+		// The level complete screen will show these.
+		if (lineUpStars(amount)) s_lastReward = amount;
+	}
+};
+
+// Dying with a new best: give out part of the stars.
+class $modify(DSPlayLayer, PlayLayer) {
+	void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
+		auto amount = ds::award(m_level);
+		if (amount > 0) lineUpStars(amount);
+
+		PlayLayer::showNewBest(newReward, orbs, diamonds, demonKey, noRetry, noTitle);
+
+		// If the game had no orbs or diamonds to show, our stars are still waiting.
+		if (amount > 0 && arcticwoof::CurrencyQueue::getID("deserved-stars"_spr)) {
+			arcticwoof::CurrencyQueue::createEmptyLayer(CCDirector::get()->getWinSize() / 2.f);
 		}
 	}
 };
@@ -64,11 +86,11 @@ class $modify(DSEndLevelLayer, EndLevelLayer) {
 	}
 };
 
-// Main menu: count beaten levels each time it opens.
+// Main menu: count your levels each time it opens.
 class $modify(DSMenuLayer, MenuLayer) {
 	bool init() {
 		if (!MenuLayer::init()) return false;
-		ds::countBeatenLevels();
+		ds::countLevels();
 		return true;
 	}
 };
@@ -130,7 +152,8 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 
 	void onLevelStars(CCObject*) {
 		FLAlertLayer::create("Deserved Stars", fmt::format(
-			"This level gives <cy>{} Deserved Stars</c>.", ds::text(ds::worth(m_level))
+			"This level gives <cy>{} Deserved Stars</c>.\nYou have <cg>{}</c> of them so far!",
+			ds::text(ds::worth(m_level)), ds::text(ds::earnedFrom(m_level))
 		), "OK")->show();
 	}
 };

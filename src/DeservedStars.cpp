@@ -54,7 +54,7 @@ $execute {
 	DemonsInBetweenLoadedEvent().listen([](const std::map<int, LadderDemon>& demons) {
 		for (auto& [id, demon] : demons) s_demons[id] = demon.difficulty;
 		log::info("Got {} demons from Demons In Between", s_demons.size());
-		ds::countBeatenLevels();
+		ds::countLevels();
 		return false; // let other mods hear about it too
 	}).leak();
 }
@@ -75,14 +75,21 @@ static bool isDemon(GJGameLevel* level) {
 	return level->m_stars.value() >= 10;
 }
 
-// Every beaten level and what it gave: level ID -> DS. Saved with the mod.
+// Every level you made progress on and what it gave: level ID -> DS. Saved with the mod.
 static std::map<std::string, double>& earned() {
 	static auto levels = Mod::get()->getSavedValue<std::map<std::string, double>>("earned");
 	return levels;
 }
 
+// The best percent each level was paid for: level ID -> percent.
+static std::map<std::string, int>& progress() {
+	static auto levels = Mod::get()->getSavedValue<std::map<std::string, int>>("progress");
+	return levels;
+}
+
 static void save() {
 	Mod::get()->setSavedValue("earned", earned());
+	Mod::get()->setSavedValue("progress", progress());
 }
 
 // Autos are the 1-star levels. Main levels don't count as autos,
@@ -98,26 +105,49 @@ static bool isBeaten(GJGameLevel* level) {
 	return stats->hasCompletedLevel(level);
 }
 
+// Your best percent on a level (100 if you beat it).
+static int bestPercent(GJGameLevel* level) {
+	if (isBeaten(level)) return 100;
+	if (level->isPlatformer()) return 0; // platformer levels don't have a percent
+	return std::clamp(level->m_normalPercent.value(), 0, 100);
+}
+
 // Writes a level into the list. Returns true if the list changed.
 static bool record(GJGameLevel* level) {
-	// Autos give nothing, so take them off the list if they're on it.
-	if (isAuto(level)) return earned().erase(fmt::to_string(level->m_levelID.value())) > 0;
-
-	auto amount = ds::worth(level);
-	if (amount <= 0) return false;
-
 	int id = level->m_levelID.value();
 	auto key = fmt::to_string(id);
-	auto found = earned().find(key);
-	if (found != earned().end()) {
-		if (found->second == amount) return false;
-		// Don't swap a real Demons In Between value for a guess.
-		if (isDemon(level) && !s_demons.contains(id)) return false;
+
+	// Autos give nothing, so take them off the list if they're on it.
+	if (isAuto(level)) {
+		progress().erase(key);
+		return earned().erase(key) > 0;
 	}
+
+	auto full = ds::worth(level);
+	if (full <= 0) return false;
+
+	auto found = earned().find(key);
+	bool isNew = found == earned().end();
+	bool hasPercent = progress().contains(key);
+
+	// Older versions only counted beaten levels, so no saved percent means 100.
+	int oldBest = isNew ? 0 : hasPercent ? progress()[key] : 100;
+	int best = std::max(oldBest, bestPercent(level));
+	if (best <= 0) return false;
+
+	// 10% of a level worth 10 gives 1!
+	double amount = full * best / 100.0;
+
+	// Don't swap a real Demons In Between value for a guess.
+	if (!isNew && isDemon(level) && !s_demons.contains(id)) {
+		amount = best == oldBest ? found->second : found->second * best / oldBest;
+	}
+
+	if (!isNew && hasPercent && best == oldBest && amount == found->second) return false;
+	progress()[key] = best;
 	earned()[key] = amount;
 	return true;
 }
-
 double ds::worth(GJGameLevel* level) {
 	if (!level || isAuto(level)) return 0;
 	if (!isDemon(level)) return std::max(level->m_stars.value(), 0);
@@ -127,26 +157,29 @@ double ds::worth(GJGameLevel* level) {
 	return DEMON_STARS[std::clamp(difficulty, 1, 30)];
 }
 
-double ds::award(GJGameLevel* level) {
-	if (!level || !isBeaten(level)) return 0;
-	bool isNew = !earned().contains(fmt::to_string(level->m_levelID.value()));
-	if (!record(level)) return 0;
-	save();
-	return isNew ? worth(level) : 0;
+double ds::earnedFrom(GJGameLevel* level) {
+	auto found = earned().find(fmt::to_string(level->m_levelID.value()));
+	return found != earned().end() ? found->second : 0;
 }
 
-void ds::countBeatenLevels() {
+double ds::award(GJGameLevel* level) {
+	if (!level) return 0;
+	auto before = earnedFrom(level);
+	if (!record(level)) return 0;
+	save();
+	return std::max(earnedFrom(level) - before, 0.0);
+}
+
+void ds::countLevels() {
 	// Older versions gave autos 1 DS. Main levels have IDs up to 22, so leave those alone.
 	bool changed = std::erase_if(earned(), [](auto& entry) {
-		return entry.second == 1 && numFromString<int>(entry.first).unwrapOr(0) > 22;
+		return entry.second == 1 && !progress().contains(entry.first) && numFromString<int>(entry.first).unwrapOr(0) > 22;
 	}) > 0;
 	auto manager = GameLevelManager::get();
 
 	// The main levels, then the four platformer towers.
 	auto countMain = [&](int id) {
-		if (GameStatsManager::get()->hasCompletedMainLevel(id)) {
-			if (auto level = manager->getMainLevel(id, true)) changed |= record(level);
-		}
+		if (auto level = manager->getMainLevel(id, true)) changed |= record(level);
 	};
 	for (int id = 1; id <= 22; id++) countMain(id);
 	for (int id = 5001; id <= 5004; id++) countMain(id);
@@ -161,7 +194,7 @@ void ds::countBeatenLevels() {
 			else if (auto word = typeinfo_cast<CCString*>(key)) item = levels->objectForKey(word->getCString());
 
 			auto level = typeinfo_cast<GJGameLevel*>(item);
-			if (level && level->m_normalPercent.value() >= 100 && isBeaten(level)) changed |= record(level);
+			if (level) changed |= record(level);
 		}
 	}
 

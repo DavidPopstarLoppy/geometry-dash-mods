@@ -3,14 +3,17 @@
 #include <string>
 
 namespace ds {
-	// How many Deserved Stars a level is worth (0 if it isn't rated).
+	// How many Deserved Stars a level gives at 100% (0 if it isn't rated).
 	double worth(GJGameLevel* level);
 
-	// Records a beaten level. Returns the DS earned, or 0 if it was already counted.
+	// How many Deserved Stars you have from a level so far.
+	double earnedFrom(GJGameLevel* level);
+
+	// Records your best percent on a level. Returns the new DS it earned you.
 	double award(GJGameLevel* level);
 
-	// Goes through every level the game remembers and counts the beaten ones.
-	void countBeatenLevels();
+	// Goes through every level the game remembers and counts your best percents.
+	void countLevels();
 
 	double total();
 	int levelCount();
