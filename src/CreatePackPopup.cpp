@@ -2,6 +2,8 @@
 
 using namespace geode::prelude;
 
+static CreatePackPopup* s_open = nullptr;
+
 static constexpr std::array FACES = { "N/A", "Easy", "Normal", "Hard", "Harder", "Insane", "Hard Demon" };
 
 static constexpr ccColor3B GREY = { 170, 170, 170 };
@@ -21,6 +23,7 @@ CreatePackPopup* CreatePackPopup::create(Function<void()> onCreated) {
 bool CreatePackPopup::init(Function<void()> onCreated) {
 	if (!Popup::init(420, 285)) return false;
 	m_onCreated = std::move(onCreated);
+	s_open = this;
 	this->setTitle("New Map Pack");
 
 	auto menu = CCMenu::create();
@@ -31,6 +34,13 @@ bool CreatePackPopup::init(Function<void()> onCreated) {
 	m_name->setMaxCharCount(24);
 	m_name->setPosition({ 210, 234 });
 	m_mainLayer->addChild(m_name);
+
+	// The blue button that opens the normal search.
+	auto blue = ButtonSprite::create("Search", "bigFont.fnt", "GJ_button_02.png");
+	blue->setScale(.6f);
+	auto searchButton = CCMenuItemExt::createSpriteExtra(blue, [this](auto) { this->openSearch(); });
+	searchButton->setPosition({ 372, 234 });
+	menu->addChild(searchButton);
 
 	// One row for each level: a box to type in, a search button, and what it found.
 	for (int slot = 0; slot < packs::LEVELS_PER_PACK; slot++) {
@@ -101,6 +111,7 @@ bool CreatePackPopup::init(Function<void()> onCreated) {
 
 void CreatePackPopup::onClose(CCObject* sender) {
 	this->stopSearching();
+	if (s_open == this) s_open = nullptr;
 	Popup::onClose(sender);
 }
 
@@ -211,22 +222,86 @@ void CreatePackPopup::found(CCArray* levels) {
 		return;
 	}
 
-	std::string name = level->m_levelName;
-	int id = level->m_levelID.value();
-	if (level->m_stars.value() <= 0) {
-		this->say(slot, name + " isn't rated!", RED);
-		return;
-	}
-	for (auto& other : m_slots) {
-		if (other.level.id == id) {
-			this->say(slot, "You already added " + name, RED);
-			return;
-		}
-	}
+	auto problem = this->problemWith(level);
+	if (problem.empty()) this->fillSlot(slot, level);
+	else this->say(slot, problem, RED);
+}
 
-	m_slots[slot].level = { id, name, packs::score(level) };
+// Why a level can't go in the pack, or nothing if it can.
+std::string CreatePackPopup::problemWith(GJGameLevel* level) {
+	std::string name = level->m_levelName;
+	if (level->m_stars.value() <= 0) return name + " isn't rated!";
+	for (auto& slot : m_slots) {
+		if (slot.level.id == level->m_levelID.value()) return "You already added " + name;
+	}
+	return "";
+}
+
+void CreatePackPopup::fillSlot(int slot, GJGameLevel* level) {
+	std::string name = level->m_levelName;
+	m_slots[slot].level = { level->m_levelID.value(), name, packs::score(level) };
 	this->say(slot, fmt::format("{} by {}", name, std::string(level->m_creatorName)), GREEN);
 	this->updateWorth();
+}
+
+// The first row without a level, or -1 if they're all full.
+int CreatePackPopup::emptySlot() {
+	for (int slot = 0; slot < packs::LEVELS_PER_PACK; slot++) {
+		if (m_slots[slot].level.id == 0) return slot;
+	}
+	return -1;
+}
+
+// Opens the game's normal search. This window waits underneath until you pick a level.
+void CreatePackPopup::openSearch() {
+	if (this->emptySlot() == -1) {
+		Notification::create("You already have 3 levels! Type in a box to change one.", NotificationIcon::Info)->show();
+		return;
+	}
+	if (m_searching != -1) {
+		int slot = m_searching;
+		this->stopSearching();
+		this->say(slot, "Press search", GREY);
+	}
+
+	m_picking = true;
+	m_sceneLevel = CCDirector::get()->sceneCount();
+	CCDirector::get()->pushScene(CCTransitionFade::create(.5f, LevelSearchLayer::scene(0)));
+	Notification::create("Press View on a level to add it!", NotificationIcon::Info)->show();
+}
+
+void CreatePackPopup::pick(GJGameLevel* level) {
+	int slot = this->emptySlot();
+	auto problem = this->problemWith(level);
+	if (!problem.empty() || slot == -1) {
+		Notification::create(problem, NotificationIcon::Error)->show();
+		return;
+	}
+	m_slots[slot].input->setString(std::string(level->m_levelName));
+	this->fillSlot(slot, level);
+	Notification::create(fmt::format("Added {}!", std::string(level->m_levelName)), NotificationIcon::Success)->show();
+	this->returnFromSearch();
+}
+
+void CreatePackPopup::returnFromSearch() {
+	if (!m_picking) return;
+	m_picking = false;
+	// Wait a frame, because this closes the screen whose button was just clicked.
+	Loader::get()->queueInMainThread([level = m_sceneLevel] {
+		if (CCDirector::get()->sceneCount() > level) CCDirector::get()->popToSceneStackLevel(level);
+	});
+}
+
+CreatePackPopup* CreatePackPopup::getOpen() {
+	return s_open;
+}
+
+CreatePackPopup* CreatePackPopup::getPicking() {
+	return s_open && s_open->m_picking ? s_open : nullptr;
+}
+
+CreatePackPopup::~CreatePackPopup() {
+	if (s_open == this) s_open = nullptr;
 }
 
 void CreatePackPopup::makePack() {

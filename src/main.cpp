@@ -2,6 +2,8 @@
 #include "Packs.hpp"
 #include <arcticwoof.currency-reward-api/API.hpp>
 #include <Geode/modify/LevelBrowserLayer.hpp>
+#include <Geode/modify/LevelCell.hpp>
+#include <Geode/modify/LevelSearchLayer.hpp>
 #include <Geode/modify/MapPackCell.hpp>
 
 using namespace geode::prelude;
@@ -72,7 +74,7 @@ class $modify(MPBrowserLayer, LevelBrowserLayer) {
 	void onEnter() {
 		LevelBrowserLayer::onEnter();
 		if (m_searchObject && m_searchObject->m_searchType == SearchType::MapPack && m_fields->opened
-			&& m_searchObject->m_page == 0 && !packs::all().empty()) {
+			&& m_searchObject->m_page == 0 && !packs::all().empty() && !CreatePackPopup::getOpen()) {
 			this->loadPage(m_searchObject);
 		}
 		m_fields->opened = true;
@@ -80,6 +82,28 @@ class $modify(MPBrowserLayer, LevelBrowserLayer) {
 
 	void onNewPack(CCObject*) {
 		CreatePackPopup::create([self = Ref(this)] { self->loadPage(self->m_searchObject); })->show();
+	}
+};
+
+// Choosing a level in the normal search: View adds it to the pack.
+class $modify(MPLevelCell, LevelCell) {
+	void onClick(CCObject* sender) {
+		auto popup = CreatePackPopup::getPicking();
+		if (popup && m_level) popup->pick(m_level);
+		else LevelCell::onClick(sender);
+	}
+};
+
+// Going back from the search returns to the map pack you were making.
+class $modify(MPSearchLayer, LevelSearchLayer) {
+	void onBack(CCObject* sender) {
+		if (auto popup = CreatePackPopup::getPicking()) popup->returnFromSearch();
+		else LevelSearchLayer::onBack(sender);
+	}
+
+	void keyBackClicked() {
+		if (auto popup = CreatePackPopup::getPicking()) popup->returnFromSearch();
+		else LevelSearchLayer::keyBackClicked();
 	}
 };
 
