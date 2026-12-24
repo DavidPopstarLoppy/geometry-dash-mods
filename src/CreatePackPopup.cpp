@@ -136,12 +136,19 @@ void CreatePackPopup::updateWorth() {
 		return;
 	}
 
+	int coins = packs::coinsFor(levels);
+	if (coins == 0) {
+		m_worthLabel->setString("Has an auto: no coins");
+		m_worthLabel->setScale(.45f);
+		return;
+	}
+
 	auto average = packs::average(levels);
 	m_worthLabel->setString(fmt::format("Average {:.1f} =", average).c_str());
 	m_worthLabel->setScale(.45f);
 
 	float x = m_worthLabel->getPositionX() + m_worthLabel->getScaledContentSize().width + 16;
-	for (int i = 0; i < packs::coinsFor(average); i++) {
+	for (int i = 0; i < coins; i++) {
 		auto coin = packs::coin(22);
 		coin->setPosition({ x + i * 24, 28 });
 		m_worthCoins->addChild(coin);

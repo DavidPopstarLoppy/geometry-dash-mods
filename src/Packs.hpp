@@ -25,8 +25,8 @@ namespace packs {
 
 	double average(const std::vector<PackLevel>& levels);
 
-	// How many Map Coins an average is worth: 1, 2 or 3.
-	int coinsFor(double average);
+	// How many Map Coins these levels are worth: 1, 2 or 3, or 0 if any of them is an auto.
+	int coinsFor(const std::vector<PackLevel>& levels);
 
 	const std::vector<Pack>& all();
 	const Pack* find(int id);

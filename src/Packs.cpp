@@ -29,9 +29,11 @@ double packs::average(const std::vector<PackLevel>& levels) {
 	return static_cast<double>(sum) / levels.size();
 }
 
-int packs::coinsFor(double average) {
+int packs::coinsFor(const std::vector<PackLevel>& levels) {
+	// Autos score 0, and one auto means no coins.
+	if (std::ranges::any_of(levels, [](auto& level) { return level.score == 0; })) return 0;
 	// Round first, so averages like 9.3 or 15.5 always land in a group.
-	auto rounded = std::lround(average);
+	auto rounded = std::lround(average(levels));
 	if (rounded <= 9) return 1;
 	if (rounded <= 15) return 2;
 	return 3;
@@ -121,13 +123,13 @@ bool packs::isClaimed(const Pack& pack) {
 }
 
 int packs::claim(const Pack& pack) {
-	if (beaten(pack) < LEVELS_PER_PACK || isClaimed(pack)) return 0;
+	int coins = coinsFor(pack.levels);
+	if (coins == 0 || beaten(pack) < LEVELS_PER_PACK || isClaimed(pack)) return 0;
 
 	auto claimed = Mod::get()->getSavedValue<std::vector<std::string>>("claimed");
 	claimed.push_back(claimKey(pack));
 	Mod::get()->setSavedValue("claimed", claimed);
 
-	int coins = coinsFor(average(pack.levels));
 	Mod::get()->setSavedValue("map-coins", totalCoins() + coins);
 	return coins;
 }

@@ -158,7 +158,15 @@ class $modify(MPCell, MapPackCell) {
 		box->addChild(progress);
 
 		// The coins are dark until you collect them.
-		int coins = packs::coinsFor(packs::average(pack->levels));
+		int coins = packs::coinsFor(pack->levels);
+		if (coins == 0) {
+			auto none = CCLabelBMFont::create("No coins (auto)", "bigFont.fnt");
+			none->setAnchorPoint({ 0, .5f });
+			none->setScale(.3f);
+			none->setColor({ 170, 170, 170 });
+			none->setPosition({ 100, middle - 12 });
+			box->addChild(none);
+		}
 		for (int i = 0; i < coins; i++) {
 			auto coin = packs::coin(18);
 			coin->setPosition({ 108.f + i * 20, middle - 12 });
@@ -182,7 +190,7 @@ class $modify(MPCell, MapPackCell) {
 		trashButton->setPosition({ m_width - 20, middle });
 		menu->addChild(trashButton);
 
-		if (claimed) {
+		if (claimed || (coins == 0 && beaten == packs::LEVELS_PER_PACK)) {
 			auto tick = CCSprite::createWithSpriteFrameName("GJ_completesIcon_001.png");
 			tick->setPosition({ m_width - 124, middle });
 			box->addChild(tick);
