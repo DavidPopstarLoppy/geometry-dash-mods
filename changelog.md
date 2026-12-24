@@ -1,3 +1,7 @@
+# v1.3.4
+
+- Your profile shows the rounded total too.
+
 # v1.3.3
 
 - Earning stars now shows the exact amount, like +0.5. Only the garage rounds.

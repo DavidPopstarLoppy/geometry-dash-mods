@@ -15,7 +15,7 @@ using namespace geode::prelude;
 // The amount from the level that was just beaten.
 static double s_lastReward = 0;
 
-// Rounds to the nearest whole number, for the garage. The real total
+// Rounds to the nearest whole number, for the garage and profile. The real total
 // keeps its decimals: 0.5 shows as 1 but is still 0.5.
 static int rounded(double amount) {
 	// Tidy to 2 decimals first, so a tiny maths error can't turn 0.5 into 0.4999.
@@ -248,7 +248,7 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 	}
 };
 
-// Your own profile: adds your total next to your stars.
+// Your own profile: adds your rounded total next to your stars.
 class $modify(DSProfilePage, ProfilePage) {
 	static void onModify(auto& self) {
 		(void)self.setHookPriorityAfterPost("ProfilePage::loadPageFromUserInfo", "geode.node-ids");
@@ -265,7 +265,7 @@ class $modify(DSProfilePage, ProfilePage) {
 		menu->removeChildByID("deserved-stars-label"_spr);
 		menu->removeChildByID("deserved-stars-icon"_spr);
 
-		auto label = CCLabelBMFont::create(ds::text(ds::total()).c_str(), "bigFont.fnt");
+		auto label = CCLabelBMFont::create(fmt::to_string(rounded(ds::total())).c_str(), "bigFont.fnt");
 		label->setScale(.6f);
 		label->setID("deserved-stars-label"_spr);
 		menu->addChild(label);
