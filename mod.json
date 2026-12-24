@@ -1,0 +1,20 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "davidpopstarloppy.level-farming",
+	"name": "Level FARMing",
+	"version": "v1.0.0",
+	"developer": "DavidPopstarLoppy",
+	"description": "Turn Deserved Stars into Farm Points and grow wheat by beating levels!",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3",
+		"davidpopstarloppy.deserved-stars": ">=v1.3.4"
+	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	}
+}

@@ -1,0 +1,70 @@
+#include "Farm.hpp"
+#include "FarmLayer.hpp"
+#include <Geode/modify/LevelPage.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+
+using namespace geode::prelude;
+
+// The "Coming Soon!" page after the main levels becomes the farm.
+class $modify(LFLevelPage, LevelPage) {
+	static void onModify(auto& self) {
+		(void)self.setHookPriorityAfterPost("LevelPage::updateDynamicPage", "geode.node-ids");
+	}
+
+	void updateDynamicPage(GJGameLevel* level) {
+		LevelPage::updateDynamicPage(level);
+
+		// -2 is The Tower, and real levels are above 0.
+		int id = level->m_levelID.value();
+		if (id > 0 || id == -2) return;
+		auto label = typeinfo_cast<CCLabelBMFont*>(this->getChildByID("coming-soon-label"));
+		if (!label) return;
+
+		auto middle = label->getPosition();
+		label->setString("Level FARMing");
+		label->setPosition(middle - CCPoint { 0, 58 });
+
+		auto menu = CCMenu::create();
+		menu->setID("farm-menu"_spr);
+		menu->setPosition(middle + CCPoint { 0, 22 });
+		this->addChild(menu, 5);
+
+		auto button = CCMenuItemSpriteExtra::create(
+			farm::picture("farm-island", 130), this, menu_selector(LFLevelPage::onFarm)
+		);
+		button->setID("farm-button"_spr);
+		menu->addChild(button);
+
+		// The game reuses pages, and clears everything on this list when it does.
+		m_dynamicObjects->addObject(menu);
+	}
+
+	void onFarm(CCObject*) {
+		switchToScene(FarmLayer::create());
+	}
+};
+
+// Autos are the 1-star levels. Stereo Madness gives 1 star too, but it's not an auto!
+static bool isAuto(GJGameLevel* level) {
+	if (level->m_levelType == GJLevelType::Main) return false;
+	return level->m_autoLevel || level->m_stars.value() == 1;
+}
+
+// Beating a level makes the wheat grow.
+class $modify(LFPlayLayer, PlayLayer) {
+	void levelComplete() {
+		PlayLayer::levelComplete();
+
+		// Practice mode, start positions and levels in your own editor don't count.
+		if (m_isPracticeMode || m_isTestMode) return;
+		if (m_level->m_levelType == GJLevelType::Editor || isAuto(m_level)) return;
+
+		auto growth = farm::levelBeaten(m_level->m_levelID.value());
+		if (growth.ready > 0) {
+			Notification::create("Your wheat is ready to harvest!", farm::picture("wheat", 18), 2.5f)->show();
+		}
+		else if (growth.growing > 0) {
+			Notification::create("Your wheat grew!", farm::picture("wheat", 18), 2.f)->show();
+		}
+	}
+};
