@@ -131,6 +131,12 @@ class $modify(LPStats, GameStatsManager) {
 		int id = level->m_levelID.value();
 		int path = level->m_levelType == GJLevelType::Main ? -1 : plan::pathOf(id);
 		bool wasBeaten = path != -1 && plan::isBeaten(id);
+		if (path != -1) {
+			// If you skipped it, the next level was unlocked already.
+			for (auto& planned : plan::levels(path)) {
+				if (planned.id == id && planned.skipped) wasBeaten = true;
+			}
+		}
 
 		GameStatsManager::completedLevel(level);
 		if (path == -1 || wasBeaten || !plan::isBeaten(id)) return;

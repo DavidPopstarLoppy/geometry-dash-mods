@@ -12,6 +12,7 @@ namespace plan {
 	struct PlanLevel {
 		int id = 0;
 		std::string name;
+		bool skipped = false;
 	};
 
 	// The levels on a path, in order.
@@ -23,8 +24,10 @@ namespace plan {
 	void add(int path, int levelID, const std::string& name);
 	void remove(int levelID);
 
+	void setSkipped(int levelID, bool skipped);
+
 	bool isBeaten(int levelID);
 
-	// The first level is always unlocked. The rest need every level before them beaten.
+	// The first level is always unlocked. The rest need every level before them beaten or skipped.
 	bool isUnlocked(int path, int spot);
 }

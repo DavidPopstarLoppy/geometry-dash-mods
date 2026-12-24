@@ -15,7 +15,7 @@ static Paths& paths() {
 			if (!saved.isArray()) continue;
 			for (auto& item : saved) {
 				int id = item["id"].asInt().unwrapOr(0);
-				if (id > 0) loaded[path].push_back({ id, item["name"].asString().unwrapOr("Unknown") });
+				if (id > 0) loaded[path].push_back({ id, item["name"].asString().unwrapOr("Unknown"), item["skipped"].asBool().unwrapOr(false) });
 			}
 		}
 		return loaded;
@@ -26,7 +26,7 @@ static Paths& paths() {
 static void save(int path) {
 	auto list = matjson::Value::array();
 	for (auto& level : paths()[path]) {
-		list.push(matjson::makeObject({ { "id", level.id }, { "name", level.name } }));
+		list.push(matjson::makeObject({ { "id", level.id }, { "name", level.name }, { "skipped", level.skipped } }));
 	}
 	Mod::get()->setSavedValue(fmt::format("path-{}", path), list);
 }
@@ -46,7 +46,7 @@ int plan::pathOf(int levelID) {
 
 void plan::add(int path, int levelID, const std::string& name) {
 	if (pathOf(levelID) != -1) return;
-	paths()[path].push_back({ levelID, name });
+	paths()[path].push_back({ levelID, name, false });
 	save(path);
 }
 
@@ -57,13 +57,23 @@ void plan::remove(int levelID) {
 	save(path);
 }
 
+void plan::setSkipped(int levelID, bool skipped) {
+	int path = pathOf(levelID);
+	if (path == -1) return;
+	for (auto& level : paths()[path]) {
+		if (level.id == levelID) level.skipped = skipped;
+	}
+	save(path);
+}
+
 bool plan::isBeaten(int levelID) {
 	return GameStatsManager::get()->hasCompletedOnlineLevel(levelID);
 }
 
 bool plan::isUnlocked(int path, int spot) {
 	for (int before = 0; before < spot; before++) {
-		if (!isBeaten(paths()[path][before].id)) return false;
+		auto& level = paths()[path][before];
+		if (!level.skipped && !isBeaten(level.id)) return false;
 	}
 	return true;
 }

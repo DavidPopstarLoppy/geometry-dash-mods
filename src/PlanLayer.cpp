@@ -165,12 +165,16 @@ void PlanLayer::drawPath(int path, CCDrawNode* lines, CCMenu* menu) {
 			lines->drawSegment(spotPosition(path, spot - 1), position, 2.5f, color);
 		}
 
-		// Green with a tick = beaten, blue with a number = play this one, grey = locked.
+		// Green with a tick = beaten, pink with arrows = skipped, blue with a number = play this one, grey = locked.
 		CCNode* picture;
 		auto color = CircleBaseColor::Cyan;
 		if (beaten) {
 			picture = CCSprite::createWithSpriteFrameName("GJ_completesIcon_001.png");
 			color = CircleBaseColor::Green;
+		}
+		else if (unlocked && levels[spot].skipped) {
+			picture = CCLabelBMFont::create(">>", "bigFont.fnt");
+			color = CircleBaseColor::Pink;
 		}
 		else if (unlocked) {
 			picture = CCLabelBMFont::create(fmt::to_string(spot + 1).c_str(), "bigFont.fnt");
@@ -194,12 +198,54 @@ void PlanLayer::drawPath(int path, CCDrawNode* lines, CCMenu* menu) {
 	}
 }
 
+// Right click: skip a level, or stop skipping it.
+bool PlanLayer::rightClick(float, float) {
+	// Don't do anything if a pop-up is already open.
+	auto scene = CCDirector::get()->getRunningScene();
+	if (!scene || scene->getChildByType<FLAlertLayer>(0)) return false;
+
+	auto mouse = m_map->convertToNodeSpace(getMousePos());
+	for (int path = 0; path < static_cast<int>(plan::PATHS.size()); path++) {
+		for (int spot = 0; spot < static_cast<int>(plan::levels(path).size()); spot++) {
+			if (ccpDistance(mouse, spotPosition(path, spot)) <= spotSize(spot) / 2 + 2) {
+				this->askToSkip(path, spot);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void PlanLayer::askToSkip(int path, int spot) {
+	auto level = plan::levels(path)[spot];
+
+	if (!plan::isUnlocked(path, spot)) {
+		FLAlertLayer::create("Locked!", "You can only skip levels you've <cg>unlocked</c>.", "OK")->show();
+		return;
+	}
+	if (plan::isBeaten(level.id)) {
+		FLAlertLayer::create("Level Plan", fmt::format("You already beat <cy>{}</c>!", level.name), "OK")->show();
+		return;
+	}
+
+	auto question = level.skipped
+		? fmt::format("Stop skipping <cy>{}</c>? The levels after it will lock again until you beat it.", level.name)
+		: fmt::format("Do you want to skip <cy>{}</c>? This unlocks the next level.", level.name);
+	createQuickPopup(level.skipped ? "Stop skipping?" : "Skip level?", question, "No", "Yes",
+		[self = Ref(this), level](auto, bool yes) {
+			if (!yes) return;
+			plan::setSkipped(level.id, !level.skipped);
+			self->drawMap();
+		}
+	);
+}
+
 void PlanLayer::clickLevel(int path, int spot) {
 	auto level = plan::levels(path)[spot];
 
 	if (!plan::isUnlocked(path, spot)) {
 		createQuickPopup("Locked!", fmt::format(
-			"Beat <cy>{}</c> to unlock <cg>{}</c>.", plan::levels(path)[spot - 1].name, level.name
+			"Beat or skip <cy>{}</c> to unlock <cg>{}</c>.", plan::levels(path)[spot - 1].name, level.name
 		), "OK", "Remove", [self = Ref(this), level](auto, bool remove) {
 			if (!remove) return;
 			plan::remove(level.id);
