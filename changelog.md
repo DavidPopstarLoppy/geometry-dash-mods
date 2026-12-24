@@ -1,3 +1,7 @@
+# v1.3.3
+
+- Earning stars now shows the exact amount, like +0.5. Only the garage rounds.
+
 # v1.3.2
 
 - The flying star counter rounds the same way as the garage.
