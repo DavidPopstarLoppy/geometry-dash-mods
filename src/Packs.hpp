@@ -11,6 +11,7 @@ namespace packs {
 		int id = 0;
 		std::string name;
 		int score = 0;
+		bool beaten = false; // beaten since the pack was made
 	};
 
 	struct Pack {
@@ -33,7 +34,11 @@ namespace packs {
 	void add(std::string name, int face, std::vector<PackLevel> levels);
 	void remove(int id);
 
+	// How many of its levels you've beaten since you made the pack.
 	int beaten(const Pack& pack);
+
+	// Call this when you beat a level. Gives back the packs that it counted for.
+	std::vector<Pack> levelBeaten(int levelID);
 
 	// The same 3 levels only ever pay once, even if you remake the pack.
 	bool isClaimed(const Pack& pack);

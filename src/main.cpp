@@ -5,6 +5,7 @@
 #include <Geode/modify/LevelCell.hpp>
 #include <Geode/modify/LevelSearchLayer.hpp>
 #include <Geode/modify/MapPackCell.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -15,6 +16,24 @@ static GJMapPack* listItem(const packs::Pack& pack) {
 	item->m_packName = pack.name;
 	return item;
 }
+
+// Beating a level counts for your packs, even if you've beaten it before.
+class $modify(MPPlayLayer, PlayLayer) {
+	void levelComplete() {
+		PlayLayer::levelComplete();
+
+		// Practice mode and start positions don't count, and neither do the main levels or your own copies.
+		if (m_isPracticeMode || m_isTestMode) return;
+		if (m_level->m_levelType == GJLevelType::Main || m_level->m_levelType == GJLevelType::Editor) return;
+
+		for (auto& pack : packs::levelBeaten(m_level->m_levelID.value())) {
+			if (packs::isClaimed(pack)) continue;
+			Notification::create(
+				fmt::format("{}: {}/3 beaten!", pack.name, packs::beaten(pack)), NotificationIcon::Success, 2.5f
+			)->show();
+		}
+	}
+};
 
 // The Map Packs menu: our packs, the plus button and the Map Coin counter.
 class $modify(MPBrowserLayer, LevelBrowserLayer) {
@@ -148,8 +167,8 @@ class $modify(MPCell, MapPackCell) {
 		name->setPosition({ 54, middle + 11 });
 		box->addChild(name);
 
-		int beaten = packs::beaten(*pack);
 		bool claimed = packs::isClaimed(*pack);
+		int beaten = claimed ? packs::LEVELS_PER_PACK : packs::beaten(*pack);
 
 		auto progress = CCLabelBMFont::create(fmt::format("{}/3", beaten).c_str(), "goldFont.fnt");
 		progress->setAnchorPoint({ 0, .5f });

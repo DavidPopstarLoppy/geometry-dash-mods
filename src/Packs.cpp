@@ -55,7 +55,8 @@ static std::vector<Pack>& list() {
 					pack.levels.push_back({
 						static_cast<int>(level["id"].asInt().unwrapOr(0)),
 						level["name"].asString().unwrapOr("Unknown"),
-						static_cast<int>(level["score"].asInt().unwrapOr(0))
+						static_cast<int>(level["score"].asInt().unwrapOr(0)),
+						level["beaten"].asBool().unwrapOr(false)
 					});
 				}
 			}
@@ -71,7 +72,7 @@ static void save() {
 	for (auto& pack : list()) {
 		auto levels = matjson::Value::array();
 		for (auto& level : pack.levels) {
-			levels.push(matjson::makeObject({ { "id", level.id }, { "name", level.name }, { "score", level.score } }));
+			levels.push(matjson::makeObject({ { "id", level.id }, { "name", level.name }, { "score", level.score }, { "beaten", level.beaten } }));
 		}
 		saved.push(matjson::makeObject({
 			{ "id", pack.id }, { "name", pack.name }, { "face", pack.face }, { "levels", levels }
@@ -104,9 +105,20 @@ void packs::remove(int id) {
 }
 
 int packs::beaten(const Pack& pack) {
-	return std::ranges::count_if(pack.levels, [](auto& level) {
-		return GameStatsManager::get()->hasCompletedOnlineLevel(level.id);
-	});
+	return std::ranges::count_if(pack.levels, [](auto& level) { return level.beaten; });
+}
+
+std::vector<Pack> packs::levelBeaten(int levelID) {
+	std::vector<Pack> counted;
+	for (auto& pack : list()) {
+		for (auto& level : pack.levels) {
+			if (level.id != levelID || level.beaten) continue;
+			level.beaten = true;
+			counted.push_back(pack);
+		}
+	}
+	if (!counted.empty()) save();
+	return counted;
 }
 
 // The 3 level IDs in number order, like "128-4284013-10565740".

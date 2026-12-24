@@ -1,3 +1,7 @@
+# v1.2.0
+
+- You have to beat the levels after making the pack, even if you've beaten them before.
+
 # v1.1.1
 
 - Map packs with an auto level don't give Map Coins.
