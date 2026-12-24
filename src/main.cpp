@@ -14,14 +14,21 @@ using namespace geode::prelude;
 // The amount from the level that was just beaten.
 static double s_lastReward = 0;
 
+// Rounds to the nearest whole number, just for showing. The real total
+// keeps its decimals: 0.5 shows as 1 but is still 0.5.
+static int rounded(double amount) {
+	// Tidy to 2 decimals first, so a tiny maths error can't turn 0.5 into 0.4999.
+	return static_cast<int>(std::round(std::round(amount * 100) / 100));
+}
+
 // Gets the flying star animation ready. It only counts in whole numbers,
-// so the totals are rounded down and at least 1 star always flies.
+// so the totals are rounded and at least 1 star always flies.
 static bool lineUpStars(double amount) {
 	auto reward = arcticwoof::CurrencyQueue::createWithSprite(ds::star(30.f), "deserved-stars"_spr, true);
 	if (!reward) return false;
 
-	int after = static_cast<int>(ds::total());
-	int count = std::max(after - static_cast<int>(ds::total() - amount), 1);
+	int after = rounded(ds::total());
+	int count = std::max(after - rounded(ds::total() - amount), 1);
 	reward->setFlyingCurrencySprite(CCSprite::create("deserved-star-small.png"_spr));
 	reward->setValue(after - count);
 	reward->setCount(count);
@@ -95,13 +102,6 @@ class $modify(DSMenuLayer, MenuLayer) {
 	}
 };
 
-// The total rounded to the nearest whole number, just for showing in the
-// garage. The real total keeps its decimals: 0.5 shows as 1 but is still 0.5.
-static int roundedTotal() {
-	// Tidy to 2 decimals first, so a tiny maths error can't turn 0.5 into 0.4999.
-	return static_cast<int>(std::round(std::round(ds::total() * 100) / 100));
-}
-
 // The garage's stats list can shorten big numbers (like 1.05K), so once it
 // has made our row we swap in the whole number.
 static void showRoundedTotal(CCNode* star) {
@@ -109,7 +109,7 @@ static void showRoundedTotal(CCNode* star) {
 	if (!row) return;
 	for (auto child : CCArrayExt<CCNode*>(row->getChildren())) {
 		if (auto label = typeinfo_cast<Label*>(child)) {
-			label->setString(fmt::to_string(roundedTotal()).c_str());
+			label->setString(fmt::to_string(rounded(ds::total())).c_str());
 			row->updateLayout();
 			return;
 		}
@@ -123,7 +123,7 @@ class $modify(DSGarageLayer, GJGarageLayer) {
 			auto star = ds::star(15.f);
 			Loader::get()->queueInMainThread([star = Ref<CCNode>(star)] { showRoundedTotal(star); });
 			return star;
-		}, roundedTotal(), .375f);
+		}, rounded(ds::total()), .375f);
 
 		return GJGarageLayer::init();
 	}

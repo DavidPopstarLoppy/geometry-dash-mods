@@ -1,3 +1,7 @@
+# v1.3.2
+
+- The flying star counter rounds the same way as the garage.
+
 # v1.3.1
 
 - The garage shows your total rounded to the nearest whole number. The real total keeps its decimals.
