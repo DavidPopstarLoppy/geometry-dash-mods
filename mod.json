@@ -1,0 +1,20 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "davidpopstarloppy.my-map-packs",
+	"name": "My Map Packs",
+	"version": "v1.0.0",
+	"developer": "DavidPopstarLoppy",
+	"description": "Make your own map packs and earn red Map Coins!",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3",
+		"arcticwoof.currency-reward-api": ">=v1.0.5"
+	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	}
+}
