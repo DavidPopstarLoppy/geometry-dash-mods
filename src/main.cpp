@@ -2,7 +2,9 @@
 #include "PlanLayer.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
+#include <Geode/modify/LevelCell.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
+#include <Geode/modify/LevelSearchLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 
@@ -107,7 +109,7 @@ protected:
 		else this->showSides(levels[spot - 1]);
 	}
 
-	// Left and right make a new branch. In between pushes along the levels that are already there.
+	// Left and right make a new branch. In between goes before the levels that are already there.
 	void showSides(const plan::PlanLevel& level) {
 		m_choices->removeAllChildren();
 		m_back->setVisible(false);
@@ -128,7 +130,7 @@ protected:
 		};
 		addButton("< Left", "GJ_button_01.png", { 95, 110 }, plan::Where::Left);
 		addButton("Right >", "GJ_button_01.png", { 245, 110 }, plan::Where::Right);
-		if (plan::hasLevelsAfter(m_path, level.id)) {
+		if (plan::hasLevelsAfter(level.id)) {
 			addButton("In between", "GJ_button_02.png", { 170, 60 }, plan::Where::Between);
 		}
 	}
@@ -219,6 +221,28 @@ class $modify(LPCreatorLayer, CreatorLayer) {
 	}
 };
 
+// Choosing a level in the search: View adds it to the map.
+class $modify(LPLevelCell, LevelCell) {
+	void onClick(CCObject* sender) {
+		auto map = PlanLayer::getPicking();
+		if (map && m_level) map->pick(m_level);
+		else LevelCell::onClick(sender);
+	}
+};
+
+// Going back from the search returns to the map.
+class $modify(LPSearchLayer, LevelSearchLayer) {
+	void onBack(CCObject* sender) {
+		if (auto map = PlanLayer::getPicking()) map->returnFromSearch();
+		else LevelSearchLayer::onBack(sender);
+	}
+
+	void keyBackClicked() {
+		if (auto map = PlanLayer::getPicking()) map->returnFromSearch();
+		else LevelSearchLayer::keyBackClicked();
+	}
+};
+
 // Level pages: a button that puts the level on a path.
 class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 	bool init(GJGameLevel* level, bool challenge) {
@@ -254,26 +278,18 @@ class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 // Beating a level: say when it unlocks more levels.
 class $modify(LPStats, GameStatsManager) {
 	void completedLevel(GJGameLevel* level) {
-		int id = level->m_levelID.value();
-		int path = level->m_levelType == GJLevelType::Main ? -1 : plan::pathOf(id);
-		bool wasBeaten = path != -1 && plan::isBeaten(id);
-		if (path != -1) {
-			// If you skipped it, the next level was unlocked already.
-			if (plan::find(path, id)->skipped) wasBeaten = true;
-		}
-
+		auto locked = plan::lockedLevels();
 		GameStatsManager::completedLevel(level);
-		if (path == -1 || wasBeaten || !plan::isBeaten(id)) return;
 
 		std::vector<std::string> unlocked;
-		for (auto& planned : plan::levels(path)) {
-			if (planned.after == id && plan::isUnlocked(path, planned)) unlocked.push_back(planned.name);
+		for (int id : locked) {
+			auto planned = plan::find(id);
+			if (planned && plan::isUnlocked(*planned)) unlocked.push_back(planned->name);
 		}
 		if (unlocked.empty()) return;
 		Notification::create(fmt::format("Unlocked {}!", fmt::join(unlocked, " and ")), NotificationIcon::Success, 3.f)->show();
 	}
 };
-
 // Beating a level in the plan gives 1 exp for each star.
 class $modify(LPPlayLayer, PlayLayer) {
 	void levelComplete() {

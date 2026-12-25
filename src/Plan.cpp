@@ -19,8 +19,12 @@ static Paths load() {
 			if (level.id <= 0) continue;
 			level.name = item["name"].asString().unwrapOr("Unknown");
 			level.skipped = item["skipped"].asBool().unwrapOr(false);
-			// Plans from before v2 were just a line, so each level was after the one before it.
-			level.after = item["after"].asInt().unwrapOr(previous);
+			// Old plans had one level before each one. Even older plans were just a line.
+			if (item["after"].isArray()) {
+				for (auto& id : item["after"]) level.after.push_back(id.asInt().unwrapOr(0));
+			}
+			else level.after.push_back(item["after"].asInt().unwrapOr(previous));
+			std::erase(level.after, 0);
 			level.side = item["side"].asInt().unwrapOr(0);
 			level.placed = item.contains("x") && item.contains("y");
 			level.spot.x = item["x"].asDouble().unwrapOr(0);
@@ -52,48 +56,56 @@ static void save(int path, const std::vector<PlanLevel>& levels) {
 	Mod::get()->setSavedValue(fmt::format("path-{}", path), list);
 }
 
-static PlanLevel* findIn(std::vector<PlanLevel>& levels, int id) {
-	auto found = std::ranges::find(levels, id, &PlanLevel::id);
-	return found == levels.end() ? nullptr : &*found;
+static links::Levels everyLevel(Paths& all) {
+	links::Levels levels;
+	for (auto& path : all) {
+		for (auto& level : path) levels.push_back(&level);
+	}
+	return levels;
 }
 
-// Finds a spot for one level, away from everything else on the map.
-static void place(Paths& all, int path, PlanLevel& level) {
-	auto& start = places::start(path);
-	auto parent = findIn(all[path], level.after);
-
+// Finds an empty spot near another one, away from everything else on the map.
+static places::Spot findSpot(Paths& all, const PlanLevel& level, places::Spot from, float direction) {
 	std::vector<places::Spot> taken;
 	std::vector<places::Line> lines;
-	bool startTaken = false;
-	for (int other = 0; other < PATH_COUNT; other++) {
+	for (int path = 0; path < PATH_COUNT; path++) {
 		// Keep the names and the first spots clear.
-		auto& reserved = places::start(other);
-		for (int x : { -30, 0, 30 }) taken.push_back({ reserved.title.x + x, reserved.title.y });
-		taken.push_back(reserved.first);
-
-		for (auto& placed : all[other]) {
-			if (!placed.placed) continue;
-			taken.push_back(placed.spot);
-			if (other == path && std::hypot(placed.spot.x - start.first.x, placed.spot.y - start.first.y) < 30) startTaken = true;
-			auto before = findIn(all[other], placed.after);
-			if (before && before->placed) lines.push_back({ before->spot, placed.spot });
+		auto& start = places::start(path);
+		for (int x : { -30, 0, 30 }) taken.push_back({ start.title.x + x, start.title.y });
+		taken.push_back(start.first);
+	}
+	auto levels = everyLevel(all);
+	for (auto other : levels) {
+		if (!other->placed || other->id == level.id) continue;
+		taken.push_back(other->spot);
+		for (int id : other->after) {
+			auto before = links::find(levels, id);
+			if (before && before->placed) lines.push_back({ before->spot, other->spot });
 		}
 	}
-
-	level.placed = true;
-	if (!parent && !startTaken) {
-		level.spot = start.first;
-		return;
-	}
-
-	auto from = parent ? parent->spot : start.first;
-	auto direction = start.direction;
-	if (parent) {
-		if (auto before = findIn(all[path], parent->after)) direction = places::directionTo(before->spot, parent->spot);
-	}
-	level.spot = places::find(from, direction, level.side, level.id, taken, lines);
+	return places::find(from, direction, level.side, level.id, taken, lines);
 }
 
+// Places a level next to the one before it.
+static void place(Paths& all, int path, PlanLevel& level) {
+	auto& start = places::start(path);
+	auto levels = everyLevel(all);
+	auto before = level.after.empty() ? nullptr : links::find(levels, level.after[0]);
+
+	if (before && before->placed) {
+		auto direction = start.direction;
+		auto previous = before->after.empty() ? nullptr : links::find(levels, before->after[0]);
+		if (previous && previous->placed) direction = places::directionTo(previous->spot, before->spot);
+		level.spot = findSpot(all, level, before->spot, direction);
+	}
+	else {
+		bool startTaken = std::ranges::any_of(levels, [&](auto other) {
+			return other->placed && std::hypot(other->spot.x - start.first.x, other->spot.y - start.first.y) < 30;
+		});
+		level.spot = startTaken ? findSpot(all, level, start.first, start.direction) : start.first;
+	}
+	level.placed = true;
+}
 static void placeNewLevels(Paths& all) {
 	size_t longest = 0;
 	for (auto& levels : all) longest = std::max(longest, levels.size());
@@ -152,83 +164,140 @@ const std::vector<PlanLevel>& plan::levels(int path) {
 
 int plan::pathOf(int levelID) {
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (find(path, levelID)) return path;
+		for (auto& level : paths()[path]) {
+			if (level.id == levelID) return path;
+		}
 	}
 	return -1;
 }
 
-const PlanLevel* plan::find(int path, int levelID) {
-	return findIn(paths()[path], levelID);
+const PlanLevel* plan::find(int levelID) {
+	return links::find(everyLevel(paths()), levelID);
+}
+
+void plan::saveAll() {
+	for (int path = 0; path < PATH_COUNT; path++) save(path, paths()[path]);
+}
+
+static PlanLevel newLevel(GJGameLevel* level) {
+	PlanLevel fresh;
+	fresh.id = level->m_levelID.value();
+	fresh.name = level->m_levelName;
+	learnFace(fresh, level);
+	return fresh;
 }
 
 void plan::add(int path, int after, Where where, GJGameLevel* level) {
-	int id = level->m_levelID.value();
-	if (pathOf(id) != -1) return;
-	auto& list = paths()[path];
+	auto fresh = newLevel(level);
+	if (find(fresh.id)) return;
+	auto& all = paths();
+	auto& list = all[path];
+	auto levels = everyLevel(all);
+	auto before = links::find(levels, after);
 
-	PlanLevel fresh;
-	fresh.id = id;
-	fresh.name = level->m_levelName;
-	fresh.after = after;
-	learnFace(fresh, level);
-
-	if (after != 0 && where != Where::Between) {
+	if (before && where != Where::Between) {
+		// A new branch.
+		fresh.after = { after };
 		fresh.side = where == Where::Left ? -1 : 1;
+		place(all, path, fresh);
+		list.push_back(fresh);
+	}
+	else if (before) {
+		// Everything that was after that level now goes after the new one.
+		fresh.after = { after };
+		float direction = places::start(path).direction;
+		for (auto other : levels) {
+			if (!links::isAfter(*other, after)) continue;
+			direction = places::directionTo(before->spot, other->spot);
+			std::ranges::replace(other->after, after, fresh.id);
+		}
+		fresh.spot = findSpot(all, fresh, before->spot, direction);
+		fresh.placed = true;
 		list.push_back(fresh);
 	}
 	else {
-		// Everything that was after that level now goes after the new one, and needs to move along.
-		std::vector<int> moving = { id };
-		for (auto& other : list) {
-			if (other.after == after) other.after = id;
-			if (std::ranges::find(moving, other.after) != moving.end()) {
-				other.placed = false;
-				moving.push_back(other.id);
-			}
+		// It goes before the level that used to be first.
+		auto first = std::ranges::find_if(list, [](auto& other) { return other.after.empty(); });
+		if (first == list.end()) place(all, path, fresh);
+		else {
+			fresh.spot = findSpot(all, fresh, first->spot, places::start(path).direction + 180);
+			fresh.placed = true;
+			first->after = { fresh.id };
 		}
-		auto before = std::ranges::find(list, after, &PlanLevel::id);
-		list.insert(before == list.end() ? list.begin() : before + 1, fresh);
+		list.insert(list.begin(), fresh);
 	}
-	placeNewLevels(paths());
-	save(path, list);
+	saveAll();
+}
+
+void plan::addAt(places::Spot spot, GJGameLevel* level) {
+	auto fresh = newLevel(level);
+	if (find(fresh.id)) return;
+	fresh.spot = spot;
+	fresh.placed = true;
+
+	int closest = 0;
+	float best = 1e9f;
+	auto check = [&](int path, places::Spot other) {
+		float distance = std::hypot(other.x - spot.x, other.y - spot.y);
+		if (distance >= best) return;
+		best = distance;
+		closest = path;
+	};
+	for (int path = 0; path < PATH_COUNT; path++) {
+		check(path, places::start(path).first);
+		for (auto& other : paths()[path]) check(path, other.spot);
+	}
+	paths()[closest].push_back(fresh);
+	saveAll();
 }
 
 void plan::remove(int levelID) {
-	int path = pathOf(levelID);
-	if (path == -1) return;
-	auto& list = paths()[path];
-
-	// Join the levels after it to the one before it.
-	int before = find(path, levelID)->after;
-	for (auto& level : list) {
-		if (level.after == levelID) level.after = before;
-	}
-	std::erase_if(list, [levelID](auto& level) { return level.id == levelID; });
-	save(path, list);
+	auto level = find(levelID);
+	if (!level) return;
+	links::skipOver(everyLevel(paths()), *level);
+	for (auto& list : paths()) std::erase_if(list, [levelID](auto& other) { return other.id == levelID; });
+	saveAll();
 }
 
-bool plan::hasLevelsAfter(int path, int levelID) {
-	return std::ranges::any_of(levels(path), [levelID](auto& level) { return level.after == levelID; });
+bool plan::hasLevelsAfter(int levelID) {
+	return std::ranges::any_of(everyLevel(paths()), [levelID](auto level) { return links::isAfter(*level, levelID); });
+}
+
+void plan::move(int levelID, places::Spot spot) {
+	if (auto level = links::find(everyLevel(paths()), levelID)) level->spot = spot;
+}
+
+const PlanLevel* plan::connect(int first, int second) {
+	auto levels = everyLevel(paths());
+	auto one = links::find(levels, first);
+	auto two = links::find(levels, second);
+	if (!one || !two || one == two) return nullptr;
+	auto late = links::connect(levels, *one, *two);
+	saveAll();
+	return late;
 }
 
 void plan::setSkipped(int levelID, bool skipped) {
-	int path = pathOf(levelID);
-	if (path == -1) return;
-	findIn(paths()[path], levelID)->skipped = skipped;
-	save(path, paths()[path]);
+	auto level = links::find(everyLevel(paths()), levelID);
+	if (!level) return;
+	level->skipped = skipped;
+	saveAll();
 }
-
 bool plan::isBeaten(int levelID) {
 	return GameStatsManager::get()->hasCompletedOnlineLevel(levelID);
 }
 
-bool plan::isUnlocked(int path, const PlanLevel& level) {
-	for (auto before = find(path, level.after); before; before = find(path, before->after)) {
-		if (!before->skipped && !isBeaten(before->id)) return false;
-	}
-	return true;
+bool plan::isUnlocked(const PlanLevel& level) {
+	return links::isOpen(everyLevel(paths()), level, [](auto& other) { return other.skipped || isBeaten(other.id); });
 }
 
+std::vector<int> plan::lockedLevels() {
+	std::vector<int> locked;
+	for (auto level : everyLevel(paths())) {
+		if (!isUnlocked(*level)) locked.push_back(level->id);
+	}
+	return locked;
+}
 void plan::updateFaces() {
 	for (int path = 0; path < PATH_COUNT; path++) {
 		bool changed = false;

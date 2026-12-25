@@ -1,5 +1,5 @@
 #pragma once
-#include "Places.hpp"
+#include "Links.hpp"
 #include <Geode/Geode.hpp>
 #include <array>
 #include <string>
@@ -10,46 +10,42 @@ namespace plan {
 	// TRY THIS: change a name here to rename a path!
 	constexpr std::array<const char*, 3> PATHS = { "Nerve Control", "Timings", "Fast" };
 
-	struct PlanLevel {
-		int id = 0;
-		std::string name;
-		bool skipped = false;
-
-		int after = 0; // the level this one is joined to, or 0 if it's the first
-		int side = 0;  // -1 is left, 1 is right, 0 is straight on
-		bool placed = false;
-		places::Spot spot;
-
-		// What the difficulty face looks like.
-		int face = 0;
-		int glow = 0;
-		int stars = 0;
-	};
-
 	enum class Where { Left, Right, Between };
 
-	// The levels on a path. A level always comes later in the list than the one it's joined to.
 	const std::vector<PlanLevel>& levels(int path);
 
 	// Which path a level is on, or -1 if it isn't on one.
 	int pathOf(int levelID);
 
-	// The level that has this ID on a path, or nullptr.
-	const PlanLevel* find(int path, int levelID);
+	// The level that has this ID, or nullptr.
+	const PlanLevel* find(int levelID);
 
-	// Joins a level to another one. Between pushes along everything that was already after it.
+	// Joins a new level to another one. Between puts it before everything that was already after it.
 	// If after is 0, the level goes first.
 	void add(int path, int after, Where where, GJGameLevel* level);
+
+	// Puts a new level somewhere on the map, not joined to anything. It goes on the closest path.
+	void addAt(places::Spot spot, GJGameLevel* level);
 	void remove(int levelID);
 
-	bool hasLevelsAfter(int path, int levelID);
+	bool hasLevelsAfter(int levelID);
+
+	// Moves a level on the map. Call saveAll when it's finished moving.
+	void move(int levelID, places::Spot spot);
+	void saveAll();
+
+	// Joins two levels, or takes them apart if they're already joined.
+	// Gives back the level that now comes second, or nullptr if they came apart.
+	const PlanLevel* connect(int first, int second);
 
 	void setSkipped(int levelID, bool skipped);
 
 	bool isBeaten(int levelID);
 
-	// You need to beat or skip every level on the way to this one.
-	bool isUnlocked(int path, const PlanLevel& level);
+	// You need to beat or skip every level on one of the ways to this one.
+	bool isUnlocked(const PlanLevel& level);
+
+	std::vector<int> lockedLevels();
 
 	// Checks the difficulties again, in case a level got a new rating.
 	void updateFaces();

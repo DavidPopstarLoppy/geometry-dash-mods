@@ -1,3 +1,9 @@
+# v2.1.0
+
+- Right click an empty space to add a level there.
+- Hold a level to move it.
+- Hold control and click two levels to connect them, or to take them apart.
+
 # v2.0.0
 
 - The map looks like a star map now, with difficulty faces.
