@@ -1,3 +1,7 @@
+# v2.2.0
+
+- Each level shows how many stars it gives.
+
 # v2.1.0
 
 - Right click an empty space to add a level there.

@@ -285,12 +285,32 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	face->setCascadeColorEnabled(true);
 	face->updateFeatureState(static_cast<GJFeatureState>(level.glow));
 	// Levels you can't play yet are darker.
-	if (!plan::isUnlocked(level)) face->setColor({ 95, 95, 105 });
+	bool unlocked = plan::isUnlocked(level);
+	if (!unlocked) face->setColor({ 95, 95, 105 });
 	face->setScale(FACE_SIZE / face->getContentSize().width);
 
 	auto box = CCNode::create();
 	box->setPosition(point(level.spot));
 	box->addChild(face);
+
+	// The star count, just under the face.
+	if (level.stars > 0) {
+		auto count = CCLabelBMFont::create(fmt::to_string(level.stars).c_str(), "bigFont.fnt");
+		count->setScale(.3f);
+		auto star = CCSprite::createWithSpriteFrameName(level.moons ? "GJ_moonsIcon_001.png" : "GJ_starsIcon_001.png");
+		star->setScale(9 / star->getContentSize().width);
+
+		// Keep the number and the star in the middle together.
+		float width = count->getScaledContentSize().width;
+		count->setPosition({ -5, -17 });
+		star->setPosition({ width / 2 + .5f, -17 });
+		if (!unlocked) {
+			count->setColor({ 150, 150, 160 });
+			star->setColor({ 150, 150, 160 });
+		}
+		box->addChild(count, 1);
+		box->addChild(star, 1);
+	}
 	m_map->addChild(box, 2);
 	m_faces[level.id] = box;
 }
@@ -353,7 +373,7 @@ void PlanLayer::showNameTag(const PlanLevel& level) {
 	if (!plan::isUnlocked(level)) status = "Locked";
 	else if (plan::isBeaten(level.id)) status = "Beaten";
 	else if (level.skipped) status = "Skipped";
-	if (level.stars > 0) status = fmt::format("{} {} - {}", level.stars, level.stars == 1 ? "star" : "stars", status);
+	if (level.stars > 0) status = fmt::format("{} {}{} - {}", level.stars, level.moons ? "moon" : "star", level.stars == 1 ? "" : "s", status);
 	auto info = CCLabelBMFont::create(status.c_str(), "bigFont.fnt");
 	info->setScale(.27f);
 	info->setColor({ 190, 200, 225 });

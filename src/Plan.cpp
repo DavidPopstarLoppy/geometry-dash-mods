@@ -32,6 +32,7 @@ static Paths load() {
 			level.face = item["face"].asInt().unwrapOr(0);
 			level.glow = item["glow"].asInt().unwrapOr(0);
 			level.stars = item["stars"].asInt().unwrapOr(0);
+			level.moons = item["moons"].asBool().unwrapOr(false);
 			loaded[path].push_back(level);
 			previous = level.id;
 		}
@@ -45,7 +46,7 @@ static void save(int path, const std::vector<PlanLevel>& levels) {
 		auto item = matjson::makeObject({
 			{ "id", level.id }, { "name", level.name }, { "skipped", level.skipped },
 			{ "after", level.after }, { "side", level.side },
-			{ "face", level.face }, { "glow", level.glow }, { "stars", level.stars }
+			{ "face", level.face }, { "glow", level.glow }, { "stars", level.stars }, { "moons", level.moons }
 		});
 		if (level.placed) {
 			item["x"] = level.spot.x;
@@ -151,10 +152,12 @@ static bool learnFace(PlanLevel& planned, GJGameLevel* level) {
 	// 1 is featured, 2 is epic, 3 is legendary and 4 is mythic.
 	int glow = level->m_isEpic > 0 ? std::min(level->m_isEpic + 1, 4) : level->m_featured > 0 ? 1 : 0;
 
-	if (planned.face == face && planned.glow == glow && planned.stars == stars) return false;
+	bool moons = level->isPlatformer();
+	if (planned.face == face && planned.glow == glow && planned.stars == stars && planned.moons == moons) return false;
 	planned.face = face;
 	planned.glow = glow;
 	planned.stars = stars;
+	planned.moons = moons;
 	return true;
 }
 
