@@ -1,3 +1,8 @@
+# v2.3.1
+
+- All the faces and star counts are the same size now.
+- Star counts don't cover the difficulty's name anymore.
+
 # v2.3.0
 
 - Works with the More Difficulties mod by Uproxide.

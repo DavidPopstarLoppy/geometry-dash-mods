@@ -315,7 +315,10 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	// Levels you can't play yet are darker.
 	bool unlocked = plan::isUnlocked(level);
 	if (!unlocked) face->setColor({ 95, 95, 105 });
-	face->setScale(FACE_SIZE / face->getContentSize().width);
+	// The picture has the word under the face, and some words are wider than others.
+	// The round part is always 30 wide, so use that to make every face the same size.
+	face->setScale(FACE_SIZE / 30);
+	face->setPosition({ 0, -6.2f * face->getScale() }); // puts the round part in the middle
 
 	auto box = CCNode::create();
 	box->setPosition(point(level.spot));
@@ -324,22 +327,23 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	// Hide the normal face, but keep its glow.
 	if (auto better = moreDifficultiesFace(level)) {
 		better->setScale(face->getScale());
+		better->setPosition(face->getPosition());
 		better->setColor(face->getColor());
 		box->addChild(better);
 		face->setOpacity(0);
 	}
 
-	// The star count, just under the face.
+	// The star count, just under the word.
 	if (level.stars > 0) {
 		auto count = CCLabelBMFont::create(fmt::to_string(level.stars).c_str(), "bigFont.fnt");
-		count->setScale(.3f);
+		count->setScale(.25f);
 		auto star = CCSprite::createWithSpriteFrameName(level.moons ? "GJ_moonsIcon_001.png" : "GJ_starsIcon_001.png");
-		star->setScale(9 / star->getContentSize().width);
+		star->setScale(8 / star->getContentSize().width);
 
 		// Keep the number and the star in the middle together.
 		float width = count->getScaledContentSize().width;
-		count->setPosition({ -5, -17 });
-		star->setPosition({ width / 2 + .5f, -17 });
+		count->setPosition({ -4.5f, -26.5f });
+		star->setPosition({ width / 2 + .5f, -26.5f });
 		if (!unlocked) {
 			count->setColor({ 150, 150, 160 });
 			star->setColor({ 150, 150, 160 });
