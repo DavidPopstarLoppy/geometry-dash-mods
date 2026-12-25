@@ -5,6 +5,7 @@
 #include <Geode/binding/LevelInfoLayer.hpp>
 #include <Geode/binding/LevelSearchLayer.hpp>
 #include <Geode/ui/General.hpp>
+#include <Geode/ui/Popup.hpp>
 
 using namespace geode::prelude;
 using plan::PlanLevel;
@@ -96,7 +97,7 @@ bool PlanLayer::init() {
 	m_exp->setColor({ 120, 230, 255 });
 	this->addChild(m_exp, 5);
 
-	auto help = CCLabelBMFont::create("Hold: move   Right click: add or skip   Ctrl + click two levels: connect", "bigFont.fnt");
+	auto help = CCLabelBMFont::create("Hold: move   Right click: add, skip or delete   Ctrl + click two levels: connect", "bigFont.fnt");
 	help->setScale(.25f);
 	help->setOpacity(130);
 	help->setPosition({ winSize.width / 2, 9 });
@@ -333,6 +334,13 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 		face->setOpacity(0);
 	}
 
+	// Levels you can't play yet get a lock.
+	if (!unlocked) {
+		auto lock = CCSprite::createWithSpriteFrameName("GJLargeLock_001.png");
+		lock->setScale(17 / lock->getContentSize().height);
+		box->addChild(lock, 2);
+	}
+
 	// The star count, just under the word.
 	if (level.stars > 0) {
 		auto count = CCLabelBMFont::create(fmt::to_string(level.stars).c_str(), "bigFont.fnt");
@@ -438,12 +446,12 @@ void PlanLayer::showNameTag(const PlanLevel& level) {
 	this->addChild(m_nameTag, 10);
 }
 
-// Right click: skip a level, or add one if the space is empty.
+// Right click: skip or delete a level, or add one if the space is empty.
 bool PlanLayer::rightClick(float, float) {
 	if (isPopupOpen()) return false;
 	int id = this->levelUnderMouse();
 	if (id == 0) this->askToAdd();
-	else this->askToSkip(id);
+	else this->askSkipOrDelete(id);
 	return true;
 }
 
@@ -492,32 +500,77 @@ PlanLayer::~PlanLayer() {
 	if (s_picking == this) s_picking = nullptr;
 }
 
-void PlanLayer::askToSkip(int levelID) {
+// Asks what to do with a level. Skip only shows up when you can skip it.
+class LevelMenuPopup : public Popup {
+protected:
+	bool init(const PlanLevel& level, std::function<void()> onChange) {
+		if (!Popup::init(300, 170)) return false;
+		this->setTitle(level.name);
+		if (m_title) m_title->setScale(std::min(.7f, 230 / m_title->getContentSize().width));
+
+		bool canSkip = plan::isUnlocked(level) && !plan::isBeaten(level.id);
+		std::string text = "Do you want to delete this level?";
+		if (canSkip && level.skipped) text = "Do you want to stop skipping this level, or delete it?";
+		else if (canSkip) text = "Do you want to skip this level, or delete it?";
+		auto question = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
+		question->limitLabelWidth(260, .4f, .1f);
+		question->setPosition({ 150, 112 });
+		m_mainLayer->addChild(question);
+
+		auto info = CCLabelBMFont::create(
+			!canSkip ? "" : level.skipped ? "The levels after it might lock again." : "Skipping gives no exp.", "bigFont.fnt"
+		);
+		info->setScale(.3f);
+		info->setColor({ 190, 200, 225 });
+		info->setPosition({ 150, 92 });
+		m_mainLayer->addChild(info);
+
+		auto menu = CCMenu::create();
+		menu->setPosition({ 0, 0 });
+		m_mainLayer->addChild(menu);
+		auto addButton = [&](const char* name, const char* background, float x, std::function<void()> action) {
+			auto picture = ButtonSprite::create(name, "goldFont.fnt", background);
+			picture->setScale(std::min(.8f, 120 / picture->getContentSize().width));
+			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, action = std::move(action), onChange](auto) mutable {
+				action();
+				onChange();
+				this->onClose(nullptr);
+			});
+			button->setPosition({ x, 48 });
+			menu->addChild(button);
+		};
+
+		int id = level.id;
+		if (canSkip) {
+			addButton(level.skipped ? "Stop skipping" : "Skip", "GJ_button_01.png", 85, [id, skipped = level.skipped] {
+				plan::setSkipped(id, !skipped);
+			});
+		}
+		addButton("Delete", "GJ_button_06.png", canSkip ? 215 : 150, [id, name = level.name] {
+			plan::remove(id);
+			Notification::create(fmt::format("Deleted {}", name), NotificationIcon::Success)->show();
+		});
+		return true;
+	}
+
+public:
+	static LevelMenuPopup* create(const PlanLevel& level, std::function<void()> onChange) {
+		auto popup = new LevelMenuPopup();
+		if (popup->init(level, std::move(onChange))) {
+			popup->autorelease();
+			return popup;
+		}
+		delete popup;
+		return nullptr;
+	}
+};
+
+void PlanLayer::askSkipOrDelete(int levelID) {
 	auto found = plan::find(levelID);
 	if (!found) return;
 	auto level = *found;
-
-	if (!plan::isUnlocked(level)) {
-		FLAlertLayer::create("Locked!", "You can only skip levels you've <cg>unlocked</c>.", "OK")->show();
-		return;
-	}
-	if (plan::isBeaten(level.id)) {
-		FLAlertLayer::create("Level Plan", fmt::format("You already beat <cy>{}</c>!", level.name), "OK")->show();
-		return;
-	}
-
-	auto question = level.skipped
-		? fmt::format("Stop skipping <cy>{}</c>? The levels after it will lock again until you beat it.", level.name)
-		: fmt::format("Do you want to skip <cy>{}</c>? This unlocks what comes next, but gives no exp.", level.name);
-	createQuickPopup(level.skipped ? "Stop skipping?" : "Skip level?", question, "No", "Yes",
-		[self = Ref(this), level](auto, bool yes) {
-			if (!yes) return;
-			plan::setSkipped(level.id, !level.skipped);
-			self->drawMap();
-		}
-	);
+	LevelMenuPopup::create(level, [self = Ref(this)] { self->drawMap(); })->show();
 }
-
 void PlanLayer::clickLevel(int levelID) {
 	auto found = plan::find(levelID);
 	if (!found) return;
@@ -528,13 +581,9 @@ void PlanLayer::clickLevel(int levelID) {
 		for (int id : level.after) {
 			if (auto other = plan::find(id)) before.push_back(fmt::format("<cy>{}</c>", other->name));
 		}
-		createQuickPopup("Locked!", fmt::format(
+		FLAlertLayer::create("Locked!", fmt::format(
 			"You need to get past {} to unlock <cg>{}</c>.", fmt::join(before, " or "), level.name
-		), "OK", "Remove", [self = Ref(this), level](auto, bool remove) {
-			if (!remove) return;
-			plan::remove(level.id);
-			self->drawMap();
-		});
+		), "OK")->show();
 		return;
 	}
 

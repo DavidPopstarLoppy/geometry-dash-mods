@@ -1,3 +1,8 @@
+# v2.4.0
+
+- Right click a level to skip or delete it.
+- Levels you can't play yet have a lock on them.
+
 # v2.3.1
 
 - All the faces and star counts are the same size now.

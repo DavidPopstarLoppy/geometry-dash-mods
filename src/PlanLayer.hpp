@@ -59,7 +59,7 @@ protected:
 	void askToAdd();
 	void openSearch();
 	void clickLevel(int levelID);
-	void askToSkip(int levelID);
+	void askSkipOrDelete(int levelID);
 
 	// The closest level under the mouse, or 0.
 	int levelUnderMouse();
