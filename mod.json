@@ -5,9 +5,9 @@
 	},
 	"id": "davidpopstarloppy.level-plan",
 	"name": "Level Plan",
-	"version": "v1.3.0",
+	"version": "v2.0.0",
 	"developer": "DavidPopstarLoppy",
-	"description": "Make your own path of levels. Beat one to unlock the next!",
+	"description": "Make your own star map of levels. Beat one to unlock the next!",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	},

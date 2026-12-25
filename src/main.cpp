@@ -3,6 +3,7 @@
 #include <Geode/modify/CreatorLayer.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 
 using namespace geode::prelude;
@@ -26,12 +27,12 @@ static CCNode* planButtonPicture() {
 }
 
 // Puts a level on a path and says so.
-static void addLevel(GJGameLevel* level, int path, int spot) {
-	plan::add(path, spot, level->m_levelID.value(), level->m_levelName);
+static void addLevel(GJGameLevel* level, int path, int after, plan::Where where) {
+	plan::add(path, after, where, level);
 	Notification::create(fmt::format("Added to {}!", plan::PATHS[path]), NotificationIcon::Success)->show();
 }
 
-// Asks which level the new one should go after. Shows 4 choices at a time.
+// Asks which level the new one should go after, then which side. Shows 4 choices at a time.
 class ChooseSpotPopup : public Popup {
 protected:
 	static constexpr int PER_PAGE = 4;
@@ -76,6 +77,7 @@ protected:
 	void showPage(int page) {
 		m_page = page;
 		m_choices->removeAllChildren();
+		this->setTitle("After which level?");
 
 		// Choice 0 is the start of the path, choice 1 is after the first level, and so on.
 		auto& levels = plan::levels(m_path);
@@ -87,7 +89,10 @@ protected:
 			auto text = spot == 0 ? std::string("Put it first") : fmt::format("{}. {}", spot, levels[spot - 1].name);
 			auto picture = ButtonSprite::create(text.c_str(), "goldFont.fnt", spot == 0 ? "GJ_button_02.png" : "GJ_button_01.png");
 			picture->setScale(std::min(.75f, 230 / picture->getContentSize().width));
-			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, spot](auto) { this->choose(spot); });
+			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, spot](auto) {
+				// Next frame, because this deletes the button that was just clicked.
+				Loader::get()->queueInMainThread([self = Ref(this), spot] { self->chooseLevel(spot); });
+			});
 			button->setPosition({ 170, 160.f - row * 36 });
 			m_choices->addChild(button);
 		}
@@ -96,8 +101,40 @@ protected:
 		m_next->setVisible((page + 1) * PER_PAGE < choices);
 	}
 
-	void choose(int spot) {
-		addLevel(m_level, m_path, spot);
+	void chooseLevel(int spot) {
+		auto& levels = plan::levels(m_path);
+		if (spot == 0 || spot > static_cast<int>(levels.size())) this->finish(0, plan::Where::Between);
+		else this->showSides(levels[spot - 1]);
+	}
+
+	// Left and right make a new branch. In between pushes along the levels that are already there.
+	void showSides(const plan::PlanLevel& level) {
+		m_choices->removeAllChildren();
+		m_back->setVisible(false);
+		m_next->setVisible(false);
+		this->setTitle("Which side?");
+
+		auto name = CCLabelBMFont::create(fmt::format("Next to {}", level.name).c_str(), "bigFont.fnt");
+		name->limitLabelWidth(280, .45f, .1f);
+		name->setPosition({ 170, 155 });
+		m_choices->addChild(name);
+
+		auto addButton = [&](const char* text, const char* background, CCPoint position, plan::Where where) {
+			auto picture = ButtonSprite::create(text, "goldFont.fnt", background);
+			picture->setScale(.8f);
+			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, after = level.id, where](auto) { this->finish(after, where); });
+			button->setPosition(position);
+			m_choices->addChild(button);
+		};
+		addButton("< Left", "GJ_button_01.png", { 95, 110 }, plan::Where::Left);
+		addButton("Right >", "GJ_button_01.png", { 245, 110 }, plan::Where::Right);
+		if (plan::hasLevelsAfter(m_path, level.id)) {
+			addButton("In between", "GJ_button_02.png", { 170, 60 }, plan::Where::Between);
+		}
+	}
+
+	void finish(int after, plan::Where where) {
+		addLevel(m_level, m_path, after, where);
 		this->onClose(nullptr);
 	}
 
@@ -146,7 +183,7 @@ protected:
 
 	void choose(int path) {
 		// An empty path has nothing to go after, so just add it.
-		if (plan::levels(path).empty()) addLevel(m_level, path, 0);
+		if (plan::levels(path).empty()) addLevel(m_level, path, 0, plan::Where::Between);
 		else ChooseSpotPopup::create(m_level, path)->show();
 		this->onClose(nullptr);
 	}
@@ -214,7 +251,7 @@ class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 	}
 };
 
-// Beating a level: say when it unlocks the next one.
+// Beating a level: say when it unlocks more levels.
 class $modify(LPStats, GameStatsManager) {
 	void completedLevel(GJGameLevel* level) {
 		int id = level->m_levelID.value();
@@ -222,19 +259,31 @@ class $modify(LPStats, GameStatsManager) {
 		bool wasBeaten = path != -1 && plan::isBeaten(id);
 		if (path != -1) {
 			// If you skipped it, the next level was unlocked already.
-			for (auto& planned : plan::levels(path)) {
-				if (planned.id == id && planned.skipped) wasBeaten = true;
-			}
+			if (plan::find(path, id)->skipped) wasBeaten = true;
 		}
 
 		GameStatsManager::completedLevel(level);
 		if (path == -1 || wasBeaten || !plan::isBeaten(id)) return;
 
-		auto& levels = plan::levels(path);
-		for (int spot = 1; spot < static_cast<int>(levels.size()); spot++) {
-			if (levels[spot - 1].id == id && plan::isUnlocked(path, spot)) {
-				Notification::create(fmt::format("Unlocked {}!", levels[spot].name), NotificationIcon::Success, 3.f)->show();
-			}
+		std::vector<std::string> unlocked;
+		for (auto& planned : plan::levels(path)) {
+			if (planned.after == id && plan::isUnlocked(path, planned)) unlocked.push_back(planned.name);
 		}
+		if (unlocked.empty()) return;
+		Notification::create(fmt::format("Unlocked {}!", fmt::join(unlocked, " and ")), NotificationIcon::Success, 3.f)->show();
+	}
+};
+
+// Beating a level in the plan gives 1 exp for each star.
+class $modify(LPPlayLayer, PlayLayer) {
+	void levelComplete() {
+		PlayLayer::levelComplete();
+
+		// Practice mode, start positions and levels in your own editor don't count.
+		if (m_isPracticeMode || m_isTestMode) return;
+		if (m_level->m_levelType == GJLevelType::Editor || m_level->m_levelType == GJLevelType::Main) return;
+
+		int amount = plan::earnExp(m_level);
+		if (amount > 0) Notification::create(fmt::format("+{} Level Plan Exp!", amount), NotificationIcon::Success, 2.5f)->show();
 	}
 };
