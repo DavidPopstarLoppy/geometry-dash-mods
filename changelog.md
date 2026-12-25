@@ -1,3 +1,7 @@
+# v1.4.0
+
+- Demons make plants grow 2 times.
+
 # v1.3.1
 
 - You get a Farm Point for every 5 Deserved Stars instead of 10.

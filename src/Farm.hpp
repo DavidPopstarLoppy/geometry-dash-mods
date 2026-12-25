@@ -27,6 +27,7 @@ namespace farm {
 	}};
 	constexpr int CROP_COUNT = CROPS.size();
 
+	constexpr int DEMON_GROWTH = 2; // how many levels a demon counts as
 	constexpr int STARS_PER_POINT = 5; // Deserved Stars for 1 Farm Point
 
 	// The upgrades.
@@ -42,7 +43,7 @@ namespace farm {
 	struct Plot {
 		bool planted = false;
 		int crop = 0;
-		std::vector<int> levels; // the levels you've beaten since planting
+		std::vector<int> levels; // the levels you've beaten since planting (demons are in here twice)
 
 		bool isReady() const { return planted && static_cast<int>(levels.size()) >= CROPS[crop].levels; }
 	};
@@ -73,7 +74,7 @@ namespace farm {
 		int readyCrop = 0; // what finished
 		int growingCrop = 0;
 	};
-	Growth levelBeaten(int levelID);
+	Growth levelBeaten(int levelID, bool isDemon);
 
 	// Like "$5" or "$2.50".
 	std::string dollars(double amount);

@@ -59,6 +59,16 @@ static bool isRated(GJGameLevel* level) {
 	return level->m_levelType == GJLevelType::Main || level->m_stars.value() > 0;
 }
 
+// Some main levels give 10 or more stars without being demons, so check those by ID:
+// Clubstep, Theory of Everything 2 and Deadlocked.
+static bool isDemon(GJGameLevel* level) {
+	if (level->m_levelType == GJLevelType::Main) {
+		int id = level->m_levelID.value();
+		return id == 14 || id == 18 || id == 20;
+	}
+	return level->m_stars.value() >= 10;
+}
+
 // Beating a rated level makes your plants grow.
 class $modify(LFPlayLayer, PlayLayer) {
 	void levelComplete() {
@@ -68,12 +78,13 @@ class $modify(LFPlayLayer, PlayLayer) {
 		if (m_isPracticeMode || m_isTestMode) return;
 		if (m_level->m_levelType == GJLevelType::Editor || isAuto(m_level) || !isRated(m_level)) return;
 
-		auto growth = farm::levelBeaten(m_level->m_levelID.value());
+		bool demon = isDemon(m_level);
+		auto growth = farm::levelBeaten(m_level->m_levelID.value(), demon);
 		if (growth.ready > 0) {
 			Notification::create("Your plants are ready to harvest!", farm::picture(farm::CROPS[growth.readyCrop].item, 18), 2.5f)->show();
 		}
 		else if (growth.growing > 0) {
-			Notification::create("Your plants grew!", farm::picture(farm::CROPS[growth.growingCrop].item, 18), 2.f)->show();
+			Notification::create(demon ? "Demon! Your plants grew 2 times!" : "Your plants grew!", farm::picture(farm::CROPS[growth.growingCrop].item, 18), 2.f)->show();
 		}
 	}
 };

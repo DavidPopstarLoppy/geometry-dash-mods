@@ -118,13 +118,13 @@ bool farm::sell(int crop, int count) {
 	return true;
 }
 
-farm::Growth farm::levelBeaten(int levelID) {
+farm::Growth farm::levelBeaten(int levelID, bool isDemon) {
 	Growth growth;
 	for (int i = 0; i < plotCount(); i++) {
 		auto& plot = plots()[i];
 		// Each level only helps a plant once, so you need different levels.
 		if (!plot.planted || plot.isReady() || std::ranges::find(plot.levels, levelID) != plot.levels.end()) continue;
-		plot.levels.push_back(levelID);
+		plot.levels.insert(plot.levels.end(), isDemon ? DEMON_GROWTH : 1, levelID);
 		savePlot(i);
 		if (plot.isReady()) {
 			growth.ready++;
