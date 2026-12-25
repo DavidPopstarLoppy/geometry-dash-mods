@@ -111,6 +111,45 @@ bool farm::harvest(int index) {
 	return true;
 }
 
+bool farm::dig(int index) {
+	if (!plots()[index].planted) return false;
+	plots()[index] = {};
+	savePlot(index);
+	return true;
+}
+
+int farm::waters() { return saved("waters"); }
+
+// The different levels you've beaten towards the next water.
+static std::vector<int> waterLevels() {
+	return Mod::get()->getSavedValue<std::vector<int>>("water-levels");
+}
+
+int farm::waterProgress() { return waterLevels().size(); }
+
+bool farm::water(int index) {
+	auto& plot = plots()[index];
+	if (waters() < 1 || !plot.planted || plot.isReady()) return false;
+	change("waters", -1);
+	plot.levels.push_back(0); // 0 isn't a real level, so it never gets in the way
+	savePlot(index);
+	return true;
+}
+
+// Counts a level for the watering can. Gives back true if it filled up.
+static bool fillCan(int levelID) {
+	auto levels = waterLevels();
+	if (std::ranges::find(levels, levelID) != levels.end()) return false;
+	levels.push_back(levelID);
+	bool full = static_cast<int>(levels.size()) >= farm::LEVELS_PER_WATER;
+	if (full) {
+		levels.clear();
+		change("waters", 1);
+	}
+	Mod::get()->setSavedValue("water-levels", levels);
+	return full;
+}
+
 bool farm::sell(int crop, int count) {
 	if (count < 1 || amount(crop) < count) return false;
 	change(CROPS[crop].item, -count);
@@ -120,6 +159,7 @@ bool farm::sell(int crop, int count) {
 
 farm::Growth farm::levelBeaten(int levelID, bool isDemon) {
 	Growth growth;
+	growth.gotWater = fillCan(levelID);
 	for (int i = 0; i < plotCount(); i++) {
 		auto& plot = plots()[i];
 		// Each level only helps a plant once, so you need different levels.

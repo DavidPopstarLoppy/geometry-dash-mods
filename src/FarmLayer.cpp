@@ -34,6 +34,15 @@ static CCPoint packetPosition(int crop) {
 	};
 }
 
+// The tools, in the bottom right corner.
+static CCPoint shovelPosition() {
+	return { CCDirector::get()->getWinSize().width - 32, 36 };
+}
+
+static CCPoint canPosition() {
+	return { CCDirector::get()->getWinSize().width - 88, 40 };
+}
+
 static void playSound(const char* file) {
 	FMODAudioEngine::sharedEngine()->playEffect(file);
 }
@@ -139,6 +148,28 @@ void FarmLayer::refresh() {
 		m_packets->addChild(count, 1);
 	}
 
+	auto shovel = farm::picture("shovel", 46);
+	shovel->setPosition(shovelPosition());
+	m_packets->addChild(shovel);
+
+	// The watering can: how many you have, and how close you are to the next one.
+	auto can = farm::picture("watering-can", 44);
+	can->setPosition(canPosition());
+	if (farm::waters() < 1) can->setColor({ 110, 110, 110 });
+	m_packets->addChild(can);
+
+	auto waters = CCLabelBMFont::create(fmt::format("x{}", farm::waters()).c_str(), "bigFont.fnt");
+	waters->limitLabelWidth(30, .4f, .1f);
+	waters->setPosition(canPosition() + CCPoint { 16, -14 });
+	m_packets->addChild(waters, 1);
+
+	auto next = CCLabelBMFont::create(
+		fmt::format("{}/{} levels", farm::waterProgress(), farm::LEVELS_PER_WATER).c_str(), "goldFont.fnt"
+	);
+	next->limitLabelWidth(52, .4f, .1f);
+	next->setPosition(canPosition() - CCPoint { 0, 29 });
+	m_packets->addChild(next, 1);
+
 	m_plots->removeAllChildren();
 	for (int i = 0; i < farm::plotCount(); i++) this->drawPlot(i);
 }
@@ -207,12 +238,24 @@ bool FarmLayer::ccTouchBegan(CCTouch* touch, CCEvent*) {
 			)->show();
 			return false;
 		}
-		this->letGo();
 		m_dragCrop = crop;
-		m_dragging = farm::picture(farm::CROPS[crop].seeds, 40);
-		m_dragging->setPosition(position);
-		m_dragging->setRotation(-12);
-		this->addChild(m_dragging, 10);
+		this->hold(Tool::Seeds, farm::CROPS[crop].seeds, position);
+		return true;
+	}
+
+	// Pick up a tool.
+	if (ccpDistance(position, shovelPosition()) < 27) {
+		this->hold(Tool::Shovel, "shovel", position);
+		return true;
+	}
+	if (ccpDistance(position, canPosition()) < 27) {
+		if (farm::waters() < 1) {
+			Notification::create(
+				fmt::format("Beat {} levels to fill the watering can!", farm::LEVELS_PER_WATER), NotificationIcon::Info
+			)->show();
+			return false;
+		}
+		this->hold(Tool::Water, "watering-can", position);
 		return true;
 	}
 
@@ -240,6 +283,14 @@ void FarmLayer::ccTouchEnded(CCTouch* touch, CCEvent*) {
 
 	int index = this->plotAt(touch->getLocation());
 	if (index == -1) return;
+	switch (m_tool) {
+		case Tool::Seeds: this->dropSeeds(index); break;
+		case Tool::Shovel: this->dropShovel(index); break;
+		case Tool::Water: this->dropWater(index); break;
+	}
+}
+
+void FarmLayer::dropSeeds(int index) {
 	if (farm::plant(index, m_dragCrop)) {
 		playSound("playSound_01.ogg");
 		this->refresh();
@@ -247,8 +298,48 @@ void FarmLayer::ccTouchEnded(CCTouch* touch, CCEvent*) {
 	else Notification::create("Something is already growing there!", NotificationIcon::Info)->show();
 }
 
+void FarmLayer::dropShovel(int index) {
+	auto& plot = farm::plot(index);
+	if (!plot.planted) {
+		Notification::create("Nothing is planted there!", NotificationIcon::Info)->show();
+		return;
+	}
+	createQuickPopup("Dig it up?", fmt::format(
+		"Do you want to delete this <cy>{}</c>? You <cr>don't</c> get the seeds back.",
+		utils::string::toLower(farm::CROPS[plot.crop].name)
+	), "Cancel", "Delete", [self = Ref(this), index](auto, bool yes) {
+		if (!yes || !farm::dig(index)) return;
+		playSound("playSound_01.ogg");
+		self->refresh();
+	});
+}
+
+void FarmLayer::dropWater(int index) {
+	auto& plot = farm::plot(index);
+	if (farm::water(index)) {
+		playSound("gold02.ogg");
+		Notification::create(
+			plot.isReady() ? "Ready to harvest!" : "Your plant grew!", farm::picture("watering-can", 20)
+		)->show();
+		this->refresh();
+	}
+	else Notification::create(
+		plot.planted ? "That plant is already ready to harvest!" : "Nothing is planted there!", NotificationIcon::Info
+	)->show();
+}
+
 void FarmLayer::ccTouchCancelled(CCTouch*, CCEvent*) {
 	this->letGo();
+}
+
+// Makes a picture that follows your mouse.
+void FarmLayer::hold(Tool tool, const char* picture, CCPoint position) {
+	this->letGo();
+	m_tool = tool;
+	m_dragging = farm::picture(picture, 42);
+	m_dragging->setPosition(position);
+	m_dragging->setRotation(-12);
+	this->addChild(m_dragging, 10);
 }
 
 void FarmLayer::letGo() {

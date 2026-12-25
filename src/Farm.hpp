@@ -28,6 +28,7 @@ namespace farm {
 	constexpr int CROP_COUNT = CROPS.size();
 
 	constexpr int DEMON_GROWTH = 2; // how many levels a demon counts as
+	constexpr int LEVELS_PER_WATER = 3; // levels to beat to fill the watering can once
 	constexpr int STARS_PER_POINT = 5; // Deserved Stars for 1 Farm Point
 
 	// The upgrades.
@@ -55,6 +56,8 @@ namespace farm {
 	double money();
 	int seeds(int crop);
 	int amount(int crop);
+	int waters();        // how many times you can water
+	int waterProgress(); // levels beaten towards the next one
 	double sellPrice(int crop); // with the money upgrade, if you have it
 
 	bool hasUpgrade(Upgrade upgrade);
@@ -65,6 +68,8 @@ namespace farm {
 	bool buyUpgrade(Upgrade upgrade);
 	bool plant(int index, int crop);
 	bool harvest(int index);
+	bool dig(int index);   // the shovel: removes a plant
+	bool water(int index); // the watering can: grows a plant by 1
 	bool sell(int crop, int amount);
 
 	// What happened to the farm after beating a level.
@@ -73,6 +78,7 @@ namespace farm {
 		int ready = 0;     // plots that just finished
 		int readyCrop = 0; // what finished
 		int growingCrop = 0;
+		bool gotWater = false;
 	};
 	Growth levelBeaten(int levelID, bool isDemon);
 

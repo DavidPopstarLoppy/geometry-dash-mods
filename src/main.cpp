@@ -80,6 +80,9 @@ class $modify(LFPlayLayer, PlayLayer) {
 
 		bool demon = isDemon(m_level);
 		auto growth = farm::levelBeaten(m_level->m_levelID.value(), demon);
+		if (growth.gotWater) {
+			Notification::create("You can water a plant!", farm::picture("watering-can", 20), 2.f)->show();
+		}
 		if (growth.ready > 0) {
 			Notification::create("Your plants are ready to harvest!", farm::picture(farm::CROPS[growth.readyCrop].item, 18), 2.5f)->show();
 		}

@@ -10,7 +10,10 @@ protected:
 	cocos2d::CCNode* m_stats = nullptr;
 	cocos2d::CCNode* m_plots = nullptr;
 	cocos2d::CCNode* m_packets = nullptr;
-	cocos2d::CCSprite* m_dragging = nullptr; // the seeds you're holding
+	enum class Tool { Seeds, Shovel, Water };
+
+	cocos2d::CCSprite* m_dragging = nullptr; // what you're holding
+	Tool m_tool = Tool::Seeds;
 	int m_dragCrop = 0;
 
 	bool init() override;
@@ -25,6 +28,10 @@ protected:
 
 	void refresh();
 	void drawPlot(int index);
+	void hold(Tool tool, const char* picture, cocos2d::CCPoint position);
 	void letGo();
+	void dropSeeds(int index);
+	void dropShovel(int index);
+	void dropWater(int index);
 	int plotAt(cocos2d::CCPoint position);
 };

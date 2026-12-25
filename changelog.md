@@ -1,3 +1,8 @@
+# v1.5.0
+
+- Shovel: drag it onto a plant to delete it.
+- Watering can: every 3 levels you beat, you can make one plant grow by 1.
+
 # v1.4.0
 
 - Demons make plants grow 2 times.
