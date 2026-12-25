@@ -1,3 +1,7 @@
+# v2.3.0
+
+- Works with the More Difficulties mod by Uproxide.
+
 # v2.2.0
 
 - Each level shows how many stars it gives.

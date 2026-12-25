@@ -36,6 +36,34 @@ static bool isPopupOpen() {
 	return !scene || scene->getChildByType<FLAlertLayer>(0);
 }
 
+// If you have the More Difficulties mod by Uproxide, some levels get one of its faces.
+// This follows the same rules as that mod, and its settings. Gives back nullptr for a normal face.
+static CCSprite* moreDifficultiesFace(const PlanLevel& level) {
+	auto mod = Loader::get()->getLoadedMod("uproxide.more_difficulties");
+	if (!mod) return nullptr;
+
+	std::string name;
+	int stars = level.stars > 0 ? level.stars : level.requested;
+	if (level.id == 79669868) name = "CP"; // these two levels have their own faces
+	else if (level.id == 137147681) name = "YO";
+	else if ((stars == 4 && mod->getSavedValue<bool>("casual", true))
+		|| (stars == 7 && mod->getSavedValue<bool>("tough", true))
+		|| (stars == 9 && mod->getSavedValue<bool>("cruel", true))) {
+		name = fmt::format("0{}", stars);
+		bool legacy = mod->getSettingValue<bool>("legacy-difficulties");
+		bool godlike = mod->getSettingValue<bool>("godlike-faces");
+		if (legacy && !godlike) name += "_Legacy";
+		else if (godlike && !legacy && level.glow == 3) name += "_Legendary";
+		else if (godlike && !legacy && level.glow == 4) name += "_Mythic";
+	}
+	else return nullptr;
+
+	auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+		fmt::format("uproxide.more_difficulties/MD_Difficulty{}.png", name).c_str()
+	);
+	return frame ? CCSprite::createWithSpriteFrame(frame) : nullptr;
+}
+
 PlanLayer* PlanLayer::create() {
 	auto layer = new PlanLayer();
 	if (layer->init()) {
@@ -292,6 +320,14 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	auto box = CCNode::create();
 	box->setPosition(point(level.spot));
 	box->addChild(face);
+
+	// Hide the normal face, but keep its glow.
+	if (auto better = moreDifficultiesFace(level)) {
+		better->setScale(face->getScale());
+		better->setColor(face->getColor());
+		box->addChild(better);
+		face->setOpacity(0);
+	}
 
 	// The star count, just under the face.
 	if (level.stars > 0) {

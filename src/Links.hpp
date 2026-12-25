@@ -19,6 +19,7 @@ namespace plan {
 		int face = 0;
 		int glow = 0;
 		int stars = 0;
+		int requested = 0;  // the stars the creator asked for, used if it isn't rated
 		bool moons = false; // platformer levels give moons instead
 	};
 }
