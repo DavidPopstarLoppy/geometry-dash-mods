@@ -1,3 +1,4 @@
+#include "Bonus.hpp"
 #include "Packs.hpp"
 #include "PacksLayer.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
@@ -17,6 +18,7 @@ static CCRect rectInside(CCNode* space, CCNode* node) {
 class $modify(POCreatorLayer, CreatorLayer) {
 	bool init() {
 		if (!CreatorLayer::init()) return false;
+		bonus::countMapCoins();
 
 		auto picture = CCNode::create();
 		picture->setContentSize({ 44, 48 });
@@ -78,24 +80,26 @@ class $modify(POCreatorLayer, CreatorLayer) {
 // Beating a level gives you Pack Score.
 class $modify(POPlayLayer, PlayLayer) {
 	void levelComplete() {
+		// Check this first, to know if this level is the one that finishes the gauntlet.
+		Ref<GJMapPack> gauntlet = bonus::unfinishedGauntlet(m_level);
 		PlayLayer::levelComplete();
 
 		// Practice mode, start positions and levels in your own editor don't count.
 		if (m_isPracticeMode || m_isTestMode || m_level->m_levelType == GJLevelType::Editor) return;
 
-		// Wait a frame, so Deserved Stars has finished counting this level.
-		Loader::get()->queueInMainThread([id = m_level->m_levelID.value()] {
-			auto amount = packs::worth(id);
-			if (amount <= 0) return;
-			packs::addScore(amount);
+		// Wait a frame, so the game and Deserved Stars have finished counting this level.
+		Loader::get()->queueInMainThread([level = Ref(m_level), gauntlet] {
+			auto reward = bonus::forLevel(level, gauntlet);
+			if (reward.score <= 0) return;
+			packs::addScore(reward.score);
+
+			auto message = fmt::format("+{} Pack Score", packs::text(reward.score));
+			if (!reward.reasons.empty()) message += fmt::format(" ({})", fmt::join(reward.reasons, ", "));
+			if (packs::canOpen()) message += ". You can open a pack!";
 
 			auto icon = CCSprite::create("packs-icon.png"_spr);
 			icon->setScale(20 / icon->getContentSize().width);
-			Notification::create(packs::canOpen()
-				? fmt::format("+{} Pack Score! You can open a pack!", packs::text(amount))
-				: fmt::format("+{} Pack Score ({}/{})", packs::text(amount), packs::text(packs::score()), packs::text(packs::PACK_PRICE)),
-				icon, 2.5f
-			)->show();
+			Notification::create(message, icon, 3.f)->show();
 		});
 	}
 };

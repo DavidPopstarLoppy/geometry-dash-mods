@@ -1,4 +1,5 @@
 #include "PacksLayer.hpp"
+#include "Bonus.hpp"
 #include "Popups.hpp"
 #include <Geode/ui/General.hpp>
 
@@ -16,6 +17,7 @@ PacksLayer* PacksLayer::create() {
 
 bool PacksLayer::init() {
 	if (!CCLayer::init()) return false;
+	bonus::countMapCoins();
 	auto winSize = CCDirector::get()->getWinSize();
 
 	auto background = createLayerBG();
