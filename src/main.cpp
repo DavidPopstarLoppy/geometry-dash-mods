@@ -2,6 +2,7 @@
 #include "Packs.hpp"
 #include "PacksLayer.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 
 using namespace geode::prelude;
@@ -18,7 +19,7 @@ static CCRect rectInside(CCNode* space, CCNode* node) {
 class $modify(POCreatorLayer, CreatorLayer) {
 	bool init() {
 		if (!CreatorLayer::init()) return false;
-		bonus::countMapCoins();
+		bonus::countExtras();
 
 		auto picture = CCNode::create();
 		picture->setContentSize({ 44, 48 });
@@ -74,6 +75,15 @@ class $modify(POCreatorLayer, CreatorLayer) {
 
 	void onPacks(CCObject*) {
 		switchToScene(PacksLayer::create());
+	}
+};
+
+// Check for new Mana Orbs, Map Coins and plants on the main menu too.
+class $modify(POMenuLayer, MenuLayer) {
+	bool init() {
+		if (!MenuLayer::init()) return false;
+		bonus::countExtras();
+		return true;
 	}
 };
 

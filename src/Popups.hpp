@@ -16,6 +16,15 @@ protected:
 	void reveal();
 };
 
+// All the ways to get Pack Score.
+class InfoPopup : public geode::Popup {
+public:
+	static InfoPopup* create();
+
+protected:
+	bool init();
+};
+
 // Everything you've got so far.
 class CollectionPopup : public geode::Popup {
 public:

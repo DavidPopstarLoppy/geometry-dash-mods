@@ -61,9 +61,9 @@ bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	Reward reward;
 	int id = level->m_levelID.value();
 
-	// Main levels pay by their stars. Everything else pays its Deserved Stars.
+	// Main levels pay by their stars. Everything else pays by its Deserved Stars.
 	if (level->m_levelType == GJLevelType::Main) reward.score = level->m_stars.value() * MAIN_LEVEL_PER_STAR;
-	else reward.score = packs::worth(id);
+	else reward.score = packs::worth(id) * PER_DESERVED_STAR;
 
 	// The game numbers events from 200000, weeklies from 100000, and dailies below that.
 	int timed = level->m_dailyID.value();
@@ -87,16 +87,47 @@ bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	return reward;
 }
 
-void bonus::countMapCoins() {
-	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.my-map-packs");
-	if (!mod) return;
-	int coins = mod->getSavedValue<int>("map-coins");
-	int fresh = coins - Mod::get()->getSavedValue<int>("map-coins-counted");
-	if (fresh <= 0) return;
+// How many new things there are since last time. Remembers them, so they only count once.
+static int countNew(const char* key, int total) {
+	int fresh = total - Mod::get()->getSavedValue<int>(key);
+	if (fresh <= 0) return 0;
+	Mod::get()->setSavedValue(key, total);
+	return fresh;
+}
 
-	Mod::get()->setSavedValue("map-coins-counted", coins);
-	packs::addScore(fresh * PER_MAP_COIN);
+// Reads a number that one of the other mods saved.
+static int savedIn(const char* modID, const char* key) {
+	auto mod = Loader::get()->getLoadedMod(modID);
+	return mod ? mod->getSavedValue<int>(key) : 0;
+}
+
+// Pack Score for Mana Orbs. Leftover orbs wait until there's 100.
+static int scoreFromOrbs() {
+	// Stat 22 is every orb you've ever collected, so buying things doesn't matter.
+	int total = GameStatsManager::get()->getStat("22");
+	// The first time, start from the orbs you already have.
+	if (!Mod::get()->hasSavedValue("orbs-counted")) Mod::get()->setSavedValue("orbs-counted", total);
+	int counted = Mod::get()->getSavedValue<int>("orbs-counted");
+	int score = std::max(total - counted, 0) / bonus::ORBS_PER_SCORE;
+	if (score > 0) Mod::get()->setSavedValue("orbs-counted", counted + score * bonus::ORBS_PER_SCORE);
+	return score;
+}
+
+void bonus::countExtras() {
+	int total = 0;
+	std::vector<std::string> reasons;
+	auto add = [&](const char* name, int score) {
+		if (score <= 0) return;
+		total += score;
+		reasons.push_back(fmt::format("{} +{}", name, score));
+	};
+	add("Mana Orbs", scoreFromOrbs());
+	add("Map Coins", countNew("map-coins-counted", savedIn("davidpopstarloppy.my-map-packs", "map-coins")) * PER_MAP_COIN);
+	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
+	if (total <= 0) return;
+
+	packs::addScore(total);
 	Notification::create(
-		fmt::format("+{} Pack Score from Map Coins!", fresh * PER_MAP_COIN), NotificationIcon::Success, 2.5f
+		fmt::format("+{} Pack Score ({})", total, fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f
 	)->show();
 }

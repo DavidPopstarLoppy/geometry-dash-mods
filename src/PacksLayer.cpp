@@ -17,7 +17,7 @@ PacksLayer* PacksLayer::create() {
 
 bool PacksLayer::init() {
 	if (!CCLayer::init()) return false;
-	bonus::countMapCoins();
+	bonus::countExtras();
 	auto winSize = CCDirector::get()->getWinSize();
 
 	auto background = createLayerBG();
@@ -75,6 +75,13 @@ void PacksLayer::refresh() {
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
 	m_content->addChild(menu);
+
+	// The info button, just to the right of the number.
+	auto info = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	info->setScale(.8f);
+	auto infoButton = CCMenuItemExt::createSpriteExtra(info, [](auto) { InfoPopup::create()->show(); });
+	infoButton->setPosition(score->getPosition() + CCPoint { score->getScaledContentSize().width / 2 + 16, 0 });
+	menu->addChild(infoButton);
 
 	for (int pack = 0; pack < static_cast<int>(packs::all().size()); pack++) {
 		float x = winSize.width / 2 + (pack - 1) * 140;

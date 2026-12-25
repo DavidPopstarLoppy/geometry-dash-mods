@@ -1,4 +1,5 @@
 #include "Popups.hpp"
+#include "Bonus.hpp"
 
 using namespace geode::prelude;
 
@@ -86,6 +87,59 @@ void OpenPopup::reveal() {
 
 	bool special = item.rarity >= packs::Rarity::Legendary;
 	FMODAudioEngine::sharedEngine()->playEffect(special ? "achievement_01.ogg" : "gold02.ogg");
+}
+
+InfoPopup* InfoPopup::create() {
+	auto popup = new InfoPopup();
+	if (popup->init()) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool InfoPopup::init() {
+	if (!Popup::init(400, 280)) return false;
+	this->setTitle("How to get Pack Score");
+
+	// These use the real numbers, so this list is always right.
+	const std::pair<std::string, std::string> ways[] = {
+		{ "Beat a rated level", fmt::format("+{} per Deserved Star", bonus::PER_DESERVED_STAR) },
+		{ "Beat the daily level", fmt::format("{} times more", bonus::DAILY_TIMES) },
+		{ "Beat the weekly demon", fmt::format("{} times more", bonus::WEEKLY_TIMES) },
+		{ "Beat the event level", fmt::format("{} times more", bonus::EVENT_TIMES) },
+		{ "Beat any demon", fmt::format("+{} extra", bonus::DEMON_EXTRA) },
+		{ "Beat a main level", fmt::format("+{} per star", bonus::MAIN_LEVEL_PER_STAR) },
+		{ "Beat a level in your Level Plan", fmt::format("+{} extra", bonus::LEVEL_PLAN_EXTRA) },
+		{ "Finish a gauntlet", fmt::format("+{} extra", bonus::GAUNTLET_EXTRA) },
+		{ "Get a Map Coin", fmt::format("+{}", bonus::PER_MAP_COIN) },
+		{ "Harvest a plant in Level FARMing", fmt::format("+{}", bonus::PER_CROP) },
+		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" }
+	};
+
+	float y = 236;
+	for (auto& [way, amount] : ways) {
+		auto left = CCLabelBMFont::create(way.c_str(), "bigFont.fnt");
+		left->setAnchorPoint({ 0, .5f });
+		left->limitLabelWidth(215, .4f, .1f);
+		left->setPosition({ 22, y });
+		m_mainLayer->addChild(left);
+
+		auto right = CCLabelBMFont::create(amount.c_str(), "bigFont.fnt");
+		right->setAnchorPoint({ 1, .5f });
+		right->limitLabelWidth(135, .4f, .1f);
+		right->setPosition({ 378, y });
+		right->setColor({ 120, 255, 120 });
+		m_mainLayer->addChild(right);
+		y -= 19;
+	}
+
+	auto note = CCLabelBMFont::create("Beating a level again counts too!", "goldFont.fnt");
+	note->setScale(.45f);
+	note->setPosition({ 200, 20 });
+	m_mainLayer->addChild(note);
+	return true;
 }
 
 CollectionPopup* CollectionPopup::create() {
