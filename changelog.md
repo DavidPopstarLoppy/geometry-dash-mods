@@ -1,3 +1,7 @@
+# v1.6.0
+
+- Every plant you harvest gives you Pack Score in the Pack Opener mod.
+
 # v1.5.0
 
 - Shovel: drag it onto a plant to delete it.

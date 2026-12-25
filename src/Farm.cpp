@@ -106,6 +106,7 @@ bool farm::plant(int index, int crop) {
 bool farm::harvest(int index) {
 	if (!plots()[index].isReady()) return false;
 	change(CROPS[plots()[index].crop].item, 1);
+	change("crops-grown", 1); // the Pack Opener mod gives Pack Score for these
 	plots()[index] = {};
 	savePlot(index);
 	return true;
