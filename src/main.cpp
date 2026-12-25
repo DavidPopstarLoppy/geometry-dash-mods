@@ -1,0 +1,101 @@
+#include "Packs.hpp"
+#include "PacksLayer.hpp"
+#include <Geode/modify/CreatorLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+
+using namespace geode::prelude;
+
+// Where something is on the screen, measured from inside another node.
+static CCRect rectInside(CCNode* space, CCNode* node) {
+	auto box = node->boundingBox();
+	auto low = space->convertToNodeSpace(node->getParent()->convertToWorldSpace(box.origin));
+	auto high = space->convertToNodeSpace(node->getParent()->convertToWorldSpace({ box.getMaxX(), box.getMaxY() }));
+	return { low.x, low.y, high.x - low.x, high.y - low.y };
+}
+
+// The create menu: a Packs button to the right of Level Plan.
+class $modify(POCreatorLayer, CreatorLayer) {
+	bool init() {
+		if (!CreatorLayer::init()) return false;
+
+		auto picture = CCNode::create();
+		picture->setContentSize({ 44, 48 });
+		picture->setAnchorPoint({ .5f, .5f });
+		auto icon = CCSprite::create("packs-icon.png"_spr);
+		icon->setScale(40 / icon->getContentSize().width);
+		icon->setPosition({ 22, 29 });
+		picture->addChild(icon);
+		auto name = CCLabelBMFont::create("Packs", "bigFont.fnt");
+		name->limitLabelWidth(44, .4f, .1f);
+		name->setPosition({ 22, 5 });
+		picture->addChild(name);
+
+		auto menu = CCMenu::create();
+		menu->setID("packs-menu"_spr);
+		menu->setPosition({ 72, 30 });
+		this->addChild(menu, 2);
+		auto button = CCMenuItemSpriteExtra::create(picture, this, menu_selector(POCreatorLayer::onPacks));
+		button->setID("packs-button"_spr);
+		menu->addChild(button);
+
+		// Wait a frame, so every mod has finished moving its buttons.
+		Loader::get()->queueInMainThread([self = Ref(this)] { self->placeButton(); });
+		return true;
+	}
+
+	void placeButton() {
+		auto menu = this->getChildByID("packs-menu"_spr);
+		if (!menu) return;
+		if (auto plan = this->getChildByIDRecursive("davidpopstarloppy.level-plan/level-plan-button")) {
+			auto rect = rectInside(this, plan);
+			menu->setPosition({ rect.getMaxX() + 25, rect.getMidY() });
+		}
+
+		// If a big button is in the way, shrink the big buttons a little and slide them over.
+		auto big = this->getChildByID("creator-buttons-menu");
+		if (!big) return;
+		auto center = menu->getPosition();
+		CCRect mine(center.x - 22, center.y - 24, 44, 48);
+		bool blocked = false;
+		for (auto child : CCArrayExt<CCNode*>(big->getChildren())) {
+			if (child->isVisible() && rectInside(this, child).intersectsRect(mine)) blocked = true;
+		}
+		if (!blocked) return;
+
+		big->setScale(big->getScale() * .92f);
+		float left = 9999;
+		for (auto child : CCArrayExt<CCNode*>(big->getChildren())) {
+			if (child->isVisible()) left = std::min(left, rectInside(this, child).getMinX());
+		}
+		big->setPositionX(big->getPositionX() + std::clamp(mine.getMaxX() + 2 - left, 0.f, 24.f));
+	}
+
+	void onPacks(CCObject*) {
+		switchToScene(PacksLayer::create());
+	}
+};
+
+// Beating a level gives you Pack Score.
+class $modify(POPlayLayer, PlayLayer) {
+	void levelComplete() {
+		PlayLayer::levelComplete();
+
+		// Practice mode, start positions and levels in your own editor don't count.
+		if (m_isPracticeMode || m_isTestMode || m_level->m_levelType == GJLevelType::Editor) return;
+
+		// Wait a frame, so Deserved Stars has finished counting this level.
+		Loader::get()->queueInMainThread([id = m_level->m_levelID.value()] {
+			auto amount = packs::worth(id);
+			if (amount <= 0) return;
+			packs::addScore(amount);
+
+			auto icon = CCSprite::create("packs-icon.png"_spr);
+			icon->setScale(20 / icon->getContentSize().width);
+			Notification::create(packs::canOpen()
+				? fmt::format("+{} Pack Score! You can open a pack!", packs::text(amount))
+				: fmt::format("+{} Pack Score ({}/{})", packs::text(amount), packs::text(packs::score()), packs::text(packs::PACK_PRICE)),
+				icon, 2.5f
+			)->show();
+		});
+	}
+};
