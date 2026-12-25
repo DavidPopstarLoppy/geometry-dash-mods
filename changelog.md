@@ -1,3 +1,7 @@
+# v1.3.1
+
+- You get a Farm Point for every 5 Deserved Stars instead of 10.
+
 # v1.3.0
 
 - New plants: carrots, potatoes and tomatoes!

@@ -56,7 +56,7 @@ static double deservedStars() {
 }
 
 int farm::points() {
-	// The tiny extra stops a maths error from turning 10 into 9.9999.
+	// The tiny extra stops a maths error from turning 5 into 4.9999.
 	int earned = static_cast<int>((deservedStars() + 0.0001) / STARS_PER_POINT);
 	return std::max(earned - saved("points-spent"), 0);
 }

@@ -27,7 +27,7 @@ namespace farm {
 	}};
 	constexpr int CROP_COUNT = CROPS.size();
 
-	constexpr int STARS_PER_POINT = 10; // Deserved Stars for 1 Farm Point
+	constexpr int STARS_PER_POINT = 5; // Deserved Stars for 1 Farm Point
 
 	// The upgrades.
 	enum class Upgrade { Land, Money };
