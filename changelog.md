@@ -1,3 +1,8 @@
+# v2.12.0
+
+- Harder demons give more exp: Easy 10, Medium 12, Hard 15, Insane 20 and Extreme 25.
+- Demons that already gave you exp give you the rest.
+
 # v2.11.0
 
 - An info button under your Level Plan Exp explains how to get more.

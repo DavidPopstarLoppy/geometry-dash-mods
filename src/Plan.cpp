@@ -394,27 +394,60 @@ int plan::exp() {
 	return Mod::get()->getSavedValue<int>("exp");
 }
 
+// How much exp a level gives. The numbers are the difficulty faces from learnFace.
+static int expFor(const PlanLevel& level) {
+	if (level.stars <= 0) return 0;
+	switch (level.face) {
+		case 7: return plan::EASY_DEMON_EXP;
+		case 8: return plan::MEDIUM_DEMON_EXP;
+		case 6: return plan::HARD_DEMON_EXP;
+		case 9: return plan::INSANE_DEMON_EXP;
+		case 10: return plan::EXTREME_DEMON_EXP;
+		default: return level.stars; // 1 for each star or moon
+	}
+}
+
+// Before v2.12.0 every demon gave 10, so this gives the rest for ones that were already paid. It only happens once.
+static int fixOldDemons() {
+	if (Mod::get()->getSavedValue<bool>("demon-exp-fixed")) return 0;
+	Mod::get()->setSavedValue("demon-exp-fixed", true);
+	int extra = 0;
+	std::vector<int> done;
+	auto paid = Mod::get()->getSavedValue<std::vector<int>>("exp-levels");
+	for (auto level : everyLevel(paths())) {
+		if (std::ranges::find(paid, level->id) == paid.end()) continue;
+		if (std::ranges::find(done, level->id) != done.end()) continue; // it's on both maps
+		done.push_back(level->id);
+		extra += expFor(*level) - level->stars;
+	}
+	Mod::get()->setSavedValue("exp", plan::exp() + extra);
+	return extra;
+}
+
 // Pays for a level, if it hasn't been paid for yet. Gives back how much.
-static int payExp(int id, int stars) {
-	if (stars <= 0) return 0;
+static int payExp(const PlanLevel& level) {
+	int id = level.id;
+	int amount = expFor(level);
+	if (amount <= 0) return 0;
 	auto paid = Mod::get()->getSavedValue<std::vector<int>>("exp-levels");
 	if (std::ranges::find(paid, id) != paid.end()) return 0;
 	paid.push_back(id);
 	Mod::get()->setSavedValue("exp-levels", paid);
-	Mod::get()->setSavedValue("exp", plan::exp() + stars);
-	return stars;
+	Mod::get()->setSavedValue("exp", plan::exp() + amount);
+	return amount;
 }
 
 int plan::earnExp(GJGameLevel* level) {
 	int id = level->m_levelID.value();
 	if (!find(id, false) && !find(id, true)) return 0;
-	return payExp(id, level->m_stars.value());
+	fixOldDemons();
+	return payExp(newLevel(level, false));
 }
 
 void plan::claimExp() {
-	int amount = 0;
+	int amount = fixOldDemons();
 	for (auto level : everyLevel(paths())) {
-		if (isBeaten(level->id)) amount += payExp(level->id, level->stars);
+		if (isBeaten(level->id)) amount += payExp(*level);
 	}
 	if (amount == 0) return;
 	Notification::create(

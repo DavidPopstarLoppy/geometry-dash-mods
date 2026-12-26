@@ -130,9 +130,11 @@ bool PlanLayer::init() {
 	infoPicture->setScale(.7f);
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
 		FLAlertLayer::create(nullptr, "Level Plan Exp",
-			"Beat a level that's in the Level Plan to get <cg>1 exp</c> for each <cy>star</c> or <cy>moon</c> it gives.\n"
+			fmt::format("Beat a level that's in the Level Plan to get <cg>1 exp</c> for each <cy>star</c> or <cy>moon</c> it gives.\n"
+			"<cr>Demons</c>: Easy <cg>{}</c>, Medium <cg>{}</c>, Hard <cg>{}</c>, Insane <cg>{}</c>, Extreme <cg>{}</c>.\n"
 			"Levels you <cg>already beat</c> count too, even if they're locked here.\n"
 			"Each level only gives exp <cy>once</c>. <cr>Skipping</c> a level and <cr>unrated</c> levels don't give any.",
+			plan::EASY_DEMON_EXP, plan::MEDIUM_DEMON_EXP, plan::HARD_DEMON_EXP, plan::INSANE_DEMON_EXP, plan::EXTREME_DEMON_EXP),
 			"OK", nullptr, 360)->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 40 });
