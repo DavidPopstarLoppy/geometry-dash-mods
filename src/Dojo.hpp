@@ -15,7 +15,8 @@ namespace dojo {
 
 	std::optional<Trained> inSpot(int spot);
 	std::optional<Trained> find(int id);
-	std::vector<Trained> resting(); // trained things that aren't in the dojo
+	// The trained ones of one item that aren't in the dojo, strongest first. Compressed ones count too.
+	std::vector<Trained> resting(int pack, int item);
 
 	bool put(int spot, packs::Thing thing); // takes 1 from your collection
 	bool putBack(int spot, int id);         // a trained one goes in again

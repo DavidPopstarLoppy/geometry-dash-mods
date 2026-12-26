@@ -1,3 +1,8 @@
+# v1.13.0
+
+- The Trained tab looks like the other ones now.
+- If you trained the same thing more than once, it asks which one you want.
+
 # v1.12.1
 
 - The Dojo adds to the multiplier instead of multiplying it: +0.1 for each level and +0.2 for each demon, still up to x5.

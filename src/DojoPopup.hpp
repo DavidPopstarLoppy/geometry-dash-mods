@@ -29,21 +29,23 @@ protected:
 	bool canUse(packs::Thing thing) override;
 	std::string corner(packs::Thing thing) override;
 	void picked(packs::Thing thing) override;
-	void trainedClicked() override;
+	void trainedPicked(int id) override;
 };
 
-// Everything you've trained that isn't in the dojo right now.
+// Asks which one you want, if you trained the same thing more than once.
 class TrainedPopup : public geode::Popup {
 public:
-	// Shows the list, or a message if it's empty. Clicking something closes the list first.
-	static void open(const char* help, std::function<void(int id)> picked);
+	// Clicking one closes this first.
+	static TrainedPopup* create(int pack, int item, std::function<void(int id)> picked);
 
 protected:
 	std::function<void(int id)> m_picked;
 	cocos2d::CCNode* m_page = nullptr;
+	int m_pack = 0;
+	int m_item = 0;
 	int m_number = 0;
 
-	bool init(const char* help);
+	bool init(int pack, int item);
 	void showPage();
 	void turnPage(int direction);
 };
