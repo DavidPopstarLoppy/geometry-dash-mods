@@ -31,6 +31,7 @@ class ItemsPopup : public geode::Popup {
 protected:
 	int m_number = 0; // which page you're on
 	int m_pages = 0;
+	bool m_hasSwitch = false; // true if there's a button to switch to compressed things
 	cocos2d::CCNode* m_page = nullptr;
 	cocos2d::CCMenu* m_items = nullptr;
 	std::function<void()> m_closed;

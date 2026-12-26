@@ -1,3 +1,7 @@
+# v1.6.0
+
+- New button at the bottom of the Collection that shows your compressed things.
+
 # v1.5.0
 
 - New Reset button in the battle: go back to level 1 and keep your fighters.

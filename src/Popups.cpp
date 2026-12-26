@@ -157,7 +157,8 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 	m_mainLayer->addChild(m_items);
 	auto words = CCLabelBMFont::create(help, "bigFont.fnt");
 	words->limitLabelWidth(380, .35f, .1f);
-	words->setPosition({ 210, 16 });
+	// The switch button goes at the bottom, so the words move up.
+	words->setPosition({ 210, m_hasSwitch ? 229.f : 16.f });
 	m_mainLayer->addChild(words);
 
 	auto menu = CCMenu::create();
@@ -168,7 +169,10 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 		arrow->setScale(.8f);
 		arrow->setFlipX(direction == 1);
 		auto button = CCMenuItemExt::createSpriteExtra(arrow, [this, direction](auto) {
-			m_number = (m_number + direction + m_pages) % m_pages;
+			// With a switch button, the arrows stay on normal or compressed things.
+			int size = m_hasSwitch ? m_pages / 2 : m_pages;
+			int start = m_number / size * size;
+			m_number = start + (m_number - start + direction + size) % size;
 			this->showPageSoon();
 		});
 		button->setPosition({ direction == 1 ? 396.f : 24.f, 122 });
@@ -284,6 +288,20 @@ void ItemsPopup::showPage() {
 		m_page->addChild(name, 1);
 	}
 
+	if (m_hasSwitch) {
+		auto picture = ButtonSprite::create(
+			compressed ? "Normal" : "Compressed", "goldFont.fnt", compressed ? "GJ_button_01.png" : "GJ_button_02.png", .8f
+		);
+		picture->setScale(.65f);
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
+			// The same pack, but the other version.
+			m_number = (m_number + m_pages / 2) % m_pages;
+			this->showPageSoon();
+		});
+		button->setPosition({ 210, 19 });
+		m_items->addChild(button);
+	}
+
 	auto title = CCLabelBMFont::create(
 		fmt::format("{}{}: {}/{}", compressed ? "Compressed " : "", pack.name, found, count).c_str(), "goldFont.fnt"
 	);
@@ -295,6 +313,7 @@ void ItemsPopup::showPage() {
 CollectionPopup* CollectionPopup::create(std::function<void()> closed) {
 	auto popup = new CollectionPopup();
 	popup->m_closed = std::move(closed);
+	popup->m_hasSwitch = true;
 	if (popup->init("Collection", "Click something to sell it!", 6)) {
 		popup->autorelease();
 		return popup;
