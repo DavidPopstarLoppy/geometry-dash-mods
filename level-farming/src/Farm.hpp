@@ -53,6 +53,9 @@ namespace farm {
 	const Plot& plot(int index);
 
 	int points();
+
+	// How many more Deserved Stars you need for the next Farm Point.
+	double starsToNextPoint();
 	double money();
 	int seeds(int crop);
 	int amount(int crop);

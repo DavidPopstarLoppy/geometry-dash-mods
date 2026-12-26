@@ -1,3 +1,7 @@
+# v1.8.0
+
+- An info button next to your Farm Points explains how to get more.
+
 # v1.7.0
 
 - Selling plants gives you Pack Score in the Pack Opener mod.
