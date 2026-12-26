@@ -57,6 +57,14 @@ GJMapPack* bonus::unfinishedGauntlet(GJGameLevel* level) {
 	return nullptr;
 }
 
+bool bonus::beatenBefore(GJGameLevel* level) {
+	if (level->m_normalPercent.value() >= 100) return true;
+	auto stats = GameStatsManager::get();
+	// The game remembers this even if you delete the level and download it again.
+	if (level->m_levelType == GJLevelType::Main) return stats->hasCompletedMainLevel(level->m_levelID.value());
+	return stats->hasCompletedLevel(level);
+}
+
 bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	Reward reward;
 	int id = level->m_levelID.value();

@@ -262,7 +262,7 @@ bool InfoPopup::init() {
 		y -= 13.6f;
 	}
 
-	auto note = CCLabelBMFont::create("Beating a level again counts too!", "goldFont.fnt");
+	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");
 	note->setScale(.45f);
 	note->setPosition({ 200, 17 });
 	m_mainLayer->addChild(note);
