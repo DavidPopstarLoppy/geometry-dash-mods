@@ -1,3 +1,7 @@
+# v1.10.0
+
+- Beating a level again doesn't give Pack Score anymore.
+
 # v1.9.1
 
 - Main levels give 2 Pack Score for each star instead of 4.

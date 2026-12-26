@@ -115,7 +115,8 @@ class $modify(POChallengesPage, ChallengesPage) {
 // Beating a level gives you Pack Score.
 class $modify(POPlayLayer, PlayLayer) {
 	void levelComplete() {
-		// Check this first, to know if this level is the one that finishes the gauntlet.
+		// Check these first, because beating the level changes them.
+		bool beatenBefore = bonus::beatenBefore(m_level);
 		Ref<GJMapPack> gauntlet = bonus::unfinishedGauntlet(m_level);
 		PlayLayer::levelComplete();
 
@@ -130,6 +131,9 @@ class $modify(POPlayLayer, PlayLayer) {
 				NotificationIcon::Info, 2.f
 			)->show();
 		}
+
+		// Each level only gives Pack Score the first time.
+		if (beatenBefore) return;
 
 		// Wait a frame, so the game and Deserved Stars have finished counting this level.
 		Loader::get()->queueInMainThread([level = Ref(m_level), gauntlet] {

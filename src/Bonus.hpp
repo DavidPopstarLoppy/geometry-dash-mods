@@ -36,6 +36,10 @@ namespace bonus {
 	// If this level is in a gauntlet you haven't finished, gives back that gauntlet.
 	GJMapPack* unfinishedGauntlet(GJGameLevel* level);
 
+	// True if you've beaten this level before. Dailies, weeklies, events and gauntlets
+	// are counted separately from the normal version, just like the game does for stars.
+	bool beatenBefore(GJGameLevel* level);
+
 	// Call this after beating a level. The gauntlet is the one from before you beat it, if any.
 	Reward forLevel(GJGameLevel* level, GJMapPack* gauntlet);
 
