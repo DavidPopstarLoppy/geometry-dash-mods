@@ -8,6 +8,7 @@ public:
 
 protected:
 	cocos2d::CCNode* m_stats = nullptr;
+	cocos2d::CCNode* m_infoButton = nullptr; // next to the Farm Points
 	cocos2d::CCNode* m_plots = nullptr;
 	cocos2d::CCNode* m_packets = nullptr;
 	enum class Tool { Seeds, Shovel, Water };

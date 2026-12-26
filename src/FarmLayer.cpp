@@ -47,6 +47,18 @@ static void playSound(const char* file) {
 	FMODAudioEngine::sharedEngine()->playEffect(file);
 }
 
+// Explains how to get Farm Points. It uses the real numbers, so it's always right.
+static void showPointsInfo() {
+	FLAlertLayer::create(nullptr, "Farm Points", fmt::format(
+		"You get <cg>1 Farm Point</c> for every <cy>{} Deserved Stars</c>.\n"
+		"Get Deserved Stars by beating <cy>rated levels</c>. Harder levels give more, and "
+		"getting part of the way counts too!\n"
+		"<cr>Autos</c> and beating a level again don't give any.\n"
+		"Next Farm Point: <cg>{:.2f}</c> more Deserved Stars.",
+		farm::STARS_PER_POINT, farm::starsToNextPoint()
+	), "OK", nullptr, 360)->show();
+}
+
 FarmLayer* FarmLayer::create() {
 	auto layer = new FarmLayer();
 	if (layer->init()) {
@@ -88,6 +100,12 @@ bool FarmLayer::init() {
 	menu->setPosition({ 0, 0 });
 	this->addChild(menu, 2);
 
+	// The info button. refresh() moves it next to the number.
+	auto info = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	info->setScale(.65f);
+	m_infoButton = CCMenuItemExt::createSpriteExtra(info, [](auto) { showPointsInfo(); });
+	menu->addChild(m_infoButton);
+
 	// The shop, in the bottom left.
 	auto shop = farm::picture("farm-shop", 62);
 	auto shopButton = CCMenuItemExt::createSpriteExtra(shop, [this](auto) {
@@ -126,11 +144,13 @@ void FarmLayer::refresh() {
 		label->limitLabelWidth(70, .5f, .1f);
 		label->setPosition({ x, y });
 		m_stats->addChild(label);
+		return x + label->getScaledContentSize().width; // where the words end
 	};
 	auto points = farm::picture("farm-point", 26);
 	points->setPosition({ 60, winSize.height - 20 });
 	m_stats->addChild(points);
-	addStat(fmt::to_string(farm::points()).c_str(), 76, winSize.height - 20);
+	float end = addStat(fmt::to_string(farm::points()).c_str(), 76, winSize.height - 20);
+	m_infoButton->setPosition({ end + 14, winSize.height - 20 });
 	addStat(farm::dollars(farm::money()).c_str(), 48, winSize.height - 44);
 
 	// The seeds you have. Ones you've run out of are dark.

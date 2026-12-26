@@ -61,6 +61,10 @@ int farm::points() {
 	return std::max(earned - saved("points-spent"), 0);
 }
 
+double farm::starsToNextPoint() {
+	return STARS_PER_POINT - std::fmod(deservedStars() + 0.0001, STARS_PER_POINT);
+}
+
 double farm::money() { return Mod::get()->getSavedValue<double>("money"); }
 int farm::seeds(int crop) { return saved(CROPS[crop].seedKey); }
 int farm::amount(int crop) { return saved(CROPS[crop].item); }
