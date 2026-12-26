@@ -341,6 +341,20 @@ void PlanLayer::drawMap() {
 	}
 }
 
+// An arrow in the middle of a line, pointing at the level it unlocks.
+static void drawArrow(CCDrawNode* lines, CCPoint from, CCPoint to, const ccColor4F& color) {
+	// TRY THIS: change how big the arrows are!
+	constexpr float length = 9, width = 8;
+
+	if (ccpDistance(from, to) < 1) return;
+	auto forward = ccpNormalize(to - from);
+	auto side = ccpPerp(forward) * (width / 2);
+	auto middle = ccpMidpoint(from, to);
+	auto back = middle - forward * (length / 2);
+	CCPoint corners[] = { middle + forward * (length / 2), back + side, back - side };
+	lines->drawPolygon(corners, 3, color, 0, color);
+}
+
 // Draws the lines between levels, and the coloured rings on top of them.
 void PlanLayer::drawLines() {
 	m_lines->clear();
@@ -352,7 +366,9 @@ void PlanLayer::drawLines() {
 				if (!before) continue;
 				// The line is bright when it's a way you can go.
 				bool open = (before->skipped || plan::isBeaten(id)) && plan::isUnlocked(*before);
-				m_lines->drawSegment(point(before->spot), point(level.spot), .8f, open ? OPEN_LINE : LOCKED_LINE);
+				auto& color = open ? OPEN_LINE : LOCKED_LINE;
+				m_lines->drawSegment(point(before->spot), point(level.spot), .8f, color);
+				drawArrow(m_lines, point(before->spot), point(level.spot), color);
 			}
 		}
 	}

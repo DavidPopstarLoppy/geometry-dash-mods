@@ -1,3 +1,7 @@
+# v2.9.0
+
+- The lines have arrows that point to the level they unlock.
+
 # v2.8.1
 
 - Level Plan opens on the General map.
