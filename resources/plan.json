@@ -1,5 +1,5 @@
 {
-	"map":  4,
+	"map":  5,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -330,21 +330,6 @@
 	"glow":  2,
 	"stars":  8,
 	"requested":  8,
-	"moons":  false
-	},
-	{
-	"id":  102611206,
-	"name":  "hi matthew",
-	"after":  [
-	31280642
-	],
-	"side":  0,
-	"x":  17.733307,
-	"y":  94.40001,
-	"face":  0,
-	"glow":  0,
-	"stars":  0,
-	"requested":  1,
 	"moons":  false
 	}
 	],
