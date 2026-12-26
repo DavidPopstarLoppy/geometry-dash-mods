@@ -1,3 +1,8 @@
+# v1.11.0
+
+- Fuse 3 compressed things to make an ultra compressed one.
+- The Collection, Fuse and fighter menus have buttons for Normal, Compressed and Ultra Compressed.
+
 # v1.10.3
 
 - The battle info button says how many attacks each level gives.

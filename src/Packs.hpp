@@ -30,15 +30,21 @@ namespace packs {
 
 	const std::array<Pack, 3>& all();
 
-	// Something you can collect. Fusing 3 of the same makes a compressed one.
+	// Fusing 3 of the same thing makes the next kind.
+	enum Kind { Normal, Compressed, UltraCompressed };
+	constexpr int KIND_COUNT = 3;
+	const char* kindName(int kind); // for buttons
+	std::string kindPrefix(int kind); // goes before a name, like "Compressed "
+
+	// Something you can collect.
 	struct Thing {
 		int pack = 0;
 		int item = 0;
-		bool compressed = false;
+		int kind = Normal;
 		bool operator==(const Thing&) const = default;
 	};
 	constexpr int FUSE_COUNT = 3;
-	constexpr double COMPRESSED_TIMES = 2.5; // how much more a compressed one sells for, and how much harder it hits
+	constexpr double FUSE_TIMES = 2.5; // each fuse makes it sell for this much more, and hit this much harder
 
 	const Item& get(Thing thing);
 	std::string name(Thing thing);
@@ -62,7 +68,8 @@ namespace packs {
 	double sellPrice(Thing thing);
 	double damage(Thing thing);
 	bool sell(Thing thing, int amount);
-	bool fuse(Thing thing);
+	bool canFuse(Thing thing);
+	std::optional<Thing> fuse(Thing thing); // gives back what you made
 
 	// How many Deserved Stars a level you've beaten is worth.
 	double worth(int levelID);

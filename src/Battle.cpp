@@ -41,13 +41,14 @@ void battle::save() {
 
 // Each fighter is saved as one number, and 0 means nobody.
 static int toCode(Thing thing) {
-	return (thing.compressed ? 1000 : 0) + thing.pack * 100 + thing.item + 1;
+	return thing.kind * 1000 + thing.pack * 100 + thing.item + 1;
 }
 
 static std::optional<Thing> savedFighter(int slot) {
 	int code = Mod::get()->getSavedValue<int>(fmt::format("fighter-{}", slot)) - 1;
 	if (code < 0) return std::nullopt;
-	Thing thing { code % 1000 / 100, code % 100, code >= 1000 };
+	Thing thing { code % 1000 / 100, code % 100, code / 1000 };
+	if (thing.kind >= packs::KIND_COUNT) return std::nullopt;
 	if (thing.pack >= static_cast<int>(packs::all().size())) return std::nullopt;
 	if (thing.item >= static_cast<int>(packs::all()[thing.pack].items.size())) return std::nullopt;
 	return thing;

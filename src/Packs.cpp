@@ -105,12 +105,20 @@ const Item& packs::get(Thing thing) {
 	return all()[thing.pack].items[thing.item];
 }
 
+const char* packs::kindName(int kind) {
+	return kind == UltraCompressed ? "Ultra Compressed" : kind == Compressed ? "Compressed" : "Normal";
+}
+
+std::string packs::kindPrefix(int kind) {
+	return kind == Normal ? "" : fmt::format("{} ", kindName(kind));
+}
+
 std::string packs::name(Thing thing) {
-	return fmt::format("{}{}", thing.compressed ? "Compressed " : "", get(thing).name);
+	return fmt::format("{}{}", kindPrefix(thing.kind), get(thing).name);
 }
 
 static std::string ownedKey(packs::Thing thing) {
-	return fmt::format("{}{}: {}", thing.compressed ? "Compressed " : "", packs::all()[thing.pack].name, packs::get(thing).name);
+	return fmt::format("{}{}: {}", packs::kindPrefix(thing.kind), packs::all()[thing.pack].name, packs::get(thing).name);
 }
 
 int packs::owned(Thing thing) {
@@ -137,7 +145,7 @@ double packs::sellPrice(Thing thing) {
 		case Mythic: price = 175; break;
 		case Secret: price = 300; break;
 	}
-	return price * (thing.compressed ? COMPRESSED_TIMES : 1);
+	return price * std::pow(FUSE_TIMES, thing.kind);
 }
 
 double packs::damage(Thing thing) {
@@ -151,7 +159,7 @@ double packs::damage(Thing thing) {
 		case Mythic: damage = 15; break;
 		case Secret: damage = 25; break;
 	}
-	return damage * (thing.compressed ? COMPRESSED_TIMES : 1);
+	return damage * std::pow(FUSE_TIMES, thing.kind);
 }
 
 bool packs::sell(Thing thing, int amount) {
@@ -161,11 +169,16 @@ bool packs::sell(Thing thing, int amount) {
 	return true;
 }
 
-bool packs::fuse(Thing thing) {
-	if (thing.compressed || owned(thing) < FUSE_COUNT) return false;
+bool packs::canFuse(Thing thing) {
+	return thing.kind < UltraCompressed && owned(thing) >= FUSE_COUNT;
+}
+
+std::optional<packs::Thing> packs::fuse(Thing thing) {
+	if (!canFuse(thing)) return std::nullopt;
+	Thing result { thing.pack, thing.item, thing.kind + 1 };
 	changeOwned(thing, -FUSE_COUNT);
-	changeOwned({ thing.pack, thing.item, true }, 1);
-	return true;
+	changeOwned(result, 1);
+	return result;
 }
 
 std::optional<packs::Opened> packs::open(int pack) {
@@ -224,8 +237,11 @@ static SimplePlayer* gamemodeIcon(IconType type) {
 
 CCNode* packs::itemIcon(Thing thing, float size) {
 	auto& chosen = get(thing);
-	if (thing.compressed) {
-		// The same picture, but squashed and on a gold tile.
+	if (thing.kind != Normal) {
+		// The same picture, but squashed and on a gold tile. Ultra ones are extra squashed, on a blue tile.
+		bool ultra = thing.kind == UltraCompressed;
+		auto edgeColor = ultra ? ccColor3B { 90, 235, 255 } : ccColor3B { 255, 200, 40 };
+		auto tileColor = ultra ? ccColor3B { 45, 25, 95 } : ccColor3B { 60, 45, 20 };
 		auto box = CCNode::create();
 		box->setContentSize({ size, size });
 		box->setAnchorPoint({ .5f, .5f });
@@ -235,11 +251,11 @@ CCNode* packs::itemIcon(Thing thing, float size) {
 			tile->setContentSize({ width / .4f, width / .4f });
 			tile->setScale(.4f);
 			tile->setPosition({ size / 2, size / 2 });
-			tile->setColor(edge ? ccColor3B { 255, 200, 40 } : ccColor3B { 60, 45, 20 });
+			tile->setColor(edge ? edgeColor : tileColor);
 			box->addChild(tile);
 		}
 		auto icon = itemIcon({ thing.pack, thing.item }, size * .8f);
-		icon->setScaleY(.72f);
+		icon->setScaleY(ultra ? .5f : .72f);
 		icon->setPosition({ size / 2, size / 2 });
 		box->addChild(icon);
 		return box;
