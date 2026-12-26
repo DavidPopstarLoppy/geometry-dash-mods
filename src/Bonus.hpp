@@ -20,6 +20,14 @@ namespace bonus {
 	constexpr int PER_USER_COIN = 5;
 	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
 
+	// Pack Score for a quest that gives this many diamonds.
+	constexpr int forQuest(int diamonds) {
+		if (diamonds >= 20) return 15;
+		if (diamonds >= 15) return 10;
+		if (diamonds >= 10) return 5;
+		return 0;
+	}
+
 	struct Reward {
 		double score = 0;
 		std::vector<std::string> reasons; // like "Daily x2" and "Demon +10"

@@ -116,6 +116,7 @@ bool InfoPopup::init() {
 		{ "Finish a gauntlet", fmt::format("+{} extra", bonus::GAUNTLET_EXTRA) },
 		{ "Get a Map Coin", fmt::format("+{}", bonus::PER_MAP_COIN) },
 		{ "Get a user coin", fmt::format("+{}", bonus::PER_USER_COIN) },
+		{ "Claim a 10, 15 or 20 diamond quest", fmt::format("+{}, {} or {}", bonus::forQuest(10), bonus::forQuest(15), bonus::forQuest(20)) },
 		{ "Harvest a plant in Level FARMing", fmt::format("+{}", bonus::PER_CROP) },
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
@@ -137,7 +138,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 14.5f;
+		y -= 13.6f;
 	}
 
 	auto note = CCLabelBMFont::create("Beating a level again counts too!", "goldFont.fnt");

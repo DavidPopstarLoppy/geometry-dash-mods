@@ -2,6 +2,7 @@
 #include "Bonus.hpp"
 #include "Packs.hpp"
 #include "PacksLayer.hpp"
+#include <Geode/modify/ChallengesPage.hpp>
 #include <Geode/modify/CreatorLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
@@ -85,6 +86,29 @@ class $modify(POMenuLayer, MenuLayer) {
 		if (!MenuLayer::init()) return false;
 		bonus::countExtras();
 		return true;
+	}
+};
+
+// Claiming a quest gives you Pack Score.
+class $modify(POChallengesPage, ChallengesPage) {
+	void claimItem(ChallengeNode* node, GJChallengeItem* item, CCPoint position) {
+		if (!item) return ChallengesPage::claimItem(node, item, position);
+		// Claiming can swap this quest for a new one, so hold on to it and read its diamonds first.
+		Ref<GJChallengeItem> quest = item;
+		int diamonds = item->m_reward.value();
+		auto stats = GameStatsManager::get();
+		bool before = stats->hasCompletedChallenge(quest);
+
+		ChallengesPage::claimItem(node, item, position);
+
+		// Only pay if this click is what claimed it.
+		int score = bonus::forQuest(diamonds);
+		if (before || score <= 0 || !stats->hasCompletedChallenge(quest)) return;
+		packs::addScore(score);
+		log::info("Claimed a {} diamond quest: +{} Pack Score", diamonds, score);
+		auto icon = CCSprite::create("packs-icon.png"_spr);
+		icon->setScale(20 / icon->getContentSize().width);
+		Notification::create(fmt::format("+{} Pack Score ({} diamond quest)", score, diamonds), icon, 2.5f)->show();
 	}
 };
 

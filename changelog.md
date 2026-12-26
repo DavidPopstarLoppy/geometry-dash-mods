@@ -1,3 +1,7 @@
+# v1.8.0
+
+- Quests give Pack Score: 5 for 10 diamonds, 10 for 15 diamonds and 15 for 20 diamonds.
+
 # v1.7.0
 
 - Get 5 Pack Score for every user coin.
