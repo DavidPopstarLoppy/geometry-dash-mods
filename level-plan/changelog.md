@@ -1,3 +1,7 @@
+# v2.8.1
+
+- Level Plan opens on the General map.
+
 # v2.8.0
 
 - The same level can be on the General map and the Specific map.
