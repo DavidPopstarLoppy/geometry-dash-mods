@@ -1,3 +1,8 @@
+# v2.10.0
+
+- Levels you already beat give exp when they're added, even if they're locked.
+- You can play levels you already beat, even if they're locked. The levels after them stay locked until you unlock them.
+
 # v2.9.0
 
 - The lines have arrows that point to the level they unlock.

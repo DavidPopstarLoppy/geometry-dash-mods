@@ -139,6 +139,7 @@ void PlanLayer::onEnter() {
 	if (s_picking == this) s_picking = nullptr;
 	plan::useNewestMap();
 	plan::updateFaces();
+	plan::claimExp();
 	m_exp->setString(fmt::format("Level Plan Exp: {}", plan::exp()).c_str());
 	this->drawMap();
 }
@@ -379,7 +380,7 @@ void PlanLayer::drawLines() {
 		for (auto& level : plan::levels(path)) {
 			// Green ring = beaten, pink ring = skipped.
 			bool unlocked = plan::isUnlocked(level);
-			if (unlocked && plan::isBeaten(level.id)) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, BEATEN);
+			if (plan::isBeaten(level.id)) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, BEATEN);
 			else if (unlocked && level.skipped) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, SKIPPED);
 			m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 2, dark);
 		}
@@ -390,8 +391,8 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	auto face = GJDifficultySprite::create(level.face, GJDifficultyName::Short);
 	face->setCascadeColorEnabled(true);
 	face->updateFeatureState(static_cast<GJFeatureState>(level.glow));
-	// Levels you can't play yet are darker.
-	bool unlocked = plan::isUnlocked(level);
+	// Levels you can't play yet are darker. You can always play ones you've beaten.
+	bool unlocked = plan::isUnlocked(level) || plan::isBeaten(level.id);
 	if (!unlocked) face->setColor({ 95, 95, 105 });
 	// The picture has the word under the face, and some words are wider than others.
 	// The round part is always 30 wide, so use that to make every face the same size.
@@ -496,8 +497,8 @@ void PlanLayer::showNameTag(const PlanLevel& level) {
 	name->limitLabelWidth(200, .45f, .1f);
 
 	std::string status = "Ready to play";
-	if (!plan::isUnlocked(level)) status = "Locked";
-	else if (plan::isBeaten(level.id)) status = "Beaten";
+	if (plan::isBeaten(level.id)) status = plan::isUnlocked(level) ? "Beaten" : "Beaten, but not unlocked";
+	else if (!plan::isUnlocked(level)) status = "Locked";
 	else if (level.skipped) status = "Skipped";
 	if (level.stars > 0) status = fmt::format("{} {}{} - {}", level.stars, level.moons ? "moon" : "star", level.stars == 1 ? "" : "s", status);
 	auto info = CCLabelBMFont::create(status.c_str(), "bigFont.fnt");
@@ -659,13 +660,17 @@ void PlanLayer::clickLevel(int levelID) {
 	if (!found) return;
 	auto level = *found;
 
-	if (!plan::isUnlocked(level)) {
+	if (!plan::isUnlocked(level) && !plan::isBeaten(level.id)) {
 		std::vector<std::string> before;
 		for (int id : level.after) {
-			if (auto other = plan::find(id, m_general)) before.push_back(fmt::format("<cy>{}</c>", other->name));
+			auto other = plan::find(id, m_general);
+			if (!other) continue;
+			// Beating a level isn't enough if you haven't unlocked it.
+			bool done = other->skipped || plan::isBeaten(id);
+			before.push_back(fmt::format("{} <cy>{}</c>", done ? "unlock" : "get past", other->name));
 		}
 		FLAlertLayer::create("Locked!", fmt::format(
-			"You need to get past {} to unlock <cg>{}</c>.", fmt::join(before, " or "), level.name
+			"You need to {} to unlock <cg>{}</c>.", fmt::join(before, " or "), level.name
 		), "OK")->show();
 		return;
 	}
