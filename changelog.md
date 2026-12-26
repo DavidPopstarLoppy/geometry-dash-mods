@@ -1,3 +1,8 @@
+# v1.7.0
+
+- Get 5 Pack Score for every user coin.
+- Get 1 Pack Score for every $5 you make from selling plants in Level FARMing.
+
 # v1.6.0
 
 - New button at the bottom of the Collection that shows your compressed things.

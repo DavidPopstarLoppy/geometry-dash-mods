@@ -122,6 +122,25 @@ static int scoreFromOrbs() {
 	return score;
 }
 
+// Pack Score for user coins, starting from the ones you already have.
+static int scoreFromUserCoins() {
+	int total = GameStatsManager::get()->getStat("12");
+	if (!Mod::get()->hasSavedValue("user-coins-counted")) Mod::get()->setSavedValue("user-coins-counted", total);
+	return countNew("user-coins-counted", total) * bonus::PER_USER_COIN;
+}
+
+// Pack Score for the money you got from selling plants. Leftover dollars wait until there's enough.
+static int scoreFromSales() {
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.level-farming");
+	if (!mod) return 0;
+	double total = mod->getSavedValue<double>("money-from-selling");
+	double counted = Mod::get()->getSavedValue<double>("farm-money-counted");
+	// The tiny extra stops a maths error from turning 5 into 4.9999.
+	int score = static_cast<int>(std::max(total - counted + .0001, 0.) / bonus::DOLLARS_PER_SCORE);
+	if (score > 0) Mod::get()->setSavedValue("farm-money-counted", counted + score * bonus::DOLLARS_PER_SCORE);
+	return score;
+}
+
 void bonus::countExtras() {
 	int total = 0;
 	std::vector<std::string> reasons;
@@ -132,6 +151,8 @@ void bonus::countExtras() {
 	};
 	add("Mana Orbs", scoreFromOrbs());
 	add("Map Coins", countNew("map-coins-counted", savedIn("davidpopstarloppy.my-map-packs", "map-coins")) * PER_MAP_COIN);
+	add("User Coins", scoreFromUserCoins());
+	add("Farm sales", scoreFromSales());
 	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
 	if (total <= 0) return;
 

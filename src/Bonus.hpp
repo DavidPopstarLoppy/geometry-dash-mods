@@ -17,6 +17,8 @@ namespace bonus {
 	constexpr int LEVEL_PLAN_EXTRA = 6;
 	constexpr int ORBS_PER_SCORE = 100; // Mana Orbs for 1 Pack Score
 	constexpr int PER_CROP = 3;
+	constexpr int PER_USER_COIN = 5;
+	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
 
 	struct Reward {
 		double score = 0;
@@ -32,6 +34,6 @@ namespace bonus {
 	// How many times your battle team attacks for beating this level: 2 for demons, 0 for autos and unrated levels.
 	int attacks(GJGameLevel* level);
 
-	// Gives Pack Score for Map Coins, Mana Orbs and plants that haven't been counted yet.
+	// Gives Pack Score for coins, Mana Orbs, plants and farm sales that haven't been counted yet.
 	void countExtras();
 }
