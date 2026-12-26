@@ -1,5 +1,5 @@
 {
-	"map":  19,
+	"map":  20,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -1592,6 +1592,22 @@
 	"y":  -148.04399,
 	"face":  2,
 	"glow":  1,
+	"stars":  3,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  137472512,
+	"name":  "rerererererererere ",
+	"after":  [
+	146319148,
+	145765458
+	],
+	"side":  1,
+	"x":  -200.45786,
+	"y":  167.48578,
+	"face":  2,
+	"glow":  0,
 	"stars":  3,
 	"requested":  2,
 	"moons":  false
