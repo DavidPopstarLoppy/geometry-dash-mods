@@ -1,5 +1,5 @@
 {
-	"map":  9,
+	"map":  10,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -1205,11 +1205,103 @@
 	"id":  146089168,
 	"name":  "a journey to space",
 	"after":  [
+	143155444,
+	26618473
+	],
+	"side":  0,
+	"x":  43.599976,
+	"y":  155.7333,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  26618473,
+	"name":  "Promises",
+	"after":  [
+	4454123
+	],
+	"side":  0,
+	"x":  104.399994,
+	"y":  122.66668,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  3,
+	"moons":  false
+	},
+	{
+	"id":  11280109,
+	"name":  "Dark Paradise",
+	"after":  [
+	26618473,
+	4454123
+	],
+	"side":  0,
+	"x":  146.00003,
+	"y":  69.33335,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  143486400,
+	"name":  "Awa",
+	"after":  [
+	146089168
+	],
+	"side":  0,
+	"x":  -30.799988,
+	"y":  180.80003,
+	"face":  1,
+	"glow":  0,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  114694142,
+	"name":  "boogie",
+	"after":  [
 	143155444
 	],
 	"side":  0,
-	"x":  61.733322,
-	"y":  129.3333,
+	"x":  -53.46663,
+	"y":  83.20002,
+	"face":  1,
+	"glow":  3,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  149768815,
+	"name":  "Quiet Time",
+	"after":  [
+	143155444
+	],
+	"side":  -1,
+	"x":  -61.349785,
+	"y":  22.041489,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  139870658,
+	"name":  "Into the Ocean",
+	"after":  [
+	114694142
+	],
+	"side":  0,
+	"x":  -124.66666,
+	"y":  59.199997,
 	"face":  1,
 	"glow":  1,
 	"stars":  2,
