@@ -12,6 +12,9 @@ namespace plan {
 
 	enum class Where { Left, Right, Between };
 
+	// True if this is the owner's computer. Everyone else plays the owner's map and can't change it.
+	bool canEdit();
+
 	const std::vector<PlanLevel>& levels(int path);
 
 	// Which path a level is on, or -1 if it isn't on one.

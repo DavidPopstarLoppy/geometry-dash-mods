@@ -1,4 +1,5 @@
 #include "Plan.hpp"
+#include "Owner.hpp"
 #include <matjson/std.hpp>
 
 using namespace geode::prelude;
@@ -7,10 +8,32 @@ using plan::PlanLevel;
 using Paths = std::array<std::vector<PlanLevel>, plan::PATHS.size()>;
 static constexpr int PATH_COUNT = plan::PATHS.size();
 
+bool plan::canEdit() {
+	static bool isOwner = [] {
+		auto key = file::readString(Mod::get()->getConfigDir(false) / "owner-key.txt");
+		return key.isOk() && owner::fingerprint(utils::string::trim(key.unwrap())) == owner::KEY_FINGERPRINT;
+	}();
+	return isOwner;
+}
+
+// The levels you skipped, when you're playing the owner's map.
+static std::vector<int> mySkips() {
+	return Mod::get()->getSavedValue<std::vector<int>>("my-skips");
+}
+
 static Paths load() {
 	Paths loaded;
+	// The owner's map is in their save. Everyone else gets the copy that comes with the mod.
+	matjson::Value shared;
+	if (!plan::canEdit()) {
+		auto file = file::readJson(Mod::get()->getResourcesDir() / "plan.json");
+		if (file.isOk()) shared = file.unwrap();
+		else log::error("Couldn't read plan.json");
+	}
+	auto skips = mySkips();
 	for (int path = 0; path < PATH_COUNT; path++) {
-		auto saved = Mod::get()->getSavedValue<matjson::Value>(fmt::format("path-{}", path));
+		auto key = fmt::format("path-{}", path);
+		auto saved = plan::canEdit() ? Mod::get()->getSavedValue<matjson::Value>(key) : shared[key];
 		if (!saved.isArray()) continue;
 		int previous = 0;
 		for (auto& item : saved) {
@@ -18,7 +41,9 @@ static Paths load() {
 			level.id = item["id"].asInt().unwrapOr(0);
 			if (level.id <= 0) continue;
 			level.name = item["name"].asString().unwrapOr("Unknown");
-			level.skipped = item["skipped"].asBool().unwrapOr(false);
+			level.skipped = plan::canEdit()
+				? item["skipped"].asBool().unwrapOr(false)
+				: std::ranges::find(skips, level.id) != skips.end();
 			// Old plans had one level before each one. Even older plans were just a line.
 			if (item["after"].isArray()) {
 				for (auto& id : item["after"]) level.after.push_back(id.asInt().unwrapOr(0));
@@ -42,6 +67,7 @@ static Paths load() {
 }
 
 static void save(int path, const std::vector<PlanLevel>& levels) {
+	if (!plan::canEdit()) return;
 	auto list = matjson::Value::array();
 	for (auto& level : levels) {
 		auto item = matjson::makeObject({
@@ -64,6 +90,13 @@ static links::Levels everyLevel(Paths& all) {
 		for (auto& level : path) levels.push_back(&level);
 	}
 	return levels;
+}
+
+// The Pack Opener mod reads this to know which levels are on the map.
+static void shareLevelIDs(Paths& all) {
+	std::vector<int> ids;
+	for (auto level : everyLevel(all)) ids.push_back(level->id);
+	Mod::get()->setSavedValue("level-ids", ids);
 }
 
 // Finds an empty spot near another one, away from everything else on the map.
@@ -131,6 +164,8 @@ static Paths& paths() {
 	static Paths all = [] {
 		auto loaded = load();
 		placeNewLevels(loaded);
+		shareLevelIDs(loaded);
+		log::info("Loaded {} levels, editing is {}", everyLevel(loaded).size(), plan::canEdit() ? "on" : "off");
 		return loaded;
 	}();
 	return all;
@@ -183,7 +218,9 @@ const PlanLevel* plan::find(int levelID) {
 }
 
 void plan::saveAll() {
+	if (!canEdit()) return;
 	for (int path = 0; path < PATH_COUNT; path++) save(path, paths()[path]);
+	shareLevelIDs(paths());
 }
 
 static PlanLevel newLevel(GJGameLevel* level) {
@@ -195,6 +232,7 @@ static PlanLevel newLevel(GJGameLevel* level) {
 }
 
 void plan::add(int path, int after, Where where, GJGameLevel* level) {
+	if (!canEdit()) return;
 	auto fresh = newLevel(level);
 	if (find(fresh.id)) return;
 	auto& all = paths();
@@ -237,6 +275,7 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 }
 
 void plan::addAt(places::Spot spot, GJGameLevel* level) {
+	if (!canEdit()) return;
 	auto fresh = newLevel(level);
 	if (find(fresh.id)) return;
 	fresh.spot = spot;
@@ -259,6 +298,7 @@ void plan::addAt(places::Spot spot, GJGameLevel* level) {
 }
 
 void plan::remove(int levelID) {
+	if (!canEdit()) return;
 	auto level = find(levelID);
 	if (!level) return;
 	links::skipOver(everyLevel(paths()), *level);
@@ -271,10 +311,12 @@ bool plan::hasLevelsAfter(int levelID) {
 }
 
 void plan::move(int levelID, places::Spot spot) {
+	if (!canEdit()) return;
 	if (auto level = links::find(everyLevel(paths()), levelID)) level->spot = spot;
 }
 
 const PlanLevel* plan::connect(int first, int second) {
+	if (!canEdit()) return nullptr;
 	auto levels = everyLevel(paths());
 	auto one = links::find(levels, first);
 	auto two = links::find(levels, second);
@@ -288,7 +330,14 @@ void plan::setSkipped(int levelID, bool skipped) {
 	auto level = links::find(everyLevel(paths()), levelID);
 	if (!level) return;
 	level->skipped = skipped;
-	saveAll();
+	if (canEdit()) {
+		saveAll();
+		return;
+	}
+	auto skips = mySkips();
+	std::erase(skips, levelID);
+	if (skipped) skips.push_back(levelID);
+	Mod::get()->setSavedValue("my-skips", skips);
 }
 bool plan::isBeaten(int levelID) {
 	return GameStatsManager::get()->hasCompletedOnlineLevel(levelID);
