@@ -184,8 +184,9 @@ void ItemsPopup::drawSoon() {
 }
 
 void ItemsPopup::onClose(CCObject* sender) {
-	Popup::onClose(sender);
+	// Closing deletes this popup, so get everything ready first.
 	if (m_closed) Loader::get()->queueInMainThread([closed = m_closed] { closed(); });
+	Popup::onClose(sender);
 }
 
 void ItemsPopup::draw() {

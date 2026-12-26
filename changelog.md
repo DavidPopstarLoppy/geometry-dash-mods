@@ -1,3 +1,7 @@
+# v1.3.1
+
+- Fixed picking fighters and selling not showing up on the screen.
+
 # v1.3.0
 
 - Sell things: click something in your Collection.
