@@ -19,6 +19,9 @@ namespace rules {
 	// How many times stronger something is after one more level.
 	double train(double times, bool demon);
 
+	// Fusing averages the training, and rounds it up to the next 0.1.
+	double average(const std::vector<double>& times);
+
 	enum class Buff { Attack, Score, Health };
 
 	struct Battle {

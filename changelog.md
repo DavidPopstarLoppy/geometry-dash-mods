@@ -1,3 +1,7 @@
+# v1.14.0
+
+- You can fuse trained things! You pick which 3, and their Dojo training gets averaged and rounded up.
+
 # v1.13.0
 
 - The Trained tab looks like the other ones now.

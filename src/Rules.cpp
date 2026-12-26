@@ -28,6 +28,14 @@ double rules::train(double times, bool demon) {
 	return std::min(tidy(times + (demon ? DOJO_DEMON : DOJO_LEVEL)), DOJO_MAX);
 }
 
+double rules::average(const std::vector<double>& times) {
+	if (times.empty()) return 1;
+	double total = 0;
+	for (double one : times) total += one;
+	// The tidy stops a maths error from turning 1.4 into 1.5.
+	return std::clamp(std::ceil(tidy(total / times.size() * 10)) / 10, 1., DOJO_MAX);
+}
+
 std::vector<double> Battle::fullHealth() const {
 	auto monsters = LEVELS[(level - 1) % LEVELS.size()];
 	// Every time the levels repeat, the monsters have 10 times more HP.

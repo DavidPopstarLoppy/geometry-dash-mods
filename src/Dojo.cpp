@@ -53,10 +53,47 @@ std::vector<Trained> dojo::resting(int pack, int item) {
 	return list;
 }
 
-bool dojo::put(int spot, Thing thing) {
-	if (inSpot(spot) || packs::owned(thing) < 1) return false;
+std::vector<Trained> dojo::resting(Thing thing) {
+	auto list = resting(thing.pack, thing.item);
+	std::erase_if(list, [&](auto& one) { return one.thing != thing; });
+	return list;
+}
+
+static int newID() {
 	int id = Mod::get()->getSavedValue<int>("trained-count") + 1;
 	Mod::get()->setSavedValue("trained-count", id);
+	return id;
+}
+
+std::optional<Trained> dojo::fuse(Thing thing, const std::vector<int>& ids) {
+	int normal = packs::FUSE_COUNT - static_cast<int>(ids.size());
+	if (thing.kind >= packs::UltraCompressed || normal < 0 || packs::owned(thing) < normal) return std::nullopt;
+
+	// Check everything before taking anything away.
+	std::vector<double> times(normal, 1);
+	for (size_t i = 0; i < ids.size(); i++) {
+		auto one = find(ids[i]);
+		if (!one || one->spot != -1 || one->thing != thing) return std::nullopt;
+		if (std::find(ids.begin(), ids.begin() + i, ids[i]) != ids.begin() + i) return std::nullopt;
+		times.push_back(one->times);
+	}
+
+	Trained result { 0, { thing.pack, thing.item, thing.kind + 1 }, rules::average(times), -1 };
+	if (normal > 0) packs::give(thing, -normal);
+	std::erase_if(all(), [&](auto& one) { return std::ranges::find(ids, one.id) != ids.end(); });
+	if (result.times > 1) {
+		packs::give(result.thing, 0); // so your Collection knows you've found it
+		result.id = newID();
+		all().push_back(result);
+	}
+	else packs::give(result.thing, 1);
+	save();
+	return result;
+}
+
+bool dojo::put(int spot, Thing thing) {
+	if (inSpot(spot) || packs::owned(thing) < 1) return false;
+	int id = newID();
 	// If this one is on your team, its place is saved for when it comes back.
 	battle::startTraining(thing, id);
 	packs::give(thing, -1);

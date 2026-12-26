@@ -49,3 +49,28 @@ protected:
 	void showPage();
 	void turnPage(int direction);
 };
+
+// Picks which 3 to fuse, when some of them are trained.
+class FusePickPopup : public geode::Popup {
+public:
+	static FusePickPopup* create(packs::Thing thing, std::function<void()> fused);
+
+protected:
+	struct Choice {
+		int id = 0; // 0 if it isn't trained
+		double times = 1;
+		bool chosen = false;
+	};
+	packs::Thing m_thing;
+	std::vector<Choice> m_choices;
+	std::function<void()> m_fused;
+	cocos2d::CCNode* m_page = nullptr;
+	int m_number = 0;
+
+	bool init(packs::Thing thing);
+	int chosenCount();
+	void showPage();
+	void showPageSoon();
+	void choose(int index);
+	void fuse();
+};

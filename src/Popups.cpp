@@ -512,15 +512,24 @@ FusePopup* FusePopup::create(std::function<void()> closed) {
 	return nullptr;
 }
 
-bool FusePopup::canUse(packs::Thing thing) { return packs::canFuse(thing); }
-std::string FusePopup::corner(packs::Thing thing) { return fmt::format("{}/{}", packs::owned(thing), packs::FUSE_COUNT); }
+// Trained ones can be fused too, but not while they're in the dojo.
+static int fusable(packs::Thing thing) {
+	return packs::owned(thing) + static_cast<int>(dojo::resting(thing).size());
+}
+
+bool FusePopup::canUse(packs::Thing thing) { return fusable(thing) >= packs::FUSE_COUNT; }
+std::string FusePopup::corner(packs::Thing thing) { return fmt::format("{}/{}", fusable(thing), packs::FUSE_COUNT); }
 
 void FusePopup::picked(packs::Thing thing) {
 	auto name = packs::name(thing);
 	if (!this->canUse(thing)) {
 		Notification::create(
-			fmt::format("You need {} more {}!", packs::FUSE_COUNT - packs::owned(thing), name), NotificationIcon::Info
+			fmt::format("You need {} more {}!", packs::FUSE_COUNT - fusable(thing), name), NotificationIcon::Info
 		)->show();
+		return;
+	}
+	if (!dojo::resting(thing).empty()) {
+		FusePickPopup::create(thing, [self = Ref(this)] { self->showPageSoon(); })->show();
 		return;
 	}
 	packs::Thing result { thing.pack, thing.item, thing.kind + 1 };
