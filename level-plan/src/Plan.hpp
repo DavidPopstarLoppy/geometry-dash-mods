@@ -1,0 +1,58 @@
+#pragma once
+#include "Links.hpp"
+#include <Geode/Geode.hpp>
+#include <array>
+#include <string>
+#include <vector>
+
+// Remembers which levels are on which path.
+namespace plan {
+	// TRY THIS: change a name here to rename a path!
+	constexpr std::array<const char*, 3> PATHS = { "Nerve Control", "Timings", "Fast" };
+
+	enum class Where { Left, Right, Between };
+
+	const std::vector<PlanLevel>& levels(int path);
+
+	// Which path a level is on, or -1 if it isn't on one.
+	int pathOf(int levelID);
+
+	// The level that has this ID, or nullptr.
+	const PlanLevel* find(int levelID);
+
+	// Joins a new level to another one. Between puts it before everything that was already after it.
+	// If after is 0, the level goes first.
+	void add(int path, int after, Where where, GJGameLevel* level);
+
+	// Puts a new level somewhere on the map, not joined to anything. It goes on the closest path.
+	void addAt(places::Spot spot, GJGameLevel* level);
+	void remove(int levelID);
+
+	bool hasLevelsAfter(int levelID);
+
+	// Moves a level on the map. Call saveAll when it's finished moving.
+	void move(int levelID, places::Spot spot);
+	void saveAll();
+
+	// Joins two levels, or takes them apart if they're already joined.
+	// Gives back the level that now comes second, or nullptr if they came apart.
+	const PlanLevel* connect(int first, int second);
+
+	void setSkipped(int levelID, bool skipped);
+
+	bool isBeaten(int levelID);
+
+	// You need to beat or skip every level on one of the ways to this one.
+	bool isUnlocked(const PlanLevel& level);
+
+	std::vector<int> lockedLevels();
+
+	// Checks the difficulties again, in case a level got a new rating.
+	void updateFaces();
+
+	int exp();
+
+	// Call this when you beat a level. Gives back how much exp you got.
+	// Each level only pays once.
+	int earnExp(GJGameLevel* level);
+}

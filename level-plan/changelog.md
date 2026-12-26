@@ -1,0 +1,46 @@
+# v2.4.0
+
+- Right click a level to skip or delete it.
+- Levels you can't play yet have a lock on them.
+
+# v2.3.1
+
+- All the faces and star counts are the same size now.
+- Star counts don't cover the difficulty's name anymore.
+
+# v2.3.0
+
+- Works with the More Difficulties mod by Uproxide.
+
+# v2.2.0
+
+- Each level shows how many stars it gives.
+
+# v2.1.0
+
+- Right click an empty space to add a level there.
+- Hold a level to move it.
+- Hold control and click two levels to connect them, or to take them apart.
+
+# v2.0.0
+
+- The map looks like a star map now, with difficulty faces.
+- Put your mouse on a level to see its name.
+- Add levels to the left or right to make branches.
+- Get Level Plan Exp for beating levels.
+
+# v1.3.0
+
+- Scroll to zoom in and out.
+
+# v1.2.0
+
+- Choose which level a new one goes after.
+
+# v1.1.0
+
+- Right click a level to skip it.
+
+# v1.0.0
+
+- First version.
