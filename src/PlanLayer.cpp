@@ -380,7 +380,7 @@ void PlanLayer::drawLines() {
 		for (auto& level : plan::levels(path)) {
 			// Green ring = beaten, pink ring = skipped.
 			bool unlocked = plan::isUnlocked(level);
-			if (plan::isBeaten(level.id)) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, BEATEN);
+			if (unlocked && plan::isBeaten(level.id)) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, BEATEN);
 			else if (unlocked && level.skipped) m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 5, SKIPPED);
 			m_lines->drawDot(point(level.spot), FACE_SIZE / 2 + 2, dark);
 		}
@@ -391,8 +391,8 @@ void PlanLayer::drawFace(const PlanLevel& level) {
 	auto face = GJDifficultySprite::create(level.face, GJDifficultyName::Short);
 	face->setCascadeColorEnabled(true);
 	face->updateFeatureState(static_cast<GJFeatureState>(level.glow));
-	// Levels you can't play yet are darker. You can always play ones you've beaten.
-	bool unlocked = plan::isUnlocked(level) || plan::isBeaten(level.id);
+	// Levels you can't play yet are darker, even if you've beaten them before.
+	bool unlocked = plan::isUnlocked(level);
 	if (!unlocked) face->setColor({ 95, 95, 105 });
 	// The picture has the word under the face, and some words are wider than others.
 	// The round part is always 30 wide, so use that to make every face the same size.
@@ -660,7 +660,7 @@ void PlanLayer::clickLevel(int levelID) {
 	if (!found) return;
 	auto level = *found;
 
-	if (!plan::isUnlocked(level) && !plan::isBeaten(level.id)) {
+	if (!plan::isUnlocked(level)) {
 		std::vector<std::string> before;
 		for (int id : level.after) {
 			auto other = plan::find(id, m_general);

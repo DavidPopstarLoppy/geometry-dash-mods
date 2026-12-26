@@ -5,7 +5,7 @@
 	},
 	"id": "davidpopstarloppy.level-plan",
 	"name": "Level Plan",
-	"version": "v2.10.0",
+	"version": "v2.10.1",
 	"developer": "DavidPopstarLoppy",
 	"description": "Play through a star map of levels. Beat one to unlock the next!",
 	"dependencies": {
