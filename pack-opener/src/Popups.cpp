@@ -495,6 +495,7 @@ ChoosePopup* ChoosePopup::create(int slot, std::function<void()> closed) {
 	auto popup = new ChoosePopup();
 	popup->m_closed = std::move(closed);
 	popup->m_slot = slot;
+	popup->m_hasSwitch = true;
 	if (popup->init("Who fights?", "The number is how much attack it has.", 6)) {
 		popup->autorelease();
 		return popup;
