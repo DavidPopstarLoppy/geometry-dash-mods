@@ -8,7 +8,11 @@
 // Remembers which levels are on which path.
 namespace plan {
 	// TRY THIS: change a name here to rename a path!
-	constexpr std::array<const char*, 3> PATHS = { "Nerve Control", "Timings", "Fast" };
+	constexpr std::array<const char*, 4> PATHS = { "Nerve Control", "Timings", "Fast", "General" };
+
+	// The last one isn't on the main map. It has a whole map to itself.
+	constexpr int GENERAL = 3;
+	constexpr bool isGeneral(int path) { return path == GENERAL; }
 
 	enum class Where { Left, Right, Between };
 
@@ -30,8 +34,9 @@ namespace plan {
 	// If after is 0, the level goes first.
 	void add(int path, int after, Where where, GJGameLevel* level);
 
-	// Puts a new level somewhere on the map, not joined to anything. It goes on the closest path.
-	void addAt(places::Spot spot, GJGameLevel* level);
+	// Puts a new level somewhere on one of the maps, not joined to anything.
+	// On the main map, it goes on the closest path.
+	void addAt(places::Spot spot, GJGameLevel* level, bool general);
 	void remove(int levelID);
 
 	bool hasLevelsAfter(int levelID);

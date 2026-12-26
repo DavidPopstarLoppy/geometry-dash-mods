@@ -1,3 +1,8 @@
+# v2.7.0
+
+- There's a second map called General. The button at the top switches between General and Specific.
+- Adding a level from its page asks which map it goes on first.
+
 # v2.6.1
 
 - The map saves as soon as it changes, not just when the game closes.

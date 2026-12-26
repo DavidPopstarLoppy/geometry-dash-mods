@@ -152,7 +152,13 @@ public:
 	}
 };
 
-// Asks which path a level should go on.
+// Asks where on a path a level should go. An empty path has nothing to go after, so just add it.
+static void askSpot(GJGameLevel* level, int path) {
+	if (plan::levels(path).empty()) addLevel(level, path, 0, plan::Where::Between);
+	else ChooseSpotPopup::create(level, path)->show();
+}
+
+// Asks which path of the Specific map a level should go on.
 class ChoosePathPopup : public Popup {
 protected:
 	Ref<GJGameLevel> m_level;
@@ -173,7 +179,7 @@ protected:
 		menu->setPosition({ 0, 0 });
 		m_mainLayer->addChild(menu);
 
-		for (int path = 0; path < static_cast<int>(plan::PATHS.size()); path++) {
+		for (int path = 0; path < plan::GENERAL; path++) {
 			auto picture = ButtonSprite::create(plan::PATHS[path]);
 			picture->setScale(.8f);
 			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, path](auto) { this->choose(path); });
@@ -184,15 +190,61 @@ protected:
 	}
 
 	void choose(int path) {
-		// An empty path has nothing to go after, so just add it.
-		if (plan::levels(path).empty()) addLevel(m_level, path, 0, plan::Where::Between);
-		else ChooseSpotPopup::create(m_level, path)->show();
+		askSpot(m_level, path);
 		this->onClose(nullptr);
 	}
 
 public:
 	static ChoosePathPopup* create(GJGameLevel* level) {
 		auto popup = new ChoosePathPopup();
+		if (popup->init(level)) {
+			popup->autorelease();
+			return popup;
+		}
+		delete popup;
+		return nullptr;
+	}
+};
+
+// Asks which map a level should go on. This comes before the other questions.
+class ChooseMapPopup : public Popup {
+protected:
+	Ref<GJGameLevel> m_level;
+
+	bool init(GJGameLevel* level) {
+		if (!Popup::init(300, 150)) return false;
+		m_level = level;
+		this->setTitle("General or Specific?");
+
+		auto text = CCLabelBMFont::create(
+			fmt::format("Where should {} go?", std::string(level->m_levelName)).c_str(), "bigFont.fnt"
+		);
+		text->limitLabelWidth(260, .4f, .1f);
+		text->setPosition({ 150, 100 });
+		m_mainLayer->addChild(text);
+
+		auto menu = CCMenu::create();
+		menu->setPosition({ 0, 0 });
+		m_mainLayer->addChild(menu);
+		auto addButton = [&](const char* name, const char* background, float x, bool general) {
+			auto picture = ButtonSprite::create(name, "goldFont.fnt", background);
+			picture->setScale(.8f);
+			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, general](auto) {
+				if (general) askSpot(m_level, plan::GENERAL);
+				else ChoosePathPopup::create(m_level)->show();
+				this->onClose(nullptr);
+			});
+			button->setPosition({ x, 50 });
+			menu->addChild(button);
+		};
+		addButton("General", "GJ_button_01.png", 82, true);
+		addButton("Specific", "GJ_button_02.png", 218, false);
+		return true;
+	}
+
+public:
+	static ChooseMapPopup* create(GJGameLevel* level) {
+		auto popup = new ChooseMapPopup();
 		if (popup->init(level)) {
 			popup->autorelease();
 			return popup;
@@ -262,7 +314,7 @@ class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 		int id = m_level->m_levelID.value();
 		int path = plan::pathOf(id);
 		if (path == -1) {
-			ChoosePathPopup::create(m_level)->show();
+			ChooseMapPopup::create(m_level)->show();
 			return;
 		}
 
