@@ -1,3 +1,7 @@
+# v1.16.0
+
+- If all 3 of your fighters are from the same pack, they all hit 1.25 times harder.
+
 # v1.15.0
 
 - The Trained button works together with Normal, Compressed and Ultra Compressed.

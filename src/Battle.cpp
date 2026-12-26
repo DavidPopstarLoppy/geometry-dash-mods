@@ -89,10 +89,21 @@ int battle::trainedFighter(int slot) {
 	return found ? found->id : 0;
 }
 
+double battle::teamBonus() {
+	// This looks at your team every time, so the bonus stops as soon as the team changes.
+	auto first = fighter(0);
+	if (!first) return 1;
+	for (int slot = 1; slot < rules::TEAM_SIZE; slot++) {
+		auto other = fighter(slot);
+		if (!other || other->pack != first->pack) return 1;
+	}
+	return SAME_PACK;
+}
+
 double battle::damage(int slot) {
-	if (auto found = trained(slot)) return dojo::damage(*found);
+	if (auto found = trained(slot)) return dojo::damage(*found) * teamBonus();
 	auto thing = normalFighter(slot);
-	return thing ? packs::damage(*thing) : 0;
+	return thing ? packs::damage(*thing) * teamBonus() : 0;
 }
 
 void battle::startTraining(Thing thing, int id) {
