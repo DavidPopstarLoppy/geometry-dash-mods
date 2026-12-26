@@ -1,5 +1,5 @@
 {
-	"map":  14,
+	"map":  15,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -1426,7 +1426,8 @@
 	"name":  "Fate Line",
 	"after":  [
 	139870658,
-	109418742
+	109418742,
+	145356493
 	],
 	"side":  0,
 	"x":  -148.00745,
@@ -1465,6 +1466,84 @@
 	"y":  -58.29741,
 	"face":  2,
 	"glow":  1,
+	"stars":  3,
+	"requested":  3,
+	"moons":  false
+	},
+	{
+	"id":  149208161,
+	"name":  "The Forest",
+	"after":  [
+	143486400
+	],
+	"side":  0,
+	"x":  36.966614,
+	"y":  219.04776,
+	"face":  2,
+	"glow":  1,
+	"stars":  3,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  145356493,
+	"name":  "RadioWave",
+	"after":  [
+	109418742,
+	147310301
+	],
+	"side":  0,
+	"x":  -19.82611,
+	"y":  -144.38219,
+	"face":  2,
+	"glow":  0,
+	"stars":  3,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  145765458,
+	"name":  "Aetherverse",
+	"after":  [
+	139870658,
+	31280642,
+	146319148
+	],
+	"side":  0,
+	"x":  -204.37648,
+	"y":  85.88862,
+	"face":  2,
+	"glow":  1,
+	"stars":  3,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  146319148,
+	"name":  "Sigil",
+	"after":  [
+	143486400
+	],
+	"side":  0,
+	"x":  -126.32059,
+	"y":  200.97456,
+	"face":  2,
+	"glow":  1,
+	"stars":  3,
+	"requested":  3,
+	"moons":  false
+	},
+	{
+	"id":  142203077,
+	"name":  "BattleTown",
+	"after":  [
+
+	],
+	"side":  0,
+	"x":  -53.276245,
+	"y":  264.7224,
+	"face":  2,
+	"glow":  0,
 	"stars":  3,
 	"requested":  3,
 	"moons":  false
