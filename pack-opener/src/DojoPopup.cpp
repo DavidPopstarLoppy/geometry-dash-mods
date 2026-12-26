@@ -147,36 +147,33 @@ void DojoPickPopup::picked(packs::Thing thing) {
 	this->onClose(nullptr);
 }
 
-void DojoPickPopup::trainedClicked() {
-	TrainedPopup::open("Click one to train it more!", [self = Ref(this)](int id) {
-		auto trained = dojo::find(id);
-		if (trained && trained->times >= rules::DOJO_MAX) {
-			Notification::create("That one is as strong as it can get!", NotificationIcon::Info)->show();
-			return;
-		}
-		if (dojo::putBack(self->m_spot, id)) self->onClose(nullptr);
-	});
-}
-
-void TrainedPopup::open(const char* help, std::function<void(int id)> picked) {
-	if (dojo::resting().empty()) {
-		Notification::create("Nothing here yet! Train something in the Dojo, then take it out.", NotificationIcon::Info)->show();
+void DojoPickPopup::trainedPicked(int id) {
+	auto trained = dojo::find(id);
+	if (trained && trained->times >= rules::DOJO_MAX) {
+		Notification::create("That one is as strong as it can get!", NotificationIcon::Info)->show();
 		return;
 	}
+	if (dojo::putBack(m_spot, id)) this->onClose(nullptr);
+}
+
+TrainedPopup* TrainedPopup::create(int pack, int item, std::function<void(int id)> picked) {
 	auto popup = new TrainedPopup();
 	popup->m_picked = std::move(picked);
-	if (!popup->init(help)) {
-		delete popup;
-		return;
+	if (popup->init(pack, item)) {
+		popup->autorelease();
+		return popup;
 	}
-	popup->autorelease();
-	popup->show();
+	delete popup;
+	return nullptr;
 }
 
-bool TrainedPopup::init(const char* help) {
+bool TrainedPopup::init(int pack, int item) {
 	if (!Popup::init(400, 250)) return false;
-	this->setTitle("Trained");
-	addText(m_mainLayer, help, "bigFont.fnt", { 200, 207 }, 350, .35f);
+	m_pack = pack;
+	m_item = item;
+	this->setTitle("Which one?");
+	addText(m_mainLayer, fmt::format("You trained more than one {}!", packs::get({ pack, item }).name),
+		"bigFont.fnt", { 200, 207 }, 350, .4f);
 	m_page = CCNode::create();
 	m_mainLayer->addChild(m_page);
 	this->showPage();
@@ -197,16 +194,19 @@ void TrainedPopup::showPage() {
 	m_page->addChild(menu);
 
 	constexpr int PER_PAGE = 10;
-	auto list = dojo::resting();
+	auto list = dojo::resting(m_pack, m_item);
 	int count = list.size();
 	int pages = std::max((count + PER_PAGE - 1) / PER_PAGE, 1);
 	m_number = (m_number + pages) % pages;
 
+	int onPage = std::min(count - m_number * PER_PAGE, PER_PAGE);
 	for (int i = m_number * PER_PAGE; i < std::min(count, (m_number + 1) * PER_PAGE); i++) {
 		auto& trained = list[i];
 		int place = i % PER_PAGE;
 		auto color = packs::rarityColor(packs::get(trained.thing).rarity);
-		CCPoint position(80.f + place % 5 * 60, place < 5 ? 160.f : 72.f);
+		int inRow = std::min(onPage - place / 5 * 5, 5);
+		float y = onPage > 5 ? 160.f - place / 5 * 88 : 122.f;
+		CCPoint position(200 + (place % 5 - (inRow - 1) / 2.f) * 62, y);
 
 		auto box = CCNode::create();
 		box->setContentSize({ 50, 50 });
@@ -215,7 +215,7 @@ void TrainedPopup::showPage() {
 		auto icon = packs::itemIcon(trained.thing, 36);
 		icon->setPosition({ 25, 25 });
 		box->addChild(icon, 1);
-		auto times = addText(box, fmt::format("x{}", packs::text(trained.times)), "goldFont.fnt", { 51, 5 }, 46, .4f);
+		auto times = addText(box, fmt::format("x{}", packs::text(trained.times)), "goldFont.fnt", { 51, 5 }, 46, .5f);
 		times->setAnchorPoint({ 1, .5f });
 		times->setZOrder(2);
 

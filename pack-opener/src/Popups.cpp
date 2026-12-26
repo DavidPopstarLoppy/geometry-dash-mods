@@ -330,6 +330,18 @@ void ItemsPopup::clicked(packs::Thing thing) {
 	else Notification::create("You haven't found this one yet!", NotificationIcon::Info)->show();
 }
 
+// If you have more than one, ask which one.
+void ItemsPopup::trainedClicked(int pack, int item) {
+	auto list = dojo::resting(pack, item);
+	if (list.empty()) {
+		Notification::create(
+			"You don't have a trained one! Train it in the Dojo, then take it out.", NotificationIcon::Info
+		)->show();
+	}
+	else if (list.size() == 1) this->trainedPicked(list[0].id);
+	else TrainedPopup::create(pack, item, [self = Ref(this)](int id) { self->trainedPicked(id); })->show();
+}
+
 // Next frame, because this redraws the button that was just clicked.
 void ItemsPopup::showPageSoon() {
 	Loader::get()->queueInMainThread([self = Ref(this)] {
@@ -350,17 +362,25 @@ void ItemsPopup::showPage() {
 	m_items->removeAllChildren();
 
 	// The first 3 pages are the packs, then their compressed versions, then the ultra compressed ones.
+	// If there are trained pages, they come last.
 	int packCount = packs::all().size();
 	int kind = m_number / packCount;
-	auto& pack = packs::all()[m_number % packCount];
+	bool isTrained = kind == m_kinds;
+	int packNumber = m_number % packCount;
+	auto& pack = packs::all()[packNumber];
 	int count = pack.items.size();
 	int found = 0;
 
 	for (int i = 0; i < count; i++) {
-		packs::Thing thing { m_number % packCount, i, kind };
+		packs::Thing thing { packNumber, i, isTrained ? 0 : kind };
+		std::vector<dojo::Trained> trained;
+		if (isTrained) {
+			trained = dojo::resting(packNumber, i);
+			if (!trained.empty()) thing = trained[0].thing; // show the strongest one
+		}
 		bool isFound = packs::found(thing);
-		if (isFound) found++;
-		bool bright = isFound && this->canUse(thing);
+		if (isTrained ? !trained.empty() : isFound) found++;
+		bool bright = isTrained ? !trained.empty() : isFound && this->canUse(thing);
 		auto color = packs::rarityColor(pack.items[i].rarity);
 		CCPoint position(80.f + i % 6 * 52, i < 6 ? 157.f : 72.f);
 
@@ -387,7 +407,9 @@ void ItemsPopup::showPage() {
 				shade->setOpacity(130);
 				box->addChild(shade, 2);
 			}
-			auto amount = CCLabelBMFont::create(this->corner(thing).c_str(), "bigFont.fnt");
+			auto amount = CCLabelBMFont::create(
+				(isTrained ? fmt::format("x{}", trained.size()) : this->corner(thing)).c_str(), "bigFont.fnt"
+			);
 			amount->setAnchorPoint({ 1, .5f });
 			amount->limitLabelWidth(42, .3f, .1f);
 			amount->setPosition({ 47, 5 });
@@ -401,7 +423,10 @@ void ItemsPopup::showPage() {
 			box->addChild(mystery, 1);
 		}
 
-		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing](auto) { this->clicked(thing); });
+		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing, isTrained](auto) {
+			if (isTrained) this->trainedClicked(thing.pack, thing.item);
+			else this->clicked(thing);
+		});
 		button->setPosition(position);
 		m_items->addChild(button);
 
@@ -416,9 +441,9 @@ void ItemsPopup::showPage() {
 	int buttonCount = m_kinds + (m_hasTrained ? 1 : 0);
 	float gap = std::min(120.f, 400.f / buttonCount);
 	auto buttonX = [&](int number) { return 210 + (number - (buttonCount - 1) / 2.f) * gap; };
-	for (int other = 0; other < m_kinds; other++) {
+	for (int other = 0; other < buttonCount; other++) {
 		auto picture = ButtonSprite::create(
-			packs::kindName(other), "goldFont.fnt", other == kind ? "GJ_button_01.png" : "GJ_button_04.png", .8f
+			other == m_kinds ? "Trained" : packs::kindName(other), "goldFont.fnt", other == kind ? "GJ_button_01.png" : "GJ_button_04.png", .8f
 		);
 		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
 		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, other, packCount](auto) {
@@ -429,16 +454,9 @@ void ItemsPopup::showPage() {
 		button->setPosition({ buttonX(other), 19 });
 		m_items->addChild(button);
 	}
-	if (m_hasTrained) {
-		auto picture = ButtonSprite::create("Trained", "goldFont.fnt", "GJ_button_03.png", .8f);
-		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
-		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->trainedClicked(); });
-		button->setPosition({ buttonX(m_kinds), 19 });
-		m_items->addChild(button);
-	}
 
 	auto title = CCLabelBMFont::create(
-		fmt::format("{}{}: {}/{}", packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
+		fmt::format("{}{}: {}/{}", isTrained ? "Trained " : packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
 	);
 	title->setScale(.6f);
 	title->setPosition({ 210, 211 });
@@ -468,19 +486,18 @@ void CollectionPopup::picked(packs::Thing thing) {
 	SellPopup::create(thing, [self = Ref(this)] { self->showPageSoon(); })->show();
 }
 
-void CollectionPopup::trainedClicked() {
-	TrainedPopup::open("Click something to sell it!", [](int id) {
-		auto trained = dojo::find(id);
-		if (!trained) return;
-		double price = packs::sellPrice(trained->thing);
-		createQuickPopup("Sell?", fmt::format(
-			"Sell your trained <cy>{}</c> for <cg>{}</c> Pack Score? You <cr>lose</c> its x{} training.",
-			packs::name(trained->thing), packs::text(price), packs::text(trained->times)
-		), "Cancel", "Sell", [id, price](auto, bool yes) {
-			if (!yes || !dojo::sell(id)) return;
-			FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
-			Notification::create(fmt::format("+{} Pack Score!", packs::text(price)), NotificationIcon::Success)->show();
-		});
+void CollectionPopup::trainedPicked(int id) {
+	auto trained = dojo::find(id);
+	if (!trained) return;
+	double price = packs::sellPrice(trained->thing);
+	createQuickPopup("Sell?", fmt::format(
+		"Sell your trained <cy>{}</c> for <cg>{}</c> Pack Score? You <cr>lose</c> its x{} training.",
+		packs::name(trained->thing), packs::text(price), packs::text(trained->times)
+	), "Cancel", "Sell", [self = Ref(this), id, price](auto, bool yes) {
+		if (!yes || !dojo::sell(id)) return;
+		FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
+		Notification::create(fmt::format("+{} Pack Score!", packs::text(price)), NotificationIcon::Success)->show();
+		self->showPageSoon();
 	});
 }
 
@@ -547,16 +564,14 @@ void ChoosePopup::picked(packs::Thing thing) {
 	this->onClose(nullptr);
 }
 
-void ChoosePopup::trainedClicked() {
-	TrainedPopup::open("Click one to put it on your team!", [self = Ref(this)](int id) {
-		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
-			if (slot == self->m_slot || battle::trainedFighter(slot) != id) continue;
-			Notification::create("That one is already on your team!", NotificationIcon::Info)->show();
-			return;
-		}
-		battle::setTrainedFighter(self->m_slot, id);
-		self->onClose(nullptr);
-	});
+void ChoosePopup::trainedPicked(int id) {
+	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+		if (slot == m_slot || battle::trainedFighter(slot) != id) continue;
+		Notification::create("That one is already on your team!", NotificationIcon::Info)->show();
+		return;
+	}
+	battle::setTrainedFighter(m_slot, id);
+	this->onClose(nullptr);
 }
 
 SellPopup* SellPopup::create(packs::Thing thing, std::function<void()> sold) {
