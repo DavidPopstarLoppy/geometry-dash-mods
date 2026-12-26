@@ -1,0 +1,54 @@
+# v1.8.0
+
+- Quests give Pack Score: 5 for 10 diamonds, 10 for 15 diamonds and 15 for 20 diamonds.
+
+# v1.7.0
+
+- Get 5 Pack Score for every user coin.
+- Get 1 Pack Score for every $5 you make from selling plants in Level FARMing.
+
+# v1.6.0
+
+- New button at the bottom of the Collection that shows your compressed things.
+
+# v1.5.0
+
+- New Reset button in the battle: go back to level 1 and keep your fighters.
+
+# v1.4.0
+
+- Every fighter attacks on its own: click a fighter, then click the monster it should attack.
+- The small button on a fighter's corner swaps it for someone else.
+
+# v1.3.3
+
+- Fixed not being able to click things in the Collection, Fuse and fighter windows.
+
+# v1.3.2
+
+- Collection, Fuse and Battle open on a page with something you have.
+- Clicking something you haven't found yet tells you so.
+
+# v1.3.1
+
+- Fixed picking fighters and selling not showing up on the screen.
+
+# v1.3.0
+
+- Sell things: click something in your Collection.
+- Fuse: turn 3 of the same thing into a compressed one that sells for 2.5 times more and hits 2.5 times harder.
+- Battle: pick 3 things to fight monsters. Beating rated levels lets them attack!
+
+# v1.2.0
+
+- Everything gives 2 times more Pack Score.
+- Get 1 Pack Score for every 100 Mana Orbs, and 3 for every plant you harvest in Level FARMing.
+- New info button that shows all the ways to get Pack Score.
+
+# v1.1.0
+
+- More Pack Score from dailies, weeklies, events, demons, main levels, Map Coins, gauntlets and your Level Plan.
+
+# v1.0.0
+
+- First version.

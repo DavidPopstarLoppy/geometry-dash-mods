@@ -1,0 +1,47 @@
+#pragma once
+#include <Geode/Geode.hpp>
+#include <string>
+#include <vector>
+
+// Works out how much Pack Score you get.
+namespace bonus {
+	// TRY THIS: change these numbers to change the bonuses!
+	constexpr int PER_DESERVED_STAR = 2;
+	constexpr int DAILY_TIMES = 2;
+	constexpr int WEEKLY_TIMES = 3;
+	constexpr int EVENT_TIMES = 4;
+	constexpr int DEMON_EXTRA = 10;
+	constexpr int MAIN_LEVEL_PER_STAR = 4;
+	constexpr int PER_MAP_COIN = 6;
+	constexpr int GAUNTLET_EXTRA = 50;
+	constexpr int LEVEL_PLAN_EXTRA = 6;
+	constexpr int ORBS_PER_SCORE = 100; // Mana Orbs for 1 Pack Score
+	constexpr int PER_CROP = 3;
+	constexpr int PER_USER_COIN = 5;
+	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
+
+	// Pack Score for a quest that gives this many diamonds.
+	constexpr int forQuest(int diamonds) {
+		if (diamonds >= 20) return 15;
+		if (diamonds >= 15) return 10;
+		if (diamonds >= 10) return 5;
+		return 0;
+	}
+
+	struct Reward {
+		double score = 0;
+		std::vector<std::string> reasons; // like "Daily x2" and "Demon +10"
+	};
+
+	// If this level is in a gauntlet you haven't finished, gives back that gauntlet.
+	GJMapPack* unfinishedGauntlet(GJGameLevel* level);
+
+	// Call this after beating a level. The gauntlet is the one from before you beat it, if any.
+	Reward forLevel(GJGameLevel* level, GJMapPack* gauntlet);
+
+	// How many times your battle team attacks for beating this level: 2 for demons, 0 for autos and unrated levels.
+	int attacks(GJGameLevel* level);
+
+	// Gives Pack Score for coins, Mana Orbs, plants and farm sales that haven't been counted yet.
+	void countExtras();
+}

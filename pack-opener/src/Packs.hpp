@@ -1,0 +1,75 @@
+#pragma once
+#include <Geode/Geode.hpp>
+#include <array>
+#include <optional>
+#include <span>
+#include <string>
+
+// What's inside each pack, and what you've collected.
+namespace packs {
+	// TRY THIS: change how much Pack Score a pack costs!
+	constexpr double PACK_PRICE = 50;
+
+	enum class Rarity { Common, Rare, Epic, Legendary, Mythic, Secret };
+
+	struct Item {
+		const char* name;
+		int chance; // out of 10000, so 2000 is 20% and 35 is 0.35%
+		Rarity rarity;
+		const char* picture = nullptr;       // one of the game's pictures
+		const char* middle = nullptr;        // some orbs have a separate middle
+		IconType gamemode = IconType::Cube;  // used when there's no picture
+	};
+
+	struct Pack {
+		const char* name;
+		const char* picture;
+		std::span<const Item> items;
+		int cover; // the item shown on the front
+	};
+
+	const std::array<Pack, 3>& all();
+
+	// Something you can collect. Fusing 3 of the same makes a compressed one.
+	struct Thing {
+		int pack = 0;
+		int item = 0;
+		bool compressed = false;
+		bool operator==(const Thing&) const = default;
+	};
+	constexpr int FUSE_COUNT = 3;
+	constexpr double COMPRESSED_TIMES = 2.5; // how much more a compressed one sells for, and how much harder it hits
+
+	const Item& get(Thing thing);
+	std::string name(Thing thing);
+
+	const char* rarityName(Rarity rarity);
+	cocos2d::ccColor3B rarityColor(Rarity rarity);
+
+	double score();
+	void addScore(double amount);
+	bool canOpen();
+
+	// Pays for a pack and gives you something from it. Gives back nothing if you can't.
+	struct Opened {
+		int item;
+		bool isNew;
+	};
+	std::optional<Opened> open(int pack);
+
+	int owned(Thing thing);
+	bool found(Thing thing); // true if you've ever had one, even if you sold it
+	double sellPrice(Thing thing);
+	double damage(Thing thing);
+	bool sell(Thing thing, int amount);
+	bool fuse(Thing thing);
+
+	// How many Deserved Stars a level you've beaten is worth.
+	double worth(int levelID);
+
+	// Like "12" or "10.5".
+	std::string text(double amount);
+
+	cocos2d::CCNode* itemIcon(Thing thing, float size);
+	cocos2d::CCNode* packPicture(int pack, float height);
+}

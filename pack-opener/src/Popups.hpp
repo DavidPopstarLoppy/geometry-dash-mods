@@ -1,0 +1,95 @@
+#pragma once
+#include "Packs.hpp"
+#include <Geode/ui/Popup.hpp>
+#include <functional>
+
+// The pack shakes, then shows what you got.
+class OpenPopup : public geode::Popup {
+public:
+	static OpenPopup* create(packs::Thing thing, bool isNew);
+
+protected:
+	packs::Thing m_thing;
+	bool m_isNew = false;
+	cocos2d::CCNode* m_picture = nullptr;
+
+	bool init(packs::Thing thing, bool isNew);
+	void reveal();
+};
+
+// All the ways to get Pack Score.
+class InfoPopup : public geode::Popup {
+public:
+	static InfoPopup* create();
+
+protected:
+	bool init();
+};
+
+// Pages full of things you've collected. The popups below decide what clicking one does.
+class ItemsPopup : public geode::Popup {
+protected:
+	int m_number = 0; // which page you're on
+	int m_pages = 0;
+	bool m_hasSwitch = false; // true if there's a button to switch to compressed things
+	cocos2d::CCNode* m_page = nullptr;
+	cocos2d::CCMenu* m_items = nullptr;
+	std::function<void()> m_closed;
+
+	bool init(const char* title, const char* help, int pages);
+	int bestPage();
+	void clicked(packs::Thing thing);
+	void showPage();
+	void showPageSoon();
+	void onClose(cocos2d::CCObject* sender) override;
+
+	virtual bool canUse(packs::Thing thing) = 0;       // things you can't use are dark
+	virtual std::string corner(packs::Thing thing) = 0; // the small text in the corner
+	virtual void picked(packs::Thing thing) = 0;
+};
+
+// Everything you've got so far. Click something to sell it.
+class CollectionPopup : public ItemsPopup {
+public:
+	static CollectionPopup* create(std::function<void()> closed);
+
+protected:
+	bool canUse(packs::Thing thing) override;
+	std::string corner(packs::Thing thing) override;
+	void picked(packs::Thing thing) override;
+};
+
+// Turns 3 of the same thing into a compressed one.
+class FusePopup : public ItemsPopup {
+public:
+	static FusePopup* create(std::function<void()> closed);
+
+protected:
+	bool canUse(packs::Thing thing) override;
+	std::string corner(packs::Thing thing) override;
+	void picked(packs::Thing thing) override;
+};
+
+// Picks who fights in one of the 3 spots on your team.
+class ChoosePopup : public ItemsPopup {
+public:
+	static ChoosePopup* create(int slot, std::function<void()> closed);
+
+protected:
+	int m_slot = 0;
+
+	bool canUse(packs::Thing thing) override;
+	std::string corner(packs::Thing thing) override;
+	void picked(packs::Thing thing) override;
+};
+
+// Asks how many you want to sell.
+class SellPopup : public geode::Popup {
+public:
+	static SellPopup* create(packs::Thing thing, std::function<void()> sold);
+
+protected:
+	std::function<void()> m_sold;
+
+	bool init(packs::Thing thing, std::function<void()> sold);
+};

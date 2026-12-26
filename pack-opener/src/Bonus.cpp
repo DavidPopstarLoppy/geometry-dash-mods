@@ -1,0 +1,163 @@
+#include "Bonus.hpp"
+#include "Packs.hpp"
+#include <matjson/std.hpp>
+
+using namespace geode::prelude;
+
+// Some main levels give 10 or more stars without being demons, so check those by ID:
+// Clubstep, Theory of Everything 2 and Deadlocked.
+static bool isDemon(GJGameLevel* level) {
+	if (level->m_levelType == GJLevelType::Main) {
+		int id = level->m_levelID.value();
+		return id == 14 || id == 18 || id == 20;
+	}
+	return level->m_stars.value() >= 10;
+}
+
+// Looks through the three paths in the Level Plan mod.
+static bool isInLevelPlan(int levelID) {
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.level-plan");
+	if (!mod) return false;
+	for (int path = 0; path < 3; path++) {
+		auto levels = mod->getSavedValue<matjson::Value>(fmt::format("path-{}", path));
+		if (!levels.isArray()) continue;
+		for (auto& level : levels) {
+			if (level["id"].asInt().unwrapOr(0) == levelID) return true;
+		}
+	}
+	return false;
+}
+
+static std::vector<int> gauntletLevels(GJMapPack* gauntlet) {
+	std::vector<int> ids;
+	if (!gauntlet->m_levels) return ids;
+	for (auto text : CCArrayExt<CCObject*>(gauntlet->m_levels)) {
+		if (auto id = typeinfo_cast<CCString*>(text)) ids.push_back(id->intValue());
+	}
+	return ids;
+}
+
+static bool isFinished(GJMapPack* gauntlet) {
+	auto ids = gauntletLevels(gauntlet);
+	return !ids.empty() && std::ranges::all_of(ids, [](int id) {
+		return GameStatsManager::get()->hasCompletedGauntletLevel(id);
+	});
+}
+
+GJMapPack* bonus::unfinishedGauntlet(GJGameLevel* level) {
+	auto gauntlets = GameLevelManager::get()->m_savedGauntlets;
+	if (!level->m_gauntletLevel || !gauntlets) return nullptr;
+	int id = level->m_levelID.value();
+
+	for (auto [key, gauntlet] : CCDictionaryExt<std::string, GJMapPack*>(gauntlets)) {
+		if (!gauntlet) continue;
+		auto ids = gauntletLevels(gauntlet);
+		if (std::ranges::find(ids, id) != ids.end()) return isFinished(gauntlet) ? nullptr : gauntlet;
+	}
+	return nullptr;
+}
+
+bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
+	Reward reward;
+	int id = level->m_levelID.value();
+
+	// Main levels pay by their stars. Everything else pays by its Deserved Stars.
+	if (level->m_levelType == GJLevelType::Main) reward.score = level->m_stars.value() * MAIN_LEVEL_PER_STAR;
+	else reward.score = packs::worth(id) * PER_DESERVED_STAR;
+
+	// The game numbers events from 200000, weeklies from 100000, and dailies below that.
+	int timed = level->m_dailyID.value();
+	auto times = [&](const char* name, int amount) {
+		reward.score *= amount;
+		reward.reasons.push_back(fmt::format("{} x{}", name, amount));
+	};
+	if (reward.score > 0 && timed > 0) {
+		if (timed > 200000) times("Event", EVENT_TIMES);
+		else if (timed > 100000) times("Weekly", WEEKLY_TIMES);
+		else times("Daily", DAILY_TIMES);
+	}
+
+	auto extra = [&](const char* name, int amount) {
+		reward.score += amount;
+		reward.reasons.push_back(fmt::format("{} +{}", name, amount));
+	};
+	if (isDemon(level)) extra("Demon", DEMON_EXTRA);
+	if (level->m_levelType != GJLevelType::Main && isInLevelPlan(id)) extra("Level Plan", LEVEL_PLAN_EXTRA);
+	if (gauntlet && isFinished(gauntlet)) extra("Gauntlet", GAUNTLET_EXTRA);
+	return reward;
+}
+
+int bonus::attacks(GJGameLevel* level) {
+	if (level->m_levelType != GJLevelType::Main) {
+		// Rated levels give stars or moons, and autos are the ones that give 1.
+		int stars = level->m_stars.value();
+		if (stars <= 1 || level->m_autoLevel) return 0;
+	}
+	return isDemon(level) ? 2 : 1;
+}
+
+// How many new things there are since last time. Remembers them, so they only count once.
+static int countNew(const char* key, int total) {
+	int fresh = total - Mod::get()->getSavedValue<int>(key);
+	if (fresh <= 0) return 0;
+	Mod::get()->setSavedValue(key, total);
+	return fresh;
+}
+
+// Reads a number that one of the other mods saved.
+static int savedIn(const char* modID, const char* key) {
+	auto mod = Loader::get()->getLoadedMod(modID);
+	return mod ? mod->getSavedValue<int>(key) : 0;
+}
+
+// Pack Score for Mana Orbs. Leftover orbs wait until there's 100.
+static int scoreFromOrbs() {
+	// Stat 22 is every orb you've ever collected, so buying things doesn't matter.
+	int total = GameStatsManager::get()->getStat("22");
+	// The first time, start from the orbs you already have.
+	if (!Mod::get()->hasSavedValue("orbs-counted")) Mod::get()->setSavedValue("orbs-counted", total);
+	int counted = Mod::get()->getSavedValue<int>("orbs-counted");
+	int score = std::max(total - counted, 0) / bonus::ORBS_PER_SCORE;
+	if (score > 0) Mod::get()->setSavedValue("orbs-counted", counted + score * bonus::ORBS_PER_SCORE);
+	return score;
+}
+
+// Pack Score for user coins, starting from the ones you already have.
+static int scoreFromUserCoins() {
+	int total = GameStatsManager::get()->getStat("12");
+	if (!Mod::get()->hasSavedValue("user-coins-counted")) Mod::get()->setSavedValue("user-coins-counted", total);
+	return countNew("user-coins-counted", total) * bonus::PER_USER_COIN;
+}
+
+// Pack Score for the money you got from selling plants. Leftover dollars wait until there's enough.
+static int scoreFromSales() {
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.level-farming");
+	if (!mod) return 0;
+	double total = mod->getSavedValue<double>("money-from-selling");
+	double counted = Mod::get()->getSavedValue<double>("farm-money-counted");
+	// The tiny extra stops a maths error from turning 5 into 4.9999.
+	int score = static_cast<int>(std::max(total - counted + .0001, 0.) / bonus::DOLLARS_PER_SCORE);
+	if (score > 0) Mod::get()->setSavedValue("farm-money-counted", counted + score * bonus::DOLLARS_PER_SCORE);
+	return score;
+}
+
+void bonus::countExtras() {
+	int total = 0;
+	std::vector<std::string> reasons;
+	auto add = [&](const char* name, int score) {
+		if (score <= 0) return;
+		total += score;
+		reasons.push_back(fmt::format("{} +{}", name, score));
+	};
+	add("Mana Orbs", scoreFromOrbs());
+	add("Map Coins", countNew("map-coins-counted", savedIn("davidpopstarloppy.my-map-packs", "map-coins")) * PER_MAP_COIN);
+	add("User Coins", scoreFromUserCoins());
+	add("Farm sales", scoreFromSales());
+	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
+	if (total <= 0) return;
+
+	packs::addScore(total);
+	Notification::create(
+		fmt::format("+{} Pack Score ({})", total, fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f
+	)->show();
+}

@@ -1,0 +1,286 @@
+#include "Packs.hpp"
+#include <matjson/std.hpp>
+#include <random>
+
+using namespace geode::prelude;
+using packs::Item;
+using enum packs::Rarity;
+
+static constexpr std::array DIFFICULTIES = {
+	Item { "Easy", 2000, Common, "difficulty_01_btn_001.png" },
+	Item { "Normal", 2000, Common, "difficulty_02_btn_001.png" },
+	Item { "Hard", 1300, Rare, "difficulty_03_btn_001.png" },
+	Item { "Harder", 1300, Rare, "difficulty_04_btn_001.png" },
+	Item { "Insane", 1300, Rare, "difficulty_05_btn_001.png" },
+	Item { "Easy Demon", 700, Epic, "difficulty_07_btn_001.png" },
+	Item { "Medium Demon", 600, Epic, "difficulty_08_btn_001.png" },
+	Item { "Hard Demon", 400, Legendary, "difficulty_06_btn_001.png" },
+	Item { "Insane Demon", 200, Mythic, "difficulty_09_btn_001.png" },
+	Item { "Extreme Demon", 100, Mythic, "difficulty_10_btn_001.png" },
+	Item { "Auto", 65, Mythic, "difficulty_auto_btn_001.png" },
+	Item { "N/A", 35, Secret, "difficulty_00_btn_001.png" }
+};
+
+static constexpr std::array ORBS = {
+	Item { "Yellow Orb", 2300, Common, "ring_01_001.png" },
+	Item { "Purple Orb", 2300, Common, "ring_03_001.png" },
+	Item { "Red Orb", 1400, Rare, "ring_02_001.png" },
+	Item { "Blue Orb", 1400, Rare, "gravring_01_001.png" },
+	Item { "Green Orb", 700, Epic, "gravJumpRing_01_001.png" },
+	Item { "Black Orb", 700, Epic, "dropRing_01_001.png" },
+	Item { "Spider Orb", 400, Legendary, "spiderRing_001.png" },
+	Item { "Dash Orb", 300, Legendary, "dashRing_01_001.png" },
+	Item { "Pink Dash Orb", 300, Legendary, "dashRing_02_001.png" },
+	Item { "Toggle Orb", 160, Mythic, "ring_custom_01_001.png", "ring_custom_01_color_001.png" },
+	Item { "Teleport Orb", 40, Secret, "teleportRing_001.png", "teleportRing_color_001.png" }
+};
+
+static constexpr std::array GAMEMODES = {
+	Item { "Cube", 2700, Common, nullptr, nullptr, IconType::Cube },
+	Item { "Ship", 2700, Common, nullptr, nullptr, IconType::Ship },
+	Item { "Ball", 1400, Rare, nullptr, nullptr, IconType::Ball },
+	Item { "UFO", 1400, Rare, nullptr, nullptr, IconType::Ufo },
+	Item { "Wave", 600, Epic, nullptr, nullptr, IconType::Wave },
+	Item { "Robot", 600, Epic, nullptr, nullptr, IconType::Robot },
+	Item { "Spider", 400, Legendary, nullptr, nullptr, IconType::Spider },
+	Item { "Swing", 160, Mythic, nullptr, nullptr, IconType::Swing },
+	Item { "Jetpack", 40, Secret, nullptr, nullptr, IconType::Jetpack }
+};
+
+// If the chances don't add up to exactly 100%, the mod won't build.
+static constexpr int totalChance(std::span<const Item> items) {
+	int total = 0;
+	for (auto& item : items) total += item.chance;
+	return total;
+}
+static_assert(totalChance(DIFFICULTIES) == 10000);
+static_assert(totalChance(ORBS) == 10000);
+static_assert(totalChance(GAMEMODES) == 10000);
+
+const std::array<packs::Pack, 3>& packs::all() {
+	static const std::array<Pack, 3> list = {{
+		{ "Difficulty Pack", "difficulty-pack", DIFFICULTIES, 4 },
+		{ "Orb Pack", "orb-pack", ORBS, 0 },
+		{ "Gamemode Pack", "gamemode-pack", GAMEMODES, 0 }
+	}};
+	return list;
+}
+
+const char* packs::rarityName(Rarity rarity) {
+	switch (rarity) {
+		case Common: return "Common (C)";
+		case Rare: return "Rare (R)";
+		case Epic: return "Epic (E)";
+		case Legendary: return "Legendary (L)";
+		case Mythic: return "Mythic (M)";
+		default: return "Secret (S)";
+	}
+}
+
+ccColor3B packs::rarityColor(Rarity rarity) {
+	switch (rarity) {
+		case Common: return { 170, 180, 190 };
+		case Rare: return { 70, 150, 255 };
+		case Epic: return { 185, 80, 255 };
+		case Legendary: return { 255, 175, 40 };
+		case Mythic: return { 255, 60, 90 };
+		default: return { 60, 255, 190 };
+	}
+}
+
+double packs::score() {
+	return Mod::get()->getSavedValue<double>("score");
+}
+
+void packs::addScore(double amount) {
+	// Tidy to 3 decimals, so tiny maths errors can't build up.
+	Mod::get()->setSavedValue("score", std::round((score() + amount) * 1000) / 1000);
+}
+
+bool packs::canOpen() {
+	return score() >= PACK_PRICE;
+}
+
+const Item& packs::get(Thing thing) {
+	return all()[thing.pack].items[thing.item];
+}
+
+std::string packs::name(Thing thing) {
+	return fmt::format("{}{}", thing.compressed ? "Compressed " : "", get(thing).name);
+}
+
+static std::string ownedKey(packs::Thing thing) {
+	return fmt::format("{}{}: {}", thing.compressed ? "Compressed " : "", packs::all()[thing.pack].name, packs::get(thing).name);
+}
+
+int packs::owned(Thing thing) {
+	return Mod::get()->getSavedValue<int>(ownedKey(thing));
+}
+
+bool packs::found(Thing thing) {
+	return owned(thing) > 0 || Mod::get()->getSavedValue<bool>("found " + ownedKey(thing));
+}
+
+static void changeOwned(packs::Thing thing, int amount) {
+	Mod::get()->setSavedValue("found " + ownedKey(thing), true);
+	Mod::get()->setSavedValue(ownedKey(thing), packs::owned(thing) + amount);
+}
+
+double packs::sellPrice(Thing thing) {
+	// TRY THIS: change how much things sell for!
+	double price = 0;
+	switch (get(thing).rarity) {
+		case Common: price = 10; break;
+		case Rare: price = 25; break;
+		case Epic: price = 50; break;
+		case Legendary: price = 100; break;
+		case Mythic: price = 175; break;
+		case Secret: price = 300; break;
+	}
+	return price * (thing.compressed ? COMPRESSED_TIMES : 1);
+}
+
+double packs::damage(Thing thing) {
+	// TRY THIS: change how strong things are in battle!
+	double damage = 0;
+	switch (get(thing).rarity) {
+		case Common: damage = 1; break;
+		case Rare: damage = 3; break;
+		case Epic: damage = 5; break;
+		case Legendary: damage = 8; break;
+		case Mythic: damage = 15; break;
+		case Secret: damage = 25; break;
+	}
+	return damage * (thing.compressed ? COMPRESSED_TIMES : 1);
+}
+
+bool packs::sell(Thing thing, int amount) {
+	if (amount < 1 || owned(thing) < amount) return false;
+	changeOwned(thing, -amount);
+	addScore(sellPrice(thing) * amount);
+	return true;
+}
+
+bool packs::fuse(Thing thing) {
+	if (thing.compressed || owned(thing) < FUSE_COUNT) return false;
+	changeOwned(thing, -FUSE_COUNT);
+	changeOwned({ thing.pack, thing.item, true }, 1);
+	return true;
+}
+
+std::optional<packs::Opened> packs::open(int pack) {
+	if (!canOpen()) return std::nullopt;
+	static std::mt19937 random(std::random_device {}());
+	int roll = std::uniform_int_distribution(0, 9999)(random);
+
+	// Walk along the items until the roll runs out.
+	auto items = all()[pack].items;
+	int chosen = 0;
+	while (roll >= items[chosen].chance) roll -= items[chosen++].chance;
+
+	addScore(-PACK_PRICE);
+	Thing thing { pack, chosen };
+	bool isNew = !found(thing);
+	changeOwned(thing, 1);
+	return Opened { chosen, isNew };
+}
+
+double packs::worth(int levelID) {
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.deserved-stars");
+	if (!mod) return 0;
+	auto key = fmt::to_string(levelID);
+
+	auto earned = mod->getSavedValue<std::map<std::string, double>>("earned");
+	auto found = earned.find(key);
+	if (found == earned.end()) return 0; // autos and unrated levels aren't in the list
+
+	// If the list only has part of the level's stars, work out the full amount.
+	auto progress = mod->getSavedValue<std::map<std::string, int>>("progress");
+	auto percent = progress.find(key);
+	if (percent != progress.end() && percent->second > 0 && percent->second < 100) {
+		return found->second * 100 / percent->second;
+	}
+	return found->second;
+}
+
+std::string packs::text(double amount) {
+	auto result = fmt::format("{:.2f}", amount);
+	while (result.back() == '0') result.pop_back();
+	if (result.back() == '.') result.pop_back();
+	return result;
+}
+
+// Your own icon for a gamemode, in your own colours.
+static SimplePlayer* gamemodeIcon(IconType type) {
+	auto manager = GameManager::get();
+	auto icon = SimplePlayer::create(0);
+	icon->updatePlayerFrame(manager->activeIconForType(type), type);
+	icon->setColor(manager->colorForIdx(manager->getPlayerColor()));
+	icon->setSecondColor(manager->colorForIdx(manager->getPlayerColor2()));
+	if (manager->getPlayerGlow()) icon->setGlowOutline(manager->colorForIdx(manager->getPlayerGlowColor()));
+	else icon->disableGlowOutline();
+	return icon;
+}
+
+CCNode* packs::itemIcon(Thing thing, float size) {
+	auto& chosen = get(thing);
+	if (thing.compressed) {
+		// The same picture, but squashed and on a gold tile.
+		auto box = CCNode::create();
+		box->setContentSize({ size, size });
+		box->setAnchorPoint({ .5f, .5f });
+		for (bool edge : { true, false }) {
+			auto tile = CCScale9Sprite::create("square02b_001.png");
+			float width = edge ? size * 1.04f : size * .92f;
+			tile->setContentSize({ width / .4f, width / .4f });
+			tile->setScale(.4f);
+			tile->setPosition({ size / 2, size / 2 });
+			tile->setColor(edge ? ccColor3B { 255, 200, 40 } : ccColor3B { 60, 45, 20 });
+			box->addChild(tile);
+		}
+		auto icon = itemIcon({ thing.pack, thing.item }, size * .8f);
+		icon->setScaleY(.72f);
+		icon->setPosition({ size / 2, size / 2 });
+		box->addChild(icon);
+		return box;
+	}
+
+	auto box = CCNode::create();
+	box->setContentSize({ size, size });
+	box->setAnchorPoint({ .5f, .5f });
+
+	if (!chosen.picture) {
+		auto icon = gamemodeIcon(chosen.gamemode);
+		icon->setScale(size / 34);
+		icon->setPosition({ size / 2, size / 2 });
+		box->addChild(icon);
+		return box;
+	}
+
+	auto picture = CCSprite::createWithSpriteFrameName(chosen.picture);
+	auto pictureSize = picture->getContentSize();
+	float scale = size / std::max(pictureSize.width, pictureSize.height);
+	picture->setScale(scale);
+	picture->setPosition({ size / 2, size / 2 });
+	box->addChild(picture);
+
+	if (chosen.middle) {
+		auto middle = CCSprite::createWithSpriteFrameName(chosen.middle);
+		middle->setScale(scale);
+		middle->setPosition({ size / 2, size / 2 });
+		middle->setColor(chosen.rarity == Secret ? ccColor3B { 255, 80, 220 } : ccColor3B { 255, 220, 80 });
+		box->addChild(middle, -1);
+	}
+	return box;
+}
+
+CCNode* packs::packPicture(int pack, float height) {
+	auto& chosen = all()[pack];
+	auto picture = CCSprite::create(Mod::get()->expandSpriteName(fmt::format("{}.png", chosen.picture)).data());
+	auto size = picture->getContentSize();
+	auto icon = itemIcon({ pack, chosen.cover }, size.width * .4f);
+	icon->setPosition(size / 2);
+	picture->addChild(icon);
+	picture->setScale(height / size.height);
+	return picture;
+}
