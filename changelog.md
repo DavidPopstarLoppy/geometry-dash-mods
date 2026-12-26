@@ -1,3 +1,7 @@
+# v1.12.1
+
+- The Dojo adds to the multiplier instead of multiplying it: +0.1 for each level and +0.2 for each demon, still up to x5.
+
 # v1.12.0
 
 - New Dojo! Put 2 things in it, and they get stronger when you beat rated levels: x1.1 for each level and x1.2 for each demon, up to x5.
