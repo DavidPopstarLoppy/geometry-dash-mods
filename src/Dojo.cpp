@@ -44,18 +44,12 @@ std::optional<Trained> dojo::find(int id) {
 	return std::nullopt;
 }
 
-std::vector<Trained> dojo::resting(int pack, int item) {
+std::vector<Trained> dojo::resting(Thing thing) {
 	std::vector<Trained> list;
 	for (auto& one : all()) {
-		if (one.spot == -1 && one.thing.pack == pack && one.thing.item == item) list.push_back(one);
+		if (one.spot == -1 && one.thing == thing) list.push_back(one);
 	}
 	std::ranges::stable_sort(list, [](auto& a, auto& b) { return damage(a) > damage(b); });
-	return list;
-}
-
-std::vector<Trained> dojo::resting(Thing thing) {
-	auto list = resting(thing.pack, thing.item);
-	std::erase_if(list, [&](auto& one) { return one.thing != thing; });
 	return list;
 }
 
