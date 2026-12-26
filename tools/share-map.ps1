@@ -1,12 +1,11 @@
 # Copies the owner's map from their save into resources/plan.json, with the next map number.
 # Upload plan.json to GitHub afterwards, and everyone gets the new map.
-# Close Geometry Dash first, because it only saves the map when it closes.
+# auto-share.ps1 does all of this by itself.
 # -Test writes the new map somewhere else and leaves plan.json alone.
 # -Save reads a different save file.
 param([string]$Test, [string]$Save = "$env:LOCALAPPDATA\GeometryDash\geode\mods\davidpopstarloppy.level-plan\saved.json")
 $ErrorActionPreference = 'Stop'
 $plan = Join-Path $PSScriptRoot '..\resources\plan.json'
-if (Get-Process GeometryDash -ErrorAction SilentlyContinue) { Write-Warning 'Geometry Dash is open, so newer changes might be missing.' }
 
 $old = [IO.File]::ReadAllText($plan) | ConvertFrom-Json
 $mine = [IO.File]::ReadAllText($Save) | ConvertFrom-Json

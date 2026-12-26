@@ -1,6 +1,6 @@
 # Uploads the owner's map to GitHub if it changed. Windows runs this every few minutes,
 # with the scheduled task called "Level Plan map upload".
-# It waits until Geometry Dash is closed, because that's when the game saves the map.
+# It waits until the map hasn't changed for a minute, so you can finish what you're doing.
 # -Save reads a different save file, for testing.
 param([string]$Save)
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,10 @@ function Invoke-Git {
 }
 
 try {
-	if (-not $Save -and (Get-Process GeometryDash -ErrorAction SilentlyContinue)) { exit }
+	if (-not $Save) {
+		$file = Get-Item "$env:LOCALAPPDATA\GeometryDash\geode\mods\davidpopstarloppy.level-plan\saved.json"
+		if ((Get-Date) - $file.LastWriteTime -lt [TimeSpan]::FromMinutes(1)) { exit }
+	}
 
 	# If someone is in the middle of changing the code, try again later.
 	foreach ($folder in $project, $public) {

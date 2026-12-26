@@ -1,3 +1,7 @@
+# v2.6.1
+
+- The map saves as soon as it changes, not just when the game closes.
+
 # v2.6.0
 
 - The mod gets DavidPopstarLoppy's newest levels by itself when you open the game.
