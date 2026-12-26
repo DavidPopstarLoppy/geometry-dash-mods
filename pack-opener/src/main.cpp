@@ -56,23 +56,18 @@ class $modify(POCreatorLayer, CreatorLayer) {
 			menu->setPosition({ rect.getMaxX() + 25, rect.getMidY() });
 		}
 
-		// If a big button is in the way, shrink the big buttons a little and slide them over.
+		// If a big button is in the way, shrink the big buttons a little. They stay in the middle.
 		auto big = this->getChildByID("creator-buttons-menu");
 		if (!big) return;
 		auto center = menu->getPosition();
 		CCRect mine(center.x - 22, center.y - 24, 44, 48);
-		bool blocked = false;
-		for (auto child : CCArrayExt<CCNode*>(big->getChildren())) {
-			if (child->isVisible() && rectInside(this, child).intersectsRect(mine)) blocked = true;
-		}
-		if (!blocked) return;
-
-		big->setScale(big->getScale() * .92f);
-		float left = 9999;
-		for (auto child : CCArrayExt<CCNode*>(big->getChildren())) {
-			if (child->isVisible()) left = std::min(left, rectInside(this, child).getMinX());
-		}
-		big->setPositionX(big->getPositionX() + std::clamp(mine.getMaxX() + 2 - left, 0.f, 24.f));
+		auto blocked = [&] {
+			for (auto child : CCArrayExt<CCNode*>(big->getChildren())) {
+				if (child->isVisible() && rectInside(this, child).intersectsRect(mine)) return true;
+			}
+			return false;
+		};
+		for (int i = 0; i < 8 && blocked(); i++) big->setScale(big->getScale() * .98f);
 	}
 
 	void onPacks(CCObject*) {

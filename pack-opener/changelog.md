@@ -1,3 +1,7 @@
+# v1.11.1
+
+- The big buttons in the create menu stay in the middle instead of being pushed to the right.
+
 # v1.11.0
 
 - Fuse 3 compressed things to make an ultra compressed one.
