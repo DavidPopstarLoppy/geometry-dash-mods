@@ -135,7 +135,11 @@ void BattleLayer::refresh() {
 	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
 	infoPicture->setScale(.8f);
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
-		FLAlertLayer::create("Attacks", "You can attack once you beat a level", "OK")->show();
+		FLAlertLayer::create("Attacks",
+			"You can attack once you beat a level.\n"
+			"<cy>Rated level</c>: each fighter gets <cg>1 attack</c>.\n"
+			"<cr>Demon</c>: each fighter gets <cg>2 attacks</c>!\n"
+			"Autos and unrated levels don't give any.", "OK")->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 44 });
 	m_menu->addChild(info);

@@ -1,3 +1,7 @@
+# v1.10.3
+
+- The battle info button says how many attacks each level gives.
+
 # v1.10.2
 
 - Picking a fighter has a Compressed button, like the Collection.
