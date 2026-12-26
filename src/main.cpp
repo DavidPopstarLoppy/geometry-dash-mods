@@ -1,3 +1,4 @@
+#include "Battle.hpp"
 #include "Bonus.hpp"
 #include "Packs.hpp"
 #include "PacksLayer.hpp"
@@ -96,6 +97,15 @@ class $modify(POPlayLayer, PlayLayer) {
 
 		// Practice mode, start positions and levels in your own editor don't count.
 		if (m_isPracticeMode || m_isTestMode || m_level->m_levelType == GJLevelType::Editor) return;
+
+		// Your battle team gets to attack.
+		if (int attacks = bonus::attacks(m_level); attacks > 0) {
+			battle::addAttacks(attacks);
+			if (battle::hasTeam()) Notification::create(
+				attacks > 1 ? fmt::format("Demon! Your team can attack {} times!", attacks) : "Your team can attack!",
+				NotificationIcon::Info, 2.f
+			)->show();
+		}
 
 		// Wait a frame, so the game and Deserved Stars have finished counting this level.
 		Loader::get()->queueInMainThread([level = Ref(m_level), gauntlet] {

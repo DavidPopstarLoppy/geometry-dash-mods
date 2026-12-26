@@ -10,6 +10,7 @@ protected:
 	cocos2d::CCNode* m_content = nullptr;
 
 	bool init() override;
+	void onEnter() override;
 	void keyBackClicked() override;
 
 	void refresh();

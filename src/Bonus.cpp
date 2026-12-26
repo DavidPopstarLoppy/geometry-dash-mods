@@ -87,6 +87,15 @@ bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	return reward;
 }
 
+int bonus::attacks(GJGameLevel* level) {
+	if (level->m_levelType != GJLevelType::Main) {
+		// Rated levels give stars or moons, and autos are the ones that give 1.
+		int stars = level->m_stars.value();
+		if (stars <= 1 || level->m_autoLevel) return 0;
+	}
+	return isDemon(level) ? 2 : 1;
+}
+
 // How many new things there are since last time. Remembers them, so they only count once.
 static int countNew(const char* key, int total) {
 	int fresh = total - Mod::get()->getSavedValue<int>(key);

@@ -29,6 +29,9 @@ namespace bonus {
 	// Call this after beating a level. The gauntlet is the one from before you beat it, if any.
 	Reward forLevel(GJGameLevel* level, GJMapPack* gauntlet);
 
+	// How many times your battle team attacks for beating this level: 2 for demons, 0 for autos and unrated levels.
+	int attacks(GJGameLevel* level);
+
 	// Gives Pack Score for Map Coins, Mana Orbs and plants that haven't been counted yet.
 	void countExtras();
 }

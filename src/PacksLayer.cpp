@@ -1,4 +1,5 @@
 #include "PacksLayer.hpp"
+#include "BattleLayer.hpp"
 #include "Bonus.hpp"
 #include "Popups.hpp"
 #include <Geode/ui/General.hpp>
@@ -36,16 +37,29 @@ bool PacksLayer::init() {
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
 	this->addChild(menu);
-	auto collection = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("Collection"), [](auto) {
-		CollectionPopup::create()->show();
-	});
-	collection->setPosition({ winSize.width / 2, 27 });
-	menu->addChild(collection);
+	auto addButton = [&](const char* name, const char* color, auto clicked) {
+		auto button = CCMenuItemExt::createSpriteExtra(ButtonSprite::create(name, "goldFont.fnt", color, .8f), clicked);
+		button->setPosition({ winSize.width / 2, 27 });
+		menu->addChild(button);
+		return button;
+	};
+	auto redraw = [this] { this->refresh(); };
+	auto collection = addButton("Collection", "GJ_button_01.png", [redraw](auto) { CollectionPopup::create(redraw)->show(); });
+	auto fuse = addButton("Fuse", "GJ_button_02.png", [redraw](auto) { FusePopup::create(redraw)->show(); });
+	auto battle = addButton("Battle", "GJ_button_06.png", [](auto) { switchToScene(BattleLayer::create()); });
+	float half = collection->getScaledContentSize().width / 2 + 10;
+	fuse->setPositionX(winSize.width / 2 - half - fuse->getScaledContentSize().width / 2);
+	battle->setPositionX(winSize.width / 2 + half + battle->getScaledContentSize().width / 2);
 
 	this->setKeypadEnabled(true);
 	this->setKeyboardEnabled(true);
-	this->refresh();
 	return true;
+}
+
+// Also happens when you come back from a battle.
+void PacksLayer::onEnter() {
+	CCLayer::onEnter();
+	this->refresh();
 }
 
 void PacksLayer::keyBackClicked() {
@@ -105,14 +119,16 @@ void PacksLayer::refresh() {
 }
 
 void PacksLayer::choose(int pack) {
-	int item = packs::open(pack);
-	if (item == -1) {
+	auto opened = packs::open(pack);
+	if (!opened) {
 		Notification::create(
 			fmt::format("You need {} more Pack Score!", packs::text(packs::PACK_PRICE - packs::score())), NotificationIcon::Info
 		)->show();
 		return;
 	}
-	OpenPopup::create(pack, item)->show();
 	// Next frame, because this redraws the button that was just clicked.
-	Loader::get()->queueInMainThread([self = Ref(this)] { self->refresh(); });
+	Loader::get()->queueInMainThread([self = Ref(this), pack, opened] {
+		self->refresh();
+		OpenPopup::create({ pack, opened->item }, opened->isNew)->show();
+	});
 }

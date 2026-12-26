@@ -101,17 +101,75 @@ bool packs::canOpen() {
 	return score() >= PACK_PRICE;
 }
 
-static std::string ownedKey(int pack, int item) {
-	auto& chosen = packs::all()[pack];
-	return fmt::format("{}: {}", chosen.name, chosen.items[item].name);
+const Item& packs::get(Thing thing) {
+	return all()[thing.pack].items[thing.item];
 }
 
-int packs::owned(int pack, int item) {
-	return Mod::get()->getSavedValue<int>(ownedKey(pack, item));
+std::string packs::name(Thing thing) {
+	return fmt::format("{}{}", thing.compressed ? "Compressed " : "", get(thing).name);
 }
 
-int packs::open(int pack) {
-	if (!canOpen()) return -1;
+static std::string ownedKey(packs::Thing thing) {
+	return fmt::format("{}{}: {}", thing.compressed ? "Compressed " : "", packs::all()[thing.pack].name, packs::get(thing).name);
+}
+
+int packs::owned(Thing thing) {
+	return Mod::get()->getSavedValue<int>(ownedKey(thing));
+}
+
+bool packs::found(Thing thing) {
+	return owned(thing) > 0 || Mod::get()->getSavedValue<bool>("found " + ownedKey(thing));
+}
+
+static void changeOwned(packs::Thing thing, int amount) {
+	Mod::get()->setSavedValue("found " + ownedKey(thing), true);
+	Mod::get()->setSavedValue(ownedKey(thing), packs::owned(thing) + amount);
+}
+
+double packs::sellPrice(Thing thing) {
+	// TRY THIS: change how much things sell for!
+	double price = 0;
+	switch (get(thing).rarity) {
+		case Common: price = 10; break;
+		case Rare: price = 25; break;
+		case Epic: price = 50; break;
+		case Legendary: price = 100; break;
+		case Mythic: price = 175; break;
+		case Secret: price = 300; break;
+	}
+	return price * (thing.compressed ? COMPRESSED_TIMES : 1);
+}
+
+double packs::damage(Thing thing) {
+	// TRY THIS: change how strong things are in battle!
+	double damage = 0;
+	switch (get(thing).rarity) {
+		case Common: damage = 1; break;
+		case Rare: damage = 3; break;
+		case Epic: damage = 5; break;
+		case Legendary: damage = 8; break;
+		case Mythic: damage = 15; break;
+		case Secret: damage = 25; break;
+	}
+	return damage * (thing.compressed ? COMPRESSED_TIMES : 1);
+}
+
+bool packs::sell(Thing thing, int amount) {
+	if (amount < 1 || owned(thing) < amount) return false;
+	changeOwned(thing, -amount);
+	addScore(sellPrice(thing) * amount);
+	return true;
+}
+
+bool packs::fuse(Thing thing) {
+	if (thing.compressed || owned(thing) < FUSE_COUNT) return false;
+	changeOwned(thing, -FUSE_COUNT);
+	changeOwned({ thing.pack, thing.item, true }, 1);
+	return true;
+}
+
+std::optional<packs::Opened> packs::open(int pack) {
+	if (!canOpen()) return std::nullopt;
 	static std::mt19937 random(std::random_device {}());
 	int roll = std::uniform_int_distribution(0, 9999)(random);
 
@@ -121,8 +179,10 @@ int packs::open(int pack) {
 	while (roll >= items[chosen].chance) roll -= items[chosen++].chance;
 
 	addScore(-PACK_PRICE);
-	Mod::get()->setSavedValue(ownedKey(pack, chosen), owned(pack, chosen) + 1);
-	return chosen;
+	Thing thing { pack, chosen };
+	bool isNew = !found(thing);
+	changeOwned(thing, 1);
+	return Opened { chosen, isNew };
 }
 
 double packs::worth(int levelID) {
@@ -162,8 +222,29 @@ static SimplePlayer* gamemodeIcon(IconType type) {
 	return icon;
 }
 
-CCNode* packs::itemIcon(int pack, int item, float size) {
-	auto& chosen = all()[pack].items[item];
+CCNode* packs::itemIcon(Thing thing, float size) {
+	auto& chosen = get(thing);
+	if (thing.compressed) {
+		// The same picture, but squashed and on a gold tile.
+		auto box = CCNode::create();
+		box->setContentSize({ size, size });
+		box->setAnchorPoint({ .5f, .5f });
+		for (bool edge : { true, false }) {
+			auto tile = CCScale9Sprite::create("square02b_001.png");
+			float width = edge ? size * 1.04f : size * .92f;
+			tile->setContentSize({ width / .4f, width / .4f });
+			tile->setScale(.4f);
+			tile->setPosition({ size / 2, size / 2 });
+			tile->setColor(edge ? ccColor3B { 255, 200, 40 } : ccColor3B { 60, 45, 20 });
+			box->addChild(tile);
+		}
+		auto icon = itemIcon({ thing.pack, thing.item }, size * .8f);
+		icon->setScaleY(.72f);
+		icon->setPosition({ size / 2, size / 2 });
+		box->addChild(icon);
+		return box;
+	}
+
 	auto box = CCNode::create();
 	box->setContentSize({ size, size });
 	box->setAnchorPoint({ .5f, .5f });
@@ -197,7 +278,7 @@ CCNode* packs::packPicture(int pack, float height) {
 	auto& chosen = all()[pack];
 	auto picture = CCSprite::create(Mod::get()->expandSpriteName(fmt::format("{}.png", chosen.picture)).data());
 	auto size = picture->getContentSize();
-	auto icon = itemIcon(pack, chosen.cover, size.width * .4f);
+	auto icon = itemIcon({ pack, chosen.cover }, size.width * .4f);
 	icon->setPosition(size / 2);
 	picture->addChild(icon);
 	picture->setScale(height / size.height);

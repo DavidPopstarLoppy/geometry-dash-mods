@@ -1,11 +1,12 @@
 #include "Popups.hpp"
+#include "Battle.hpp"
 #include "Bonus.hpp"
 
 using namespace geode::prelude;
 
-OpenPopup* OpenPopup::create(int pack, int item) {
+OpenPopup* OpenPopup::create(packs::Thing thing, bool isNew) {
 	auto popup = new OpenPopup();
-	if (popup->init(pack, item)) {
+	if (popup->init(thing, isNew)) {
 		popup->autorelease();
 		return popup;
 	}
@@ -13,13 +14,13 @@ OpenPopup* OpenPopup::create(int pack, int item) {
 	return nullptr;
 }
 
-bool OpenPopup::init(int pack, int item) {
+bool OpenPopup::init(packs::Thing thing, bool isNew) {
 	if (!Popup::init(260, 260)) return false;
-	m_pack = pack;
-	m_item = item;
-	this->setTitle(packs::all()[pack].name);
+	m_thing = thing;
+	m_isNew = isNew;
+	this->setTitle(packs::all()[thing.pack].name);
 
-	m_picture = packs::packPicture(pack, 165);
+	m_picture = packs::packPicture(thing.pack, 165);
 	m_picture->setPosition({ 130, 115 });
 	m_mainLayer->addChild(m_picture);
 
@@ -35,7 +36,7 @@ bool OpenPopup::init(int pack, int item) {
 }
 
 void OpenPopup::reveal() {
-	auto& item = packs::all()[m_pack].items[m_item];
+	auto& item = packs::get(m_thing);
 	auto color = packs::rarityColor(item.rarity);
 	m_picture->setVisible(false);
 
@@ -54,7 +55,7 @@ void OpenPopup::reveal() {
 		card->addChild(back);
 	}
 
-	auto icon = packs::itemIcon(m_pack, m_item, 68);
+	auto icon = packs::itemIcon(m_thing, 68);
 	icon->setPosition({ 70, 108 });
 	card->addChild(icon);
 
@@ -69,7 +70,7 @@ void OpenPopup::reveal() {
 	rarity->setColor(color);
 	card->addChild(rarity);
 
-	if (packs::owned(m_pack, m_item) == 1) {
+	if (m_isNew) {
 		auto fresh = CCLabelBMFont::create("NEW!", "goldFont.fnt");
 		fresh->setScale(.7f);
 		fresh->setRotation(-14);
@@ -115,10 +116,12 @@ bool InfoPopup::init() {
 		{ "Finish a gauntlet", fmt::format("+{} extra", bonus::GAUNTLET_EXTRA) },
 		{ "Get a Map Coin", fmt::format("+{}", bonus::PER_MAP_COIN) },
 		{ "Harvest a plant in Level FARMing", fmt::format("+{}", bonus::PER_CROP) },
-		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" }
+		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
+		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
+		{ "Sell things in your Collection", "+10 to +750" }
 	};
 
-	float y = 236;
+	float y = 238;
 	for (auto& [way, amount] : ways) {
 		auto left = CCLabelBMFont::create(way.c_str(), "bigFont.fnt");
 		left->setAnchorPoint({ 0, .5f });
@@ -132,7 +135,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 19;
+		y -= 16.5f;
 	}
 
 	auto note = CCLabelBMFont::create("Beating a level again counts too!", "goldFont.fnt");
@@ -142,22 +145,17 @@ bool InfoPopup::init() {
 	return true;
 }
 
-CollectionPopup* CollectionPopup::create() {
-	auto popup = new CollectionPopup();
-	if (popup->init()) {
-		popup->autorelease();
-		return popup;
-	}
-	delete popup;
-	return nullptr;
-}
-
-bool CollectionPopup::init() {
-	if (!Popup::init(420, 260)) return false;
-	this->setTitle("Collection");
+bool ItemsPopup::init(const char* title, const char* help, int pages) {
+	if (!Popup::init(420, 270)) return false;
+	this->setTitle(title);
+	m_pages = pages;
 
 	m_page = CCNode::create();
 	m_mainLayer->addChild(m_page);
+	auto words = CCLabelBMFont::create(help, "bigFont.fnt");
+	words->limitLabelWidth(380, .35f, .1f);
+	words->setPosition({ 210, 16 });
+	m_mainLayer->addChild(words);
 
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
@@ -167,11 +165,10 @@ bool CollectionPopup::init() {
 		arrow->setScale(.8f);
 		arrow->setFlipX(direction == 1);
 		auto button = CCMenuItemExt::createSpriteExtra(arrow, [this, direction](auto) {
-			int count = packs::all().size();
-			m_pack = (m_pack + direction + count) % count;
-			this->draw();
+			m_number = (m_number + direction + m_pages) % m_pages;
+			this->drawSoon();
 		});
-		button->setPosition({ direction == 1 ? 396.f : 24.f, 115 });
+		button->setPosition({ direction == 1 ? 396.f : 24.f, 122 });
 		menu->addChild(button);
 	}
 
@@ -179,53 +176,244 @@ bool CollectionPopup::init() {
 	return true;
 }
 
-void CollectionPopup::draw() {
+// Next frame, because this redraws the button that was just clicked.
+void ItemsPopup::drawSoon() {
+	Loader::get()->queueInMainThread([self = Ref(this)] {
+		if (self->getParent()) self->draw();
+	});
+}
+
+void ItemsPopup::onClose(CCObject* sender) {
+	Popup::onClose(sender);
+	if (m_closed) Loader::get()->queueInMainThread([closed = m_closed] { closed(); });
+}
+
+void ItemsPopup::draw() {
 	m_page->removeAllChildren();
-	auto& pack = packs::all()[m_pack];
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_page->addChild(menu);
+
+	// The first 3 pages are the packs, and the next 3 are their compressed versions.
+	int packCount = packs::all().size();
+	bool compressed = m_number >= packCount;
+	auto& pack = packs::all()[m_number % packCount];
 	int count = pack.items.size();
 	int found = 0;
 
 	for (int i = 0; i < count; i++) {
-		int owned = packs::owned(m_pack, i);
-		if (owned > 0) found++;
+		packs::Thing thing { m_number % packCount, i, compressed };
+		bool isFound = packs::found(thing);
+		if (isFound) found++;
+		bool bright = isFound && this->canUse(thing);
 		auto color = packs::rarityColor(pack.items[i].rarity);
-		CCPoint position(80.f + i % 6 * 52, i < 6 ? 150.f : 65.f);
+		CCPoint position(80.f + i % 6 * 52, i < 6 ? 157.f : 72.f);
 
+		auto box = CCNode::create();
+		box->setContentSize({ 46, 46 });
+		box->setAnchorPoint({ .5f, .5f });
 		auto back = CCScale9Sprite::create("square02b_001.png");
 		back->setContentSize({ 46, 46 });
-		back->setPosition(position);
-		back->setColor(owned > 0 ? color : ccColor3B { 40, 40, 40 });
+		back->setPosition({ 23, 23 });
+		back->setColor(bright ? color : ccColor3B { 40, 40, 40 });
 		back->setOpacity(150);
-		m_page->addChild(back);
+		box->addChild(back);
 
 		// Things you haven't found yet stay a mystery.
-		if (owned > 0) {
-			auto icon = packs::itemIcon(m_pack, i, 34);
-			icon->setPosition(position);
-			m_page->addChild(icon, 1);
-
-			auto amount = CCLabelBMFont::create(fmt::format("x{}", owned).c_str(), "bigFont.fnt");
-			amount->limitLabelWidth(24, .3f, .1f);
-			amount->setPosition(position + CCPoint { 14, -18 });
-			m_page->addChild(amount, 2);
+		if (isFound) {
+			auto icon = packs::itemIcon(thing, 34);
+			icon->setPosition({ 23, 23 });
+			box->addChild(icon, 1);
+			if (!bright) {
+				auto shade = CCScale9Sprite::create("square02b_001.png");
+				shade->setContentSize({ 46, 46 });
+				shade->setPosition({ 23, 23 });
+				shade->setColor({ 0, 0, 0 });
+				shade->setOpacity(130);
+				box->addChild(shade, 2);
+			}
+			auto amount = CCLabelBMFont::create(this->corner(thing).c_str(), "bigFont.fnt");
+			amount->setAnchorPoint({ 1, .5f });
+			amount->limitLabelWidth(42, .3f, .1f);
+			amount->setPosition({ 47, 5 });
+			box->addChild(amount, 3);
 		}
 		else {
 			auto mystery = CCLabelBMFont::create("?", "bigFont.fnt");
 			mystery->setScale(.7f);
 			mystery->setOpacity(120);
-			mystery->setPosition(position);
-			m_page->addChild(mystery, 1);
+			mystery->setPosition({ 23, 23 });
+			box->addChild(mystery, 1);
 		}
 
-		auto name = CCLabelBMFont::create(owned > 0 ? pack.items[i].name : "???", "bigFont.fnt");
+		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing](auto) { this->picked(thing); });
+		button->setPosition(position);
+		button->setEnabled(isFound);
+		menu->addChild(button);
+
+		auto name = CCLabelBMFont::create(isFound ? pack.items[i].name : "???", "bigFont.fnt");
 		name->limitLabelWidth(48, .3f, .1f);
 		name->setPosition(position - CCPoint { 0, 31 });
-		if (owned > 0) name->setColor(color);
+		if (isFound) name->setColor(color);
 		m_page->addChild(name, 1);
 	}
 
-	auto title = CCLabelBMFont::create(fmt::format("{}: {}/{}", pack.name, found, count).c_str(), "goldFont.fnt");
+	auto title = CCLabelBMFont::create(
+		fmt::format("{}{}: {}/{}", compressed ? "Compressed " : "", pack.name, found, count).c_str(), "goldFont.fnt"
+	);
 	title->setScale(.6f);
-	title->setPosition({ 210, 205 });
+	title->setPosition({ 210, 211 });
 	m_page->addChild(title);
+}
+
+CollectionPopup* CollectionPopup::create(std::function<void()> closed) {
+	auto popup = new CollectionPopup();
+	popup->m_closed = std::move(closed);
+	if (popup->init("Collection", "Click something to sell it!", 6)) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool CollectionPopup::canUse(packs::Thing thing) { return packs::owned(thing) > 0; }
+std::string CollectionPopup::corner(packs::Thing thing) { return fmt::format("x{}", packs::owned(thing)); }
+
+void CollectionPopup::picked(packs::Thing thing) {
+	if (!this->canUse(thing)) {
+		Notification::create("You don't have any of these left!", NotificationIcon::Info)->show();
+		return;
+	}
+	SellPopup::create(thing, [self = Ref(this)] { self->drawSoon(); })->show();
+}
+
+FusePopup* FusePopup::create(std::function<void()> closed) {
+	auto popup = new FusePopup();
+	popup->m_closed = std::move(closed);
+	if (popup->init("Fuse", "Fuse 3 of the same into a compressed one!", 3)) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool FusePopup::canUse(packs::Thing thing) { return packs::owned(thing) >= packs::FUSE_COUNT; }
+std::string FusePopup::corner(packs::Thing thing) { return fmt::format("{}/{}", packs::owned(thing), packs::FUSE_COUNT); }
+
+void FusePopup::picked(packs::Thing thing) {
+	auto name = packs::name(thing);
+	if (!this->canUse(thing)) {
+		Notification::create(
+			fmt::format("You need {} more {}!", packs::FUSE_COUNT - packs::owned(thing), name), NotificationIcon::Info
+		)->show();
+		return;
+	}
+	packs::Thing result { thing.pack, thing.item, true };
+	createQuickPopup("Fuse?", fmt::format(
+		"Turn {} <cy>{}</c> into 1 <cg>{}</c>?\nIt sells for <cy>{}</c> Pack Score and has <cr>{}</c> attack.",
+		packs::FUSE_COUNT, name, packs::name(result), packs::text(packs::sellPrice(result)), packs::text(packs::damage(result))
+	), "Cancel", "Fuse", [self = Ref(this), thing, result](auto, bool yes) {
+		if (!yes || !packs::fuse(thing)) return;
+		FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
+		Notification::create(fmt::format("You made a {}!", packs::name(result)), packs::itemIcon(result, 20), 2.5f)->show();
+		self->drawSoon();
+	});
+}
+
+ChoosePopup* ChoosePopup::create(int slot, std::function<void()> closed) {
+	auto popup = new ChoosePopup();
+	popup->m_closed = std::move(closed);
+	popup->m_slot = slot;
+	if (popup->init("Who fights?", "The number is how much attack it has.", 6)) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool ChoosePopup::canUse(packs::Thing thing) { return battle::spare(thing, m_slot) > 0; }
+std::string ChoosePopup::corner(packs::Thing thing) { return packs::text(packs::damage(thing)); }
+
+void ChoosePopup::picked(packs::Thing thing) {
+	if (!this->canUse(thing)) {
+		Notification::create(
+			packs::owned(thing) > 0 ? "That one is already on your team!" : "You don't have any of these left!", NotificationIcon::Info
+		)->show();
+		return;
+	}
+	battle::setFighter(m_slot, thing);
+	this->onClose(nullptr);
+}
+
+SellPopup* SellPopup::create(packs::Thing thing, std::function<void()> sold) {
+	auto popup = new SellPopup();
+	if (popup->init(thing, std::move(sold))) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool SellPopup::init(packs::Thing thing, std::function<void()> sold) {
+	if (!Popup::init(300, 200)) return false;
+	this->setTitle(packs::name(thing));
+	m_sold = std::move(sold);
+
+	auto icon = packs::itemIcon(thing, 50);
+	icon->setPosition({ 60, 125 });
+	m_mainLayer->addChild(icon);
+
+	auto addLine = [&](const std::string& words, float y, ccColor3B color) {
+		auto label = CCLabelBMFont::create(words.c_str(), "bigFont.fnt");
+		label->setAnchorPoint({ 0, .5f });
+		label->limitLabelWidth(180, .4f, .1f);
+		label->setPosition({ 105, y });
+		label->setColor(color);
+		m_mainLayer->addChild(label);
+	};
+	int owned = packs::owned(thing);
+	auto rarity = packs::get(thing).rarity;
+	addLine(packs::rarityName(rarity), 150, packs::rarityColor(rarity));
+	addLine(fmt::format("You have {}", owned), 133, { 255, 255, 255 });
+	addLine(fmt::format("Sells for {} Pack Score", packs::text(packs::sellPrice(thing))), 116, { 120, 255, 120 });
+	addLine(fmt::format("{} attack in battle", packs::text(packs::damage(thing))), 99, { 255, 150, 130 });
+
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	std::vector<std::pair<std::string, int>> choices = { { "Sell 1", 1 } };
+	if (owned > 2) choices.push_back({ "Keep 1", owned - 1 });
+	if (owned > 1) choices.push_back({ "Sell all", owned });
+
+	int count = choices.size();
+	for (int i = 0; i < count; i++) {
+		auto [name, amount] = choices[i];
+		float x = 150 + (i - (count - 1) / 2.f) * 92;
+		auto sprite = ButtonSprite::create(name.c_str(), "goldFont.fnt", "GJ_button_01.png", .8f);
+		sprite->setScale(std::min(1.f, 84 / sprite->getContentSize().width));
+		auto button = CCMenuItemExt::createSpriteExtra(sprite, [this, thing, amount](auto) {
+			if (!packs::sell(thing, amount)) return;
+			FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
+			Notification::create(
+				fmt::format("+{} Pack Score!", packs::text(packs::sellPrice(thing) * amount)), NotificationIcon::Success
+			)->show();
+			m_sold();
+			this->onClose(nullptr);
+		});
+		button->setPosition({ x, 52 });
+		menu->addChild(button);
+
+		auto price = CCLabelBMFont::create(
+			fmt::format("+{}", packs::text(packs::sellPrice(thing) * amount)).c_str(), "bigFont.fnt"
+		);
+		price->limitLabelWidth(84, .4f, .1f);
+		price->setPosition({ x, 25 });
+		price->setColor({ 120, 255, 120 });
+		m_mainLayer->addChild(price);
+	}
+	return true;
 }

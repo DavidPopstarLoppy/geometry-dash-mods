@@ -1,3 +1,9 @@
+# v1.3.0
+
+- Sell things: click something in your Collection.
+- Fuse: turn 3 of the same thing into a compressed one that sells for 2.5 times more and hits 2.5 times harder.
+- Battle: pick 3 things to fight monsters. Beating rated levels lets them attack!
+
 # v1.2.0
 
 - Everything gives 2 times more Pack Score.
