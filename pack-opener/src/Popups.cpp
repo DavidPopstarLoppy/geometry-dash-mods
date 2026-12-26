@@ -242,7 +242,7 @@ bool InfoPopup::init() {
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
-		{ "Sell things in your Collection", "+10 to +750" }
+		{ "Sell things in your Collection", "+10 to +1875" }
 	};
 
 	float y = 238;
@@ -269,10 +269,10 @@ bool InfoPopup::init() {
 	return true;
 }
 
-bool ItemsPopup::init(const char* title, const char* help, int pages) {
+bool ItemsPopup::init(const char* title, const char* help, int kinds) {
 	if (!Popup::init(420, 270)) return false;
 	this->setTitle(title);
-	m_pages = pages;
+	m_kinds = kinds;
 
 	m_page = CCNode::create();
 	m_mainLayer->addChild(m_page);
@@ -281,8 +281,7 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 	m_mainLayer->addChild(m_items);
 	auto words = CCLabelBMFont::create(help, "bigFont.fnt");
 	words->limitLabelWidth(380, .35f, .1f);
-	// The switch button goes at the bottom, so the words move up.
-	words->setPosition({ 210, m_hasSwitch ? 229.f : 16.f });
+	words->setPosition({ 210, 229 });
 	m_mainLayer->addChild(words);
 
 	auto menu = CCMenu::create();
@@ -293,8 +292,8 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 		arrow->setScale(.8f);
 		arrow->setFlipX(direction == 1);
 		auto button = CCMenuItemExt::createSpriteExtra(arrow, [this, direction](auto) {
-			// With a switch button, the arrows stay on normal or compressed things.
-			int size = m_hasSwitch ? m_pages / 2 : m_pages;
+			// The arrows change the pack, and the buttons at the bottom change the kind.
+			int size = packs::all().size();
 			int start = m_number / size * size;
 			m_number = start + (m_number - start + direction + size) % size;
 			this->showPageSoon();
@@ -312,9 +311,9 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 int ItemsPopup::bestPage() {
 	int packCount = packs::all().size();
 	int best = -1;
-	for (int page = 0; page < m_pages; page++) {
+	for (int page = 0; page < m_kinds * packCount; page++) {
 		for (int i = 0; i < static_cast<int>(packs::all()[page % packCount].items.size()); i++) {
-			packs::Thing thing { page % packCount, i, page >= packCount };
+			packs::Thing thing { page % packCount, i, page / packCount };
 			if (!packs::found(thing)) continue;
 			if (this->canUse(thing)) return page;
 			if (best == -1) best = page;
@@ -349,15 +348,15 @@ void ItemsPopup::showPage() {
 	m_page->removeAllChildren();
 	m_items->removeAllChildren();
 
-	// The first 3 pages are the packs, and the next 3 are their compressed versions.
+	// The first 3 pages are the packs, then their compressed versions, then the ultra compressed ones.
 	int packCount = packs::all().size();
-	bool compressed = m_number >= packCount;
+	int kind = m_number / packCount;
 	auto& pack = packs::all()[m_number % packCount];
 	int count = pack.items.size();
 	int found = 0;
 
 	for (int i = 0; i < count; i++) {
-		packs::Thing thing { m_number % packCount, i, compressed };
+		packs::Thing thing { m_number % packCount, i, kind };
 		bool isFound = packs::found(thing);
 		if (isFound) found++;
 		bool bright = isFound && this->canUse(thing);
@@ -412,22 +411,23 @@ void ItemsPopup::showPage() {
 		m_page->addChild(name, 1);
 	}
 
-	if (m_hasSwitch) {
+	// A button for each kind. The one you're looking at is green.
+	for (int other = 0; other < m_kinds; other++) {
 		auto picture = ButtonSprite::create(
-			compressed ? "Normal" : "Compressed", "goldFont.fnt", compressed ? "GJ_button_01.png" : "GJ_button_02.png", .8f
+			packs::kindName(other), "goldFont.fnt", other == kind ? "GJ_button_01.png" : "GJ_button_04.png", .8f
 		);
-		picture->setScale(.65f);
-		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
-			// The same pack, but the other version.
-			m_number = (m_number + m_pages / 2) % m_pages;
+		picture->setScale(std::min(.65f, 112 / picture->getContentSize().width));
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, other, packCount](auto) {
+			// The same pack, but another kind.
+			m_number = other * packCount + m_number % packCount;
 			this->showPageSoon();
 		});
-		button->setPosition({ 210, 19 });
+		button->setPosition({ 210 + (other - (m_kinds - 1) / 2.f) * 120, 19 });
 		m_items->addChild(button);
 	}
 
 	auto title = CCLabelBMFont::create(
-		fmt::format("{}{}: {}/{}", compressed ? "Compressed " : "", pack.name, found, count).c_str(), "goldFont.fnt"
+		fmt::format("{}{}: {}/{}", packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
 	);
 	title->setScale(.6f);
 	title->setPosition({ 210, 211 });
@@ -437,8 +437,7 @@ void ItemsPopup::showPage() {
 CollectionPopup* CollectionPopup::create(std::function<void()> closed) {
 	auto popup = new CollectionPopup();
 	popup->m_closed = std::move(closed);
-	popup->m_hasSwitch = true;
-	if (popup->init("Collection", "Click something to sell it!", 6)) {
+	if (popup->init("Collection", "Click something to sell it!", packs::KIND_COUNT)) {
 		popup->autorelease();
 		return popup;
 	}
@@ -460,7 +459,7 @@ void CollectionPopup::picked(packs::Thing thing) {
 FusePopup* FusePopup::create(std::function<void()> closed) {
 	auto popup = new FusePopup();
 	popup->m_closed = std::move(closed);
-	if (popup->init("Fuse", "Fuse 3 of the same into a compressed one!", 3)) {
+	if (popup->init("Fuse", "Fuse 3 of the same to make a stronger one!", packs::KIND_COUNT - 1)) {
 		popup->autorelease();
 		return popup;
 	}
@@ -468,7 +467,7 @@ FusePopup* FusePopup::create(std::function<void()> closed) {
 	return nullptr;
 }
 
-bool FusePopup::canUse(packs::Thing thing) { return packs::owned(thing) >= packs::FUSE_COUNT; }
+bool FusePopup::canUse(packs::Thing thing) { return packs::canFuse(thing); }
 std::string FusePopup::corner(packs::Thing thing) { return fmt::format("{}/{}", packs::owned(thing), packs::FUSE_COUNT); }
 
 void FusePopup::picked(packs::Thing thing) {
@@ -479,14 +478,16 @@ void FusePopup::picked(packs::Thing thing) {
 		)->show();
 		return;
 	}
-	packs::Thing result { thing.pack, thing.item, true };
+	packs::Thing result { thing.pack, thing.item, thing.kind + 1 };
 	createQuickPopup("Fuse?", fmt::format(
 		"Turn {} <cy>{}</c> into 1 <cg>{}</c>?\nIt sells for <cy>{}</c> Pack Score and has <cr>{}</c> attack.",
 		packs::FUSE_COUNT, name, packs::name(result), packs::text(packs::sellPrice(result)), packs::text(packs::damage(result))
-	), "Cancel", "Fuse", [self = Ref(this), thing, result](auto, bool yes) {
-		if (!yes || !packs::fuse(thing)) return;
+	), "Cancel", "Fuse", [self = Ref(this), thing](auto, bool yes) {
+		if (!yes) return;
+		auto made = packs::fuse(thing);
+		if (!made) return;
 		FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
-		Notification::create(fmt::format("You made a {}!", packs::name(result)), packs::itemIcon(result, 20), 2.5f)->show();
+		Notification::create(fmt::format("You made 1 {}!", packs::name(*made)), packs::itemIcon(*made, 20), 2.5f)->show();
 		self->showPageSoon();
 	});
 }
@@ -495,8 +496,7 @@ ChoosePopup* ChoosePopup::create(int slot, std::function<void()> closed) {
 	auto popup = new ChoosePopup();
 	popup->m_closed = std::move(closed);
 	popup->m_slot = slot;
-	popup->m_hasSwitch = true;
-	if (popup->init("Who fights?", "The number is how much attack it has.", 6)) {
+	if (popup->init("Who fights?", "The number is how much attack it has.", packs::KIND_COUNT)) {
 		popup->autorelease();
 		return popup;
 	}

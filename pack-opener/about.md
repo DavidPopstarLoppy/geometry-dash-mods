@@ -4,4 +4,4 @@ Beating levels gives you Pack Score, 2 for each of the level's Deserved Stars. G
 
 Choose the Difficulty Pack, Orb Pack or Gamemode Pack, and try to collect everything.
 
-Sell what you don't need, fuse 3 of the same thing into a compressed one, and pick a team of 3 to battle monsters. Your team attacks when you beat rated levels.
+Sell what you don't need, fuse 3 of the same thing into a compressed one, fuse 3 of those into an ultra compressed one, and pick a team of 3 to battle monsters. Your team attacks when you beat rated levels.

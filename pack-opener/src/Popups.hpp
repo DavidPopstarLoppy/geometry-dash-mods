@@ -48,13 +48,12 @@ protected:
 class ItemsPopup : public geode::Popup {
 protected:
 	int m_number = 0; // which page you're on
-	int m_pages = 0;
-	bool m_hasSwitch = false; // true if there's a button to switch to compressed things
+	int m_kinds = 0; // how many kinds you can switch between: normal, compressed and ultra compressed
 	cocos2d::CCNode* m_page = nullptr;
 	cocos2d::CCMenu* m_items = nullptr;
 	std::function<void()> m_closed;
 
-	bool init(const char* title, const char* help, int pages);
+	bool init(const char* title, const char* help, int kinds);
 	int bestPage();
 	void clicked(packs::Thing thing);
 	void showPage();
@@ -77,7 +76,7 @@ protected:
 	void picked(packs::Thing thing) override;
 };
 
-// Turns 3 of the same thing into a compressed one.
+// Turns 3 of the same thing into a compressed one, or 3 compressed ones into an ultra compressed one.
 class FusePopup : public ItemsPopup {
 public:
 	static FusePopup* create(std::function<void()> closed);
