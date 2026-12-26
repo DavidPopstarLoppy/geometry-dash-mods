@@ -1,5 +1,6 @@
 #include "Plan.hpp"
 #include "Owner.hpp"
+#include "SharedMap.hpp"
 #include <matjson/std.hpp>
 
 using namespace geode::prelude;
@@ -23,13 +24,9 @@ static std::vector<int> mySkips() {
 
 static Paths load() {
 	Paths loaded;
-	// The owner's map is in their save. Everyone else gets the copy that comes with the mod.
+	// The owner's map is in their save. Everyone else gets the newest one the owner shared.
 	matjson::Value shared;
-	if (!plan::canEdit()) {
-		auto file = file::readJson(Mod::get()->getResourcesDir() / "plan.json");
-		if (file.isOk()) shared = file.unwrap();
-		else log::error("Couldn't read plan.json");
-	}
+	if (!plan::canEdit()) shared = sharedmap::newest();
 	auto skips = mySkips();
 	for (int path = 0; path < PATH_COUNT; path++) {
 		auto key = fmt::format("path-{}", path);
@@ -159,16 +156,22 @@ static void placeNewLevels(Paths& all) {
 	}
 }
 
-// Reads the saved paths, once, the first time they're needed.
+static Paths readPaths() {
+	auto loaded = load();
+	placeNewLevels(loaded);
+	shareLevelIDs(loaded);
+	log::info("Loaded {} levels, editing is {}", everyLevel(loaded).size(), plan::canEdit() ? "on" : "off");
+	return loaded;
+}
+
+// Reads the saved paths the first time they're needed.
 static Paths& paths() {
-	static Paths all = [] {
-		auto loaded = load();
-		placeNewLevels(loaded);
-		shareLevelIDs(loaded);
-		log::info("Loaded {} levels, editing is {}", everyLevel(loaded).size(), plan::canEdit() ? "on" : "off");
-		return loaded;
-	}();
+	static Paths all = readPaths();
 	return all;
+}
+
+void plan::useNewestMap() {
+	if (!canEdit() && sharedmap::takeUpdate()) paths() = readPaths();
 }
 
 // Remembers a level's difficulty face. Gives back true if it changed.

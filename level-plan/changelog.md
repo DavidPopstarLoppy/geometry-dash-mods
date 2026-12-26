@@ -1,3 +1,7 @@
+# v2.6.0
+
+- The mod gets DavidPopstarLoppy's newest levels by itself when you open the game.
+
 # v2.5.0
 
 - The mod comes with DavidPopstarLoppy's levels, and only DavidPopstarLoppy can change them.

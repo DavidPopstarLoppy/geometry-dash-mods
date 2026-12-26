@@ -119,6 +119,7 @@ bool PlanLayer::init() {
 void PlanLayer::onEnter() {
 	CCLayer::onEnter();
 	if (s_picking == this) s_picking = nullptr;
+	plan::useNewestMap();
 	plan::updateFaces();
 	m_exp->setString(fmt::format("Level Plan Exp: {}", plan::exp()).c_str());
 	this->drawMap();
