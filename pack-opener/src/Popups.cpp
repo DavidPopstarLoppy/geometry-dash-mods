@@ -4,8 +4,12 @@
 
 using namespace geode::prelude;
 
-OpenPopup* OpenPopup::create(packs::Thing thing, bool isNew) {
+OpenPopup* OpenPopup::create(
+	packs::Thing thing, bool isNew, std::function<void()> again, std::function<void()> max
+) {
 	auto popup = new OpenPopup();
+	popup->m_again = std::move(again);
+	popup->m_max = std::move(max);
 	if (popup->init(thing, isNew)) {
 		popup->autorelease();
 		return popup;
@@ -15,13 +19,13 @@ OpenPopup* OpenPopup::create(packs::Thing thing, bool isNew) {
 }
 
 bool OpenPopup::init(packs::Thing thing, bool isNew) {
-	if (!Popup::init(260, 260)) return false;
+	if (!Popup::init(320, 290)) return false;
 	m_thing = thing;
 	m_isNew = isNew;
 	this->setTitle(packs::all()[thing.pack].name);
 
 	m_picture = packs::packPicture(thing.pack, 165);
-	m_picture->setPosition({ 130, 115 });
+	m_picture->setPosition({ 160, 155 });
 	m_mainLayer->addChild(m_picture);
 
 	// Shake faster and faster, then open.
@@ -43,7 +47,7 @@ void OpenPopup::reveal() {
 	auto card = CCNode::create();
 	card->setContentSize({ 140, 175 });
 	card->setAnchorPoint({ .5f, .5f });
-	card->setPosition({ 130, 115 });
+	card->setPosition({ 160, 155 });
 	m_mainLayer->addChild(card, 2);
 
 	// A coloured edge with a dark middle.
@@ -83,11 +87,128 @@ void OpenPopup::reveal() {
 
 	auto wave = CCCircleWave::create(10, 170, .5f, false, true);
 	wave->m_color = color;
-	wave->setPosition({ 130, 115 });
+	wave->setPosition({ 160, 155 });
 	m_mainLayer->addChild(wave, 1);
 
 	bool special = item.rarity >= packs::Rarity::Legendary;
 	FMODAudioEngine::sharedEngine()->playEffect(special ? "achievement_01.ogg" : "gold02.ogg");
+	this->addButtons();
+}
+
+// How many packs you can pay for.
+static int packsLeft() {
+	return static_cast<int>(packs::score() / packs::PACK_PRICE);
+}
+
+void OpenPopup::addButtons() {
+	int left = packsLeft();
+	auto words = CCLabelBMFont::create(
+		left > 0 ? fmt::format("You can open {} more!", left).c_str()
+			: fmt::format("You need {} more Pack Score to open another.", packs::text(packs::PACK_PRICE - packs::score())).c_str(),
+		"bigFont.fnt"
+	);
+	words->limitLabelWidth(290, .4f, .1f);
+	words->setPosition({ 160, 54 });
+	m_mainLayer->addChild(words);
+
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	auto addButton = [&](const char* name, const char* color, float x, auto clicked) {
+		auto picture = ButtonSprite::create(name, "goldFont.fnt", color, .8f);
+		picture->setScale(std::min(.8f, 92 / picture->getContentSize().width));
+		auto button = CCMenuItemExt::createSpriteExtra(picture, clicked);
+		button->setPosition({ x, 28 });
+		menu->addChild(button);
+	};
+	addButton("Cancel", "GJ_button_06.png", 58, [this](auto) { this->onClose(nullptr); });
+
+	// Closing deletes this popup, so copy what to do next before that.
+	auto more = [this](const std::function<void()>& next) {
+		if (!packs::canOpen()) {
+			Notification::create("You don't have enough Pack Score!", NotificationIcon::Info)->show();
+			return;
+		}
+		auto copy = next;
+		this->onClose(nullptr);
+		copy();
+	};
+	auto color = left > 0 ? "GJ_button_01.png" : "GJ_button_04.png"; // grey if you can't
+	addButton("Open again", color, 160, [this, more](auto) { more(m_again); });
+	addButton("Open max", color, 262, [this, more](auto) { more(m_max); });
+}
+
+MaxPopup* MaxPopup::create(int pack, const std::vector<Got>& got, int count) {
+	auto popup = new MaxPopup();
+	if (popup->init(pack, got, count)) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool MaxPopup::init(int pack, const std::vector<Got>& got, int count) {
+	if (!Popup::init(380, 270)) return false;
+	this->setTitle(count == 1 ? "You opened 1 pack!" : fmt::format("You opened {} packs!", count));
+
+	// Only show the things you got.
+	std::vector<int> items;
+	bool special = false;
+	for (int i = 0; i < static_cast<int>(got.size()); i++) {
+		if (got[i].amount < 1) continue;
+		items.push_back(i);
+		if (packs::get({ pack, i }).rarity >= packs::Rarity::Legendary) special = true;
+	}
+
+	int total = items.size();
+	for (int i = 0; i < total; i++) {
+		packs::Thing thing { pack, items[i] };
+		auto color = packs::rarityColor(packs::get(thing).rarity);
+		int row = i / 6;
+		int inRow = std::min(total - row * 6, 6);
+		float y = total > 6 ? 185.f - row * 82 : 145.f;
+		CCPoint position(190 + (i % 6 - (inRow - 1) / 2.f) * 57, y);
+
+		auto back = CCScale9Sprite::create("square02b_001.png");
+		back->setContentSize({ 50, 50 });
+		back->setPosition(position);
+		back->setColor(color);
+		back->setOpacity(150);
+		m_mainLayer->addChild(back);
+		auto icon = packs::itemIcon(thing, 36);
+		icon->setPosition(position);
+		m_mainLayer->addChild(icon, 1);
+
+		auto amount = CCLabelBMFont::create(fmt::format("x{}", got[items[i]].amount).c_str(), "bigFont.fnt");
+		amount->setAnchorPoint({ 1, .5f });
+		amount->limitLabelWidth(44, .4f, .1f);
+		amount->setPosition(position + CCPoint { 26, -19 });
+		m_mainLayer->addChild(amount, 2);
+		auto name = CCLabelBMFont::create(packs::get(thing).name, "bigFont.fnt");
+		name->limitLabelWidth(53, .35f, .1f);
+		name->setPosition(position - CCPoint { 0, 34 });
+		name->setColor(color);
+		m_mainLayer->addChild(name, 1);
+
+		if (got[items[i]].isNew) {
+			auto fresh = CCLabelBMFont::create("NEW!", "goldFont.fnt");
+			fresh->setScale(.45f);
+			fresh->setRotation(-14);
+			fresh->setPosition(position + CCPoint { -14, 25 });
+			m_mainLayer->addChild(fresh, 3);
+		}
+	}
+
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	auto picture = ButtonSprite::create("OK", "goldFont.fnt", "GJ_button_01.png", .8f);
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->onClose(nullptr); });
+	button->setPosition({ 190, 30 });
+	menu->addChild(button);
+	FMODAudioEngine::sharedEngine()->playEffect(special ? "achievement_01.ogg" : "gold02.ogg");
+	return true;
 }
 
 InfoPopup* InfoPopup::create() {

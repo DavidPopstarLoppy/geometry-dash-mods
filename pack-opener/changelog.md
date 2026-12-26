@@ -1,3 +1,8 @@
+# v1.9.0
+
+- After opening a pack, choose Cancel, Open again or Open max.
+- New info button in the battle that tells you when you can attack.
+
 # v1.8.0
 
 - Quests give Pack Score: 5 for 10 diamonds, 10 for 15 diamonds and 15 for 20 diamonds.

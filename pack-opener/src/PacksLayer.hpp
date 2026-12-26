@@ -15,4 +15,5 @@ protected:
 
 	void refresh();
 	void choose(int pack);
+	void openMax(int pack);
 };

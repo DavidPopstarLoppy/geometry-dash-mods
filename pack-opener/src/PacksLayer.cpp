@@ -129,6 +129,24 @@ void PacksLayer::choose(int pack) {
 	// Next frame, because this redraws the button that was just clicked.
 	Loader::get()->queueInMainThread([self = Ref(this), pack, opened] {
 		self->refresh();
-		OpenPopup::create({ pack, opened->item }, opened->isNew)->show();
+		OpenPopup::create(
+			{ pack, opened->item }, opened->isNew, [self, pack] { self->choose(pack); }, [self, pack] { self->openMax(pack); }
+		)->show();
+	});
+}
+
+// Opens packs until you run out of Pack Score.
+void PacksLayer::openMax(int pack) {
+	std::vector<MaxPopup::Got> got(packs::all()[pack].items.size());
+	int count = 0;
+	while (auto opened = packs::open(pack)) {
+		got[opened->item].amount++;
+		if (opened->isNew) got[opened->item].isNew = true;
+		count++;
+	}
+	if (count == 0) return;
+	Loader::get()->queueInMainThread([self = Ref(this), pack, got, count] {
+		self->refresh();
+		MaxPopup::create(pack, got, count)->show();
 	});
 }
