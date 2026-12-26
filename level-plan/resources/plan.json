@@ -1,5 +1,5 @@
 {
-	"map":  8,
+	"map":  9,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -1151,6 +1151,69 @@
 	"glow":  1,
 	"stars":  10,
 	"requested":  10,
+	"moons":  false
+	}
+	],
+	"path-3":  [
+	{
+	"id":  6508283,
+	"name":  "ReTraY",
+	"after":  [
+
+	],
+	"side":  0,
+	"x":  11.066681,
+	"y":  24.000015,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  4454123,
+	"name":  "Sonar",
+	"after":  [
+	143155444,
+	6508283
+	],
+	"side":  0,
+	"x":  81.19998,
+	"y":  59.733322,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  0,
+	"moons":  false
+	},
+	{
+	"id":  143155444,
+	"name":  "glow and stuff",
+	"after":  [
+	6508283
+	],
+	"side":  0,
+	"x":  5.1999817,
+	"y":  99.99997,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  146089168,
+	"name":  "a journey to space",
+	"after":  [
+	143155444
+	],
+	"side":  0,
+	"x":  61.733322,
+	"y":  129.3333,
+	"face":  1,
+	"glow":  1,
+	"stars":  2,
+	"requested":  2,
 	"moons":  false
 	}
 	]
