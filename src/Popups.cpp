@@ -1,6 +1,7 @@
 #include "Popups.hpp"
 #include "Battle.hpp"
 #include "Bonus.hpp"
+#include "DojoPopup.hpp"
 
 using namespace geode::prelude;
 
@@ -412,17 +413,27 @@ void ItemsPopup::showPage() {
 	}
 
 	// A button for each kind. The one you're looking at is green.
+	int buttonCount = m_kinds + (m_hasTrained ? 1 : 0);
+	float gap = std::min(120.f, 400.f / buttonCount);
+	auto buttonX = [&](int number) { return 210 + (number - (buttonCount - 1) / 2.f) * gap; };
 	for (int other = 0; other < m_kinds; other++) {
 		auto picture = ButtonSprite::create(
 			packs::kindName(other), "goldFont.fnt", other == kind ? "GJ_button_01.png" : "GJ_button_04.png", .8f
 		);
-		picture->setScale(std::min(.65f, 112 / picture->getContentSize().width));
+		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
 		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, other, packCount](auto) {
 			// The same pack, but another kind.
 			m_number = other * packCount + m_number % packCount;
 			this->showPageSoon();
 		});
-		button->setPosition({ 210 + (other - (m_kinds - 1) / 2.f) * 120, 19 });
+		button->setPosition({ buttonX(other), 19 });
+		m_items->addChild(button);
+	}
+	if (m_hasTrained) {
+		auto picture = ButtonSprite::create("Trained", "goldFont.fnt", "GJ_button_03.png", .8f);
+		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->trainedClicked(); });
+		button->setPosition({ buttonX(m_kinds), 19 });
 		m_items->addChild(button);
 	}
 
@@ -437,6 +448,7 @@ void ItemsPopup::showPage() {
 CollectionPopup* CollectionPopup::create(std::function<void()> closed) {
 	auto popup = new CollectionPopup();
 	popup->m_closed = std::move(closed);
+	popup->m_hasTrained = true;
 	if (popup->init("Collection", "Click something to sell it!", packs::KIND_COUNT)) {
 		popup->autorelease();
 		return popup;
@@ -454,6 +466,22 @@ void CollectionPopup::picked(packs::Thing thing) {
 		return;
 	}
 	SellPopup::create(thing, [self = Ref(this)] { self->showPageSoon(); })->show();
+}
+
+void CollectionPopup::trainedClicked() {
+	TrainedPopup::open("Click something to sell it!", [](int id) {
+		auto trained = dojo::find(id);
+		if (!trained) return;
+		double price = packs::sellPrice(trained->thing);
+		createQuickPopup("Sell?", fmt::format(
+			"Sell your trained <cy>{}</c> for <cg>{}</c> Pack Score? You <cr>lose</c> its x{} training.",
+			packs::name(trained->thing), packs::text(price), packs::text(trained->times)
+		), "Cancel", "Sell", [id, price](auto, bool yes) {
+			if (!yes || !dojo::sell(id)) return;
+			FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
+			Notification::create(fmt::format("+{} Pack Score!", packs::text(price)), NotificationIcon::Success)->show();
+		});
+	});
 }
 
 FusePopup* FusePopup::create(std::function<void()> closed) {
@@ -496,6 +524,7 @@ ChoosePopup* ChoosePopup::create(int slot, std::function<void()> closed) {
 	auto popup = new ChoosePopup();
 	popup->m_closed = std::move(closed);
 	popup->m_slot = slot;
+	popup->m_hasTrained = true;
 	if (popup->init("Who fights?", "The number is how much attack it has.", packs::KIND_COUNT)) {
 		popup->autorelease();
 		return popup;
@@ -516,6 +545,18 @@ void ChoosePopup::picked(packs::Thing thing) {
 	}
 	battle::setFighter(m_slot, thing);
 	this->onClose(nullptr);
+}
+
+void ChoosePopup::trainedClicked() {
+	TrainedPopup::open("Click one to put it on your team!", [self = Ref(this)](int id) {
+		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+			if (slot == self->m_slot || battle::trainedFighter(slot) != id) continue;
+			Notification::create("That one is already on your team!", NotificationIcon::Info)->show();
+			return;
+		}
+		battle::setTrainedFighter(self->m_slot, id);
+		self->onClose(nullptr);
+	});
 }
 
 SellPopup* SellPopup::create(packs::Thing thing, std::function<void()> sold) {

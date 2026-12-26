@@ -101,6 +101,20 @@ bool packs::canOpen() {
 	return score() >= PACK_PRICE;
 }
 
+int packs::toCode(Thing thing) {
+	return thing.kind * 1000 + thing.pack * 100 + thing.item + 1;
+}
+
+std::optional<packs::Thing> packs::fromCode(int code) {
+	code--;
+	if (code < 0) return std::nullopt;
+	Thing thing { code % 1000 / 100, code % 100, code / 1000 };
+	if (thing.kind >= KIND_COUNT) return std::nullopt;
+	if (thing.pack >= static_cast<int>(all().size())) return std::nullopt;
+	if (thing.item >= static_cast<int>(all()[thing.pack].items.size())) return std::nullopt;
+	return thing;
+}
+
 const Item& packs::get(Thing thing) {
 	return all()[thing.pack].items[thing.item];
 }
@@ -129,7 +143,7 @@ bool packs::found(Thing thing) {
 	return owned(thing) > 0 || Mod::get()->getSavedValue<bool>("found " + ownedKey(thing));
 }
 
-static void changeOwned(packs::Thing thing, int amount) {
+void packs::give(Thing thing, int amount) {
 	Mod::get()->setSavedValue("found " + ownedKey(thing), true);
 	Mod::get()->setSavedValue(ownedKey(thing), packs::owned(thing) + amount);
 }
@@ -164,7 +178,7 @@ double packs::damage(Thing thing) {
 
 bool packs::sell(Thing thing, int amount) {
 	if (amount < 1 || owned(thing) < amount) return false;
-	changeOwned(thing, -amount);
+	give(thing, -amount);
 	addScore(sellPrice(thing) * amount);
 	return true;
 }
@@ -176,8 +190,8 @@ bool packs::canFuse(Thing thing) {
 std::optional<packs::Thing> packs::fuse(Thing thing) {
 	if (!canFuse(thing)) return std::nullopt;
 	Thing result { thing.pack, thing.item, thing.kind + 1 };
-	changeOwned(thing, -FUSE_COUNT);
-	changeOwned(result, 1);
+	give(thing, -FUSE_COUNT);
+	give(result, 1);
 	return result;
 }
 
@@ -194,7 +208,7 @@ std::optional<packs::Opened> packs::open(int pack) {
 	addScore(-PACK_PRICE);
 	Thing thing { pack, chosen };
 	bool isNew = !found(thing);
-	changeOwned(thing, 1);
+	give(thing, 1);
 	return Opened { chosen, isNew };
 }
 

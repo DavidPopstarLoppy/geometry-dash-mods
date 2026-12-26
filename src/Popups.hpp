@@ -48,6 +48,7 @@ protected:
 class ItemsPopup : public geode::Popup {
 protected:
 	int m_number = 0; // which page you're on
+	bool m_hasTrained = false; // true if there's a button for things trained in the dojo
 	int m_kinds = 0; // how many kinds you can switch between: normal, compressed and ultra compressed
 	cocos2d::CCNode* m_page = nullptr;
 	cocos2d::CCMenu* m_items = nullptr;
@@ -63,6 +64,7 @@ protected:
 	virtual bool canUse(packs::Thing thing) = 0;       // things you can't use are dark
 	virtual std::string corner(packs::Thing thing) = 0; // the small text in the corner
 	virtual void picked(packs::Thing thing) = 0;
+	virtual void trainedClicked() {}
 };
 
 // Everything you've got so far. Click something to sell it.
@@ -74,6 +76,7 @@ protected:
 	bool canUse(packs::Thing thing) override;
 	std::string corner(packs::Thing thing) override;
 	void picked(packs::Thing thing) override;
+	void trainedClicked() override;
 };
 
 // Turns 3 of the same thing into a compressed one, or 3 compressed ones into an ultra compressed one.
@@ -95,6 +98,7 @@ public:
 protected:
 	int m_slot = 0;
 
+	void trainedClicked() override;
 	bool canUse(packs::Thing thing) override;
 	std::string corner(packs::Thing thing) override;
 	void picked(packs::Thing thing) override;

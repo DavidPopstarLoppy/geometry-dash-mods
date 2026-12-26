@@ -10,7 +10,15 @@ namespace battle {
 
 	std::optional<packs::Thing> fighter(int slot);
 	void setFighter(int slot, packs::Thing thing);
+	void setTrainedFighter(int slot, int id); // someone trained in the dojo
+	int trainedFighter(int slot); // that number again, or 0 if it's a normal fighter
+	double damage(int slot); // with its training, but without your buffs
 	bool hasTeam();
+
+	// The dojo calls these, so a fighter gets its place back after training.
+	void startTraining(packs::Thing thing, int id);
+	void stopTraining(packs::Thing thing, int id);
+
 
 	// How many of these you own that aren't on your team already. The slot you're changing doesn't count.
 	int spare(packs::Thing thing, int slot);

@@ -1,0 +1,120 @@
+#include "Dojo.hpp"
+#include "Battle.hpp"
+
+using namespace geode::prelude;
+using dojo::Trained;
+using packs::Thing;
+
+static std::vector<Trained>& all() {
+	static auto loaded = [] {
+		std::vector<Trained> found;
+		auto saved = Mod::get()->getSavedValue<matjson::Value>("trained");
+		if (!saved.isArray()) return found;
+		for (auto& one : saved) {
+			auto thing = packs::fromCode(one["thing"].asInt().unwrapOr(0));
+			if (!thing) continue;
+			found.push_back({
+				static_cast<int>(one["id"].asInt().unwrapOr(0)), *thing,
+				std::clamp(one["times"].asDouble().unwrapOr(1), 1., rules::DOJO_MAX),
+				static_cast<int>(one["spot"].asInt().unwrapOr(-1))
+			});
+		}
+		return found;
+	}();
+	return loaded;
+}
+
+static void save() {
+	auto list = matjson::Value::array();
+	for (auto& one : all()) {
+		list.push(matjson::makeObject({
+			{ "id", one.id }, { "thing", packs::toCode(one.thing) }, { "times", one.times }, { "spot", one.spot }
+		}));
+	}
+	Mod::get()->setSavedValue("trained", list);
+}
+
+std::optional<Trained> dojo::inSpot(int spot) {
+	for (auto& one : all()) if (one.spot == spot) return one;
+	return std::nullopt;
+}
+
+std::optional<Trained> dojo::find(int id) {
+	for (auto& one : all()) if (one.id == id) return one;
+	return std::nullopt;
+}
+
+std::vector<Trained> dojo::resting() {
+	std::vector<Trained> list;
+	for (auto& one : all()) if (one.spot == -1) list.push_back(one);
+	return list;
+}
+
+bool dojo::put(int spot, Thing thing) {
+	if (inSpot(spot) || packs::owned(thing) < 1) return false;
+	int id = Mod::get()->getSavedValue<int>("trained-count") + 1;
+	Mod::get()->setSavedValue("trained-count", id);
+	// If this one is on your team, its place is saved for when it comes back.
+	battle::startTraining(thing, id);
+	packs::give(thing, -1);
+	all().push_back({ id, thing, 1, spot });
+	save();
+	return true;
+}
+
+bool dojo::putBack(int spot, int id) {
+	if (inSpot(spot)) return false;
+	for (auto& one : all()) {
+		if (one.id != id || one.spot != -1) continue;
+		one.spot = spot;
+		save();
+		return true;
+	}
+	return false;
+}
+
+void dojo::takeOut(int spot) {
+	auto& list = all();
+	for (auto one = list.begin(); one != list.end(); ++one) {
+		if (one->spot != spot) continue;
+		one->spot = -1;
+		// If it didn't get any stronger, it's just a normal one again.
+		if (one->times <= 1) {
+			packs::give(one->thing, 1);
+			battle::stopTraining(one->thing, one->id);
+			list.erase(one);
+		}
+		save();
+		return;
+	}
+}
+
+bool dojo::sell(int id) {
+	auto& list = all();
+	for (auto one = list.begin(); one != list.end(); ++one) {
+		if (one->id != id || one->spot != -1) continue;
+		packs::addScore(packs::sellPrice(one->thing));
+		list.erase(one);
+		save();
+		return true;
+	}
+	return false;
+}
+
+double dojo::damage(const Trained& trained) {
+	return packs::damage(trained.thing) * trained.times;
+}
+
+void dojo::train(bool demon) {
+	std::vector<std::string> news;
+	for (auto& one : all()) {
+		if (one.spot == -1 || one.times >= rules::DOJO_MAX) continue;
+		one.times = rules::train(one.times, demon);
+		news.push_back(fmt::format(
+			"{} x{}{}", packs::name(one.thing), packs::text(one.times), one.times >= rules::DOJO_MAX ? " MAX!" : ""
+		));
+	}
+	if (news.empty()) return;
+	save();
+	Notification::create(fmt::format("Dojo: {}", fmt::join(news, ", ")), NotificationIcon::Success, 2.5f)->show();
+}

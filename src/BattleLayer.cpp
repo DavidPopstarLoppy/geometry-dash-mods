@@ -1,4 +1,5 @@
 #include "BattleLayer.hpp"
+#include "Dojo.hpp"
 #include "Popups.hpp"
 #include <Geode/ui/General.hpp>
 
@@ -289,8 +290,14 @@ void BattleLayer::drawTeam() {
 			auto icon = packs::itemIcon(*thing, 36);
 			icon->setPosition({ 40, 46 });
 			card->addChild(icon);
-			double damage = packs::damage(*thing) * battle::current().attackTimes();
+			double damage = battle::damage(slot) * battle::current().attackTimes();
 			addText(card, fmt::format("{} Attack", battle::bigText(damage)), "bigFont.fnt", { 40, 20 }, 70, .35f);
+			if (int id = battle::trainedFighter(slot)) {
+				auto trained = addText(
+					card, fmt::format("x{}", packs::text(dojo::find(id)->times)), "goldFont.fnt", { 5, 62 }, 34, .4f
+				);
+				trained->setAnchorPoint({ 0, .5f });
+			}
 			auto left = addText(card, attacks > 0 ? fmt::format("Ready x{}", attacks) : "Waiting", "bigFont.fnt", { 40, 9 }, 70, .3f);
 			left->setColor(attacks > 0 ? ccColor3B { 120, 255, 120 } : ccColor3B { 190, 190, 190 });
 		}

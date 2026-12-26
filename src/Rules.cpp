@@ -1,4 +1,5 @@
 #include "Rules.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 
@@ -21,6 +22,10 @@ static const std::array<std::vector<double>, 10> LEVELS = {{
 // Tidy to 3 decimals, so tiny maths errors can't leave a monster with 0.0000001 HP.
 static double tidy(double number) {
 	return std::round(number * 1000) / 1000;
+}
+
+double rules::train(double times, bool demon) {
+	return std::min(times * (demon ? DOJO_DEMON : DOJO_LEVEL), DOJO_MAX);
 }
 
 std::vector<double> Battle::fullHealth() const {
