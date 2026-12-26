@@ -1,5 +1,5 @@
 {
-	"map":  6,
+	"map":  7,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -401,7 +401,8 @@
 	"id":  153214346,
 	"name":  "W I R E S",
 	"after":  [
-	154105466
+	154105466,
+	138522014
 	],
 	"side":  0,
 	"x":  123.02177,
@@ -431,7 +432,8 @@
 	"id":  150350932,
 	"name":  "Type Shift",
 	"after":  [
-	145816399
+	145816399,
+	142690258
 	],
 	"side":  0,
 	"x":  221.25392,
@@ -461,7 +463,8 @@
 	"id":  145826226,
 	"name":  "mash",
 	"after":  [
-	144977476
+	144977476,
+	142679537
 	],
 	"side":  0,
 	"x":  328.35254,
@@ -676,6 +679,111 @@
 	"stars":  10,
 	"requested":  10,
 	"moons":  false
+	},
+	{
+	"id":  147382628,
+	"name":  "perchance to dream",
+	"after":  [
+	153214346
+	],
+	"side":  0,
+	"x":  177.2,
+	"y":  36.533257,
+	"face":  4,
+	"glow":  0,
+	"stars":  7,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  142690258,
+	"name":  "Stay All Night",
+	"after":  [
+	153214346
+	],
+	"side":  0,
+	"x":  160.93332,
+	"y":  110.6666,
+	"face":  4,
+	"glow":  1,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  142679537,
+	"name":  "Fallout",
+	"after":  [
+	140435173
+	],
+	"side":  0,
+	"x":  269.7825,
+	"y":  58.163498,
+	"face":  5,
+	"glow":  1,
+	"stars":  9,
+	"requested":  9,
+	"moons":  false
+	},
+	{
+	"id":  142697688,
+	"name":  "Prismatic shard",
+	"after":  [
+	153214346
+	],
+	"side":  0,
+	"x":  127.571266,
+	"y":  115.97122,
+	"face":  4,
+	"glow":  0,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  140435173,
+	"name":  "High Value",
+	"after":  [
+	147382628
+	],
+	"side":  1,
+	"x":  220.84808,
+	"y":  45.880722,
+	"face":  5,
+	"glow":  1,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  138522014,
+	"name":  "Looch is a WIDE CHUD",
+	"after":  [
+	31280642
+	],
+	"side":  0,
+	"x":  55.51608,
+	"y":  85.56453,
+	"face":  3,
+	"glow":  0,
+	"stars":  5,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  154027786,
+	"name":  "dream pulse",
+	"after":  [
+	138522014
+	],
+	"side":  0,
+	"x":  85.756065,
+	"y":  119.98505,
+	"face":  4,
+	"glow":  0,
+	"stars":  6,
+	"requested":  6,
+	"moons":  false
 	}
 	],
 	"path-2":  [
@@ -799,7 +907,8 @@
 	"after":  [
 	151914229,
 	154500417,
-	139539198
+	139539198,
+	153229344
 	],
 	"side":  0,
 	"x":  -154.94345,
@@ -1033,11 +1142,11 @@
 	"id":  153229344,
 	"name":  "Isotope Sea",
 	"after":  [
-
+	153345422
 	],
 	"side":  0,
-	"x":  16.743738,
-	"y":  -272.798,
+	"x":  -159.40027,
+	"y":  -299.21957,
 	"face":  8,
 	"glow":  1,
 	"stars":  10,
