@@ -130,7 +130,7 @@ protected:
 		};
 		addButton("< Left", "GJ_button_01.png", { 95, 110 }, plan::Where::Left);
 		addButton("Right >", "GJ_button_01.png", { 245, 110 }, plan::Where::Right);
-		if (plan::hasLevelsAfter(level.id)) {
+		if (plan::hasLevelsAfter(level.id, level.general)) {
 			addButton("In between", "GJ_button_02.png", { 170, 60 }, plan::Where::Between);
 		}
 	}
@@ -206,7 +206,19 @@ public:
 	}
 };
 
+// Asks if you want to take a level out of one of the maps.
+static void askToTakeOut(int id, bool general) {
+	createQuickPopup("Level Plan", fmt::format(
+		"This level is in <cy>{}</c>. Do you want to take it out?", plan::PATHS[plan::pathOf(id, general)]
+	), "Keep it", "Take out", [id, general](auto, bool remove) {
+		if (!remove) return;
+		plan::remove(id, general);
+		Notification::create("Taken out of Level Plan", NotificationIcon::Success)->show();
+	});
+}
+
 // Asks which map a level should go on. This comes before the other questions.
+// The level can be on both maps, and picking one it's already on asks to take it out.
 class ChooseMapPopup : public Popup {
 protected:
 	Ref<GJGameLevel> m_level;
@@ -230,12 +242,23 @@ protected:
 			auto picture = ButtonSprite::create(name, "goldFont.fnt", background);
 			picture->setScale(.8f);
 			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, general](auto) {
-				if (general) askSpot(m_level, plan::GENERAL);
+				int id = m_level->m_levelID.value();
+				if (plan::find(id, general)) askToTakeOut(id, general);
+				else if (general) askSpot(m_level, plan::GENERAL);
 				else ChoosePathPopup::create(m_level)->show();
 				this->onClose(nullptr);
 			});
-			button->setPosition({ x, 50 });
+			button->setPosition({ x, 56 });
 			menu->addChild(button);
+
+			int path = plan::pathOf(m_level->m_levelID.value(), general);
+			auto status = CCLabelBMFont::create(
+				path == -1 ? "Not added yet" : general ? "Added" : fmt::format("Added to {}", plan::PATHS[path]).c_str(), "bigFont.fnt"
+			);
+			status->limitLabelWidth(125, .3f, .1f);
+			status->setPosition({ x, 30 });
+			status->setColor(path == -1 ? ccColor3B { 190, 200, 225 } : ccColor3B { 120, 255, 120 });
+			m_mainLayer->addChild(status);
 		};
 		addButton("General", "GJ_button_01.png", 82, true);
 		addButton("Specific", "GJ_button_02.png", 218, false);
@@ -311,20 +334,7 @@ class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 	}
 
 	void onChooseLevel(CCObject*) {
-		int id = m_level->m_levelID.value();
-		int path = plan::pathOf(id);
-		if (path == -1) {
-			ChooseMapPopup::create(m_level)->show();
-			return;
-		}
-
-		createQuickPopup("Level Plan", fmt::format(
-			"This level is in <cy>{}</c>. Do you want to take it out?", plan::PATHS[path]
-		), "Keep it", "Take out", [id](auto, bool remove) {
-			if (!remove) return;
-			plan::remove(id);
-			Notification::create("Taken out of Level Plan", NotificationIcon::Success)->show();
-		});
+		ChooseMapPopup::create(m_level)->show();
 	}
 };
 
@@ -335,9 +345,11 @@ class $modify(LPStats, GameStatsManager) {
 		GameStatsManager::completedLevel(level);
 
 		std::vector<std::string> unlocked;
-		for (int id : locked) {
-			auto planned = plan::find(id);
-			if (planned && plan::isUnlocked(*planned)) unlocked.push_back(planned->name);
+		for (auto [id, general] : locked) {
+			auto planned = plan::find(id, general);
+			if (!planned || !plan::isUnlocked(*planned)) continue;
+			// A level on both maps only needs to be in the message once.
+			if (std::ranges::find(unlocked, planned->name) == unlocked.end()) unlocked.push_back(planned->name);
 		}
 		if (unlocked.empty()) return;
 		Notification::create(fmt::format("Unlocked {}!", fmt::join(unlocked, " and ")), NotificationIcon::Success, 3.f)->show();
