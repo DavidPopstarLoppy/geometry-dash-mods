@@ -1,3 +1,8 @@
+# v2.5.0
+
+- The mod comes with DavidPopstarLoppy's levels, and only DavidPopstarLoppy can change them.
+- Everyone can still skip levels for themselves.
+
 # v2.4.0
 
 - Right click a level to skip or delete it.

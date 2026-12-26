@@ -247,6 +247,7 @@ class $modify(LPSearchLayer, LevelSearchLayer) {
 class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 	bool init(GJGameLevel* level, bool challenge) {
 		if (!LevelInfoLayer::init(level, challenge)) return false;
+		if (!plan::canEdit()) return true; // only the owner can add levels
 
 		if (auto menu = this->getChildByID("left-side-menu")) {
 			auto button = CCMenuItemSpriteExtra::create(planButtonPicture(), this, menu_selector(LPLevelInfoLayer::onChooseLevel));

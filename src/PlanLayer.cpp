@@ -97,7 +97,9 @@ bool PlanLayer::init() {
 	m_exp->setColor({ 120, 230, 255 });
 	this->addChild(m_exp, 5);
 
-	auto help = CCLabelBMFont::create("Hold: move   Right click: add, skip or delete   Ctrl + click two levels: connect", "bigFont.fnt");
+	auto help = CCLabelBMFont::create(plan::canEdit()
+		? "Hold: move   Right click: add, skip or delete   Ctrl + click two levels: connect"
+		: "Click: play   Right click: skip   Drag: look around   Scroll: zoom", "bigFont.fnt");
 	help->setScale(.25f);
 	help->setOpacity(130);
 	help->setPosition({ winSize.width / 2, 9 });
@@ -134,7 +136,7 @@ bool PlanLayer::ccTouchBegan(CCTouch* touch, CCEvent*) {
 	int id = this->levelUnderMouse();
 	m_moving = false;
 	m_pressed = 0;
-	m_ignoreDrag = isControlHeld();
+	m_ignoreDrag = plan::canEdit() && isControlHeld();
 	if (m_ignoreDrag) {
 		if (id != 0) this->connectLevel(id);
 		return true;
@@ -159,6 +161,12 @@ void PlanLayer::ccTouchMoved(CCTouch* touch, CCEvent*) {
 
 	// Tiny movements still count as a click.
 	if (!m_moving && ccpDistance(touch->getLocation(), m_pressedAt) < 5) return;
+	// Only the owner can move levels. For everyone else, dragging moves the map.
+	if (!plan::canEdit()) {
+		this->letGo();
+		this->moveMap(touch->getDelta());
+		return;
+	}
 	m_moving = true;
 	auto position = m_map->convertToNodeSpace(touch->getLocation()) - m_grabbed;
 	plan::move(m_pressed, { position.x, position.y });
@@ -272,6 +280,7 @@ void PlanLayer::drawMap() {
 		auto plus = CCSprite::createWithSpriteFrameName("GJ_plusBtn_001.png");
 		plus->setScale(FACE_SIZE / plus->getContentSize().width);
 		auto button = CCMenuItemExt::createSpriteExtra(plus, [path](auto) {
+			if (!plan::canEdit()) return;
 			FLAlertLayer::create("Level Plan", fmt::format(
 				"There are no levels in <cy>{}</c> yet! Right click an empty space to add one, "
 				"or press the <cg>Level Plan</c> button on a level's page.", plan::PATHS[path]
@@ -450,8 +459,8 @@ void PlanLayer::showNameTag(const PlanLevel& level) {
 bool PlanLayer::rightClick(float, float) {
 	if (isPopupOpen()) return false;
 	int id = this->levelUnderMouse();
-	if (id == 0) this->askToAdd();
-	else this->askSkipOrDelete(id);
+	if (id != 0) this->askSkipOrDelete(id);
+	else if (plan::canEdit()) this->askToAdd();
 	return true;
 }
 
@@ -512,6 +521,8 @@ protected:
 		std::string text = "Do you want to delete this level?";
 		if (canSkip && level.skipped) text = "Do you want to stop skipping this level, or delete it?";
 		else if (canSkip) text = "Do you want to skip this level, or delete it?";
+		bool canDelete = plan::canEdit();
+		if (!canDelete) text = level.skipped ? "Do you want to stop skipping this level?" : "Do you want to skip this level?";
 		auto question = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
 		question->limitLabelWidth(260, .4f, .1f);
 		question->setPosition({ 150, 112 });
@@ -542,11 +553,11 @@ protected:
 
 		int id = level.id;
 		if (canSkip) {
-			addButton(level.skipped ? "Stop skipping" : "Skip", "GJ_button_01.png", 85, [id, skipped = level.skipped] {
+			addButton(level.skipped ? "Stop skipping" : "Skip", "GJ_button_01.png", canDelete ? 85 : 150, [id, skipped = level.skipped] {
 				plan::setSkipped(id, !skipped);
 			});
 		}
-		addButton("Delete", "GJ_button_06.png", canSkip ? 215 : 150, [id, name = level.name] {
+		if (canDelete) addButton("Delete", "GJ_button_06.png", canSkip ? 215 : 150, [id, name = level.name] {
 			plan::remove(id);
 			Notification::create(fmt::format("Deleted {}", name), NotificationIcon::Success)->show();
 		});
@@ -569,6 +580,8 @@ void PlanLayer::askSkipOrDelete(int levelID) {
 	auto found = plan::find(levelID);
 	if (!found) return;
 	auto level = *found;
+	// Players can only skip, so there's nothing to ask about locked or beaten levels.
+	if (!plan::canEdit() && (!plan::isUnlocked(level) || plan::isBeaten(level.id))) return;
 	LevelMenuPopup::create(level, [self = Ref(this)] { self->drawMap(); })->show();
 }
 void PlanLayer::clickLevel(int levelID) {

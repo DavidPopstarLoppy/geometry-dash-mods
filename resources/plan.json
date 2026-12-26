@@ -1,0 +1,691 @@
+{
+	"path-0":  [
+	{
+	"id":  137649238,
+	"name":  "Lilac",
+	"after":  [
+	31280642
+	],
+	"side":  0,
+	"x":  -72.262215,
+	"y":  25.884186,
+	"face":  3,
+	"glow":  1,
+	"stars":  5,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  153836416,
+	"name":  "HONEY ",
+	"after":  [
+	137649238,
+	126831900
+	],
+	"side":  0,
+	"x":  -111.62888,
+	"y":  74.450386,
+	"face":  4,
+	"glow":  2,
+	"stars":  6,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  154172723,
+	"name":  "Ro1l3x",
+	"after":  [
+	153836416,
+	151692633,
+	150675840
+	],
+	"side":  0,
+	"x":  -143.44673,
+	"y":  114.30794,
+	"face":  4,
+	"glow":  2,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  151098354,
+	"name":  "Modernos II",
+	"after":  [
+	154172723
+	],
+	"side":  0,
+	"x":  -181.03539,
+	"y":  140.82384,
+	"face":  5,
+	"glow":  1,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  151712436,
+	"name":  "INTRUST",
+	"after":  [
+	151098354,
+	150364053,
+	153539818,
+	152279869
+	],
+	"side":  0,
+	"x":  -213.94968,
+	"y":  177.12328,
+	"face":  5,
+	"glow":  3,
+	"stars":  9,
+	"requested":  9,
+	"moons":  false
+	},
+	{
+	"id":  149392134,
+	"name":  "Funky Flaunt",
+	"after":  [
+	151712436,
+	152522893
+	],
+	"side":  0,
+	"x":  -248.87614,
+	"y":  207.0589,
+	"face":  7,
+	"glow":  2,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  153036840,
+	"name":  "Sawdust",
+	"after":  [
+	149392134
+	],
+	"side":  0,
+	"x":  -296.50223,
+	"y":  218.58089,
+	"face":  8,
+	"glow":  3,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  44062068,
+	"name":  "Future Funk",
+	"after":  [
+	153036840
+	],
+	"side":  0,
+	"x":  -345.19684,
+	"y":  224.04291,
+	"face":  6,
+	"glow":  2,
+	"stars":  10,
+	"requested":  0,
+	"moons":  false
+	},
+	{
+	"id":  126831900,
+	"name":  "Rain Doll",
+	"after":  [
+	31280642
+	],
+	"side":  -1,
+	"x":  -48.283306,
+	"y":  73.923584,
+	"face":  3,
+	"glow":  1,
+	"stars":  5,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  151692633,
+	"name":  "catharsis",
+	"after":  [
+	126831900,
+	137649238
+	],
+	"side":  0,
+	"x":  -85.291824,
+	"y":  98.94326,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  150675840,
+	"name":  "We Were Left To Die",
+	"after":  [
+	126831900,
+	137649238
+	],
+	"side":  0,
+	"x":  -133.46666,
+	"y":  42.666664,
+	"face":  4,
+	"glow":  2,
+	"stars":  6,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  153235888,
+	"name":  "Sobrecarga",
+	"after":  [
+	151692633,
+	153836416,
+	150675840
+	],
+	"side":  0,
+	"x":  -106.53331,
+	"y":  132.53333,
+	"face":  4,
+	"glow":  0,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  153235130,
+	"name":  "Fleeting Snow",
+	"after":  [
+	150675840,
+	153836416,
+	151692633
+	],
+	"side":  0,
+	"x":  -171.3333,
+	"y":  84.26665,
+	"face":  4,
+	"glow":  1,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  153539818,
+	"name":  "Bonus Stage",
+	"after":  [
+	154172723,
+	153235130
+	],
+	"side":  0,
+	"x":  -210.53331,
+	"y":  112.26666,
+	"face":  5,
+	"glow":  2,
+	"stars":  8,
+	"requested":  9,
+	"moons":  false
+	},
+	{
+	"id":  152279869,
+	"name":  "PRESSURE",
+	"after":  [
+	153235888
+	],
+	"side":  0,
+	"x":  -140.4,
+	"y":  173.86665,
+	"face":  5,
+	"glow":  1,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  146349599,
+	"name":  "Path to Ascension",
+	"after":  [
+	137649238
+	],
+	"side":  0,
+	"x":  -154.8359,
+	"y":  13.982711,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  6,
+	"moons":  false
+	},
+	{
+	"id":  151777745,
+	"name":  "Star Fragment",
+	"after":  [
+	146349599
+	],
+	"side":  0,
+	"x":  -206.53334,
+	"y":  57.06668,
+	"face":  4,
+	"glow":  1,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  150364053,
+	"name":  "Dreamful J0urn3y",
+	"after":  [
+	151777745
+	],
+	"side":  0,
+	"x":  -244.13304,
+	"y":  91.46663,
+	"face":  5,
+	"glow":  2,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  152522893,
+	"name":  "Unfortunate Tomorrow",
+	"after":  [
+	150364053
+	],
+	"side":  0,
+	"x":  -261.1999,
+	"y":  146.39998,
+	"face":  5,
+	"glow":  2,
+	"stars":  9,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  151074155,
+	"name":  "Spectrum LightS",
+	"after":  [
+	31280642
+	],
+	"side":  0,
+	"x":  -60.080894,
+	"y":  -52.228325,
+	"face":  3,
+	"glow":  1,
+	"stars":  5,
+	"requested":  3,
+	"moons":  false
+	}
+	],
+	"path-1":  [
+	{
+	"id":  154105466,
+	"name":  "Highless",
+	"after":  [
+	31280642
+	],
+	"side":  0,
+	"x":  72.33335,
+	"y":  43.133347,
+	"face":  3,
+	"glow":  1,
+	"stars":  5,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  153214346,
+	"name":  "W I R E S",
+	"after":  [
+	154105466
+	],
+	"side":  0,
+	"x":  123.02177,
+	"y":  54.521282,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  145816399,
+	"name":  "MAILBOX",
+	"after":  [
+	153214346
+	],
+	"side":  0,
+	"x":  166.39061,
+	"y":  73.68839,
+	"face":  4,
+	"glow":  0,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  150350932,
+	"name":  "Type Shift",
+	"after":  [
+	145816399
+	],
+	"side":  0,
+	"x":  221.25392,
+	"y":  87.693214,
+	"face":  5,
+	"glow":  1,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  144977476,
+	"name":  "Landfillcore",
+	"after":  [
+	150350932
+	],
+	"side":  0,
+	"x":  274.58948,
+	"y":  97.39539,
+	"face":  5,
+	"glow":  1,
+	"stars":  9,
+	"requested":  9,
+	"moons":  false
+	},
+	{
+	"id":  145826226,
+	"name":  "mash",
+	"after":  [
+	144977476
+	],
+	"side":  0,
+	"x":  328.35254,
+	"y":  100.39239,
+	"face":  7,
+	"glow":  1,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  144804058,
+	"name":  "Kurse of Khartoum",
+	"after":  [
+	145826226
+	],
+	"side":  0,
+	"x":  383.43866,
+	"y":  96.1685,
+	"face":  8,
+	"glow":  2,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  4284013,
+	"name":  "Nine Circles",
+	"after":  [
+	144804058
+	],
+	"side":  0,
+	"x":  436.54886,
+	"y":  82.213036,
+	"face":  6,
+	"glow":  1,
+	"stars":  10,
+	"requested":  0,
+	"moons":  false
+	},
+	{
+	"id":  144998152,
+	"name":  "moonlight march",
+	"after":  [
+	153214346,
+	152866018
+	],
+	"side":  0,
+	"x":  157.72118,
+	"y":  -15.937166,
+	"face":  4,
+	"glow":  0,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  128041774,
+	"name":  "OuTbreak EternAl",
+	"after":  [
+	144998152,
+	151831134
+	],
+	"side":  0,
+	"x":  97.94543,
+	"y":  -166.3485,
+	"face":  5,
+	"glow":  2,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  56568010,
+	"name":  "Magma Bound",
+	"after":  [
+	151948564,
+	4284013
+	],
+	"side":  -1,
+	"x":  285.46466,
+	"y":  -267.02374,
+	"face":  9,
+	"glow":  2,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  148607550,
+	"name":  "seraphic Ruin",
+	"after":  [
+	145826226
+	],
+	"side":  0,
+	"x":  368.53647,
+	"y":  46.671604,
+	"face":  8,
+	"glow":  1,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	}
+	],
+	"path-2":  [
+	{
+	"id":  153775644,
+	"name":  "Divinity",
+	"after":  [
+	31280642
+	],
+	"side":  0,
+	"x":  -3.3130245,
+	"y":  -51.05775,
+	"face":  3,
+	"glow":  1,
+	"stars":  5,
+	"requested":  5,
+	"moons":  false
+	},
+	{
+	"id":  152858865,
+	"name":  "Lighthouse",
+	"after":  [
+	153775644,
+	151074155
+	],
+	"side":  0,
+	"x":  11.147373,
+	"y":  -116.24936,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  6,
+	"moons":  false
+	},
+	{
+	"id":  151831134,
+	"name":  "Kon1X",
+	"after":  [
+	152858865,
+	153275632
+	],
+	"side":  0,
+	"x":  -23.019518,
+	"y":  -146.01323,
+	"face":  4,
+	"glow":  2,
+	"stars":  7,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  154124086,
+	"name":  "Oxeye Daisy",
+	"after":  [
+	151831134
+	],
+	"side":  0,
+	"x":  -42.52896,
+	"y":  -183.80698,
+	"face":  5,
+	"glow":  1,
+	"stars":  8,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  153236414,
+	"name":  "Koshka",
+	"after":  [
+	154124086
+	],
+	"side":  0,
+	"x":  -67.36737,
+	"y":  -227.38837,
+	"face":  5,
+	"glow":  0,
+	"stars":  9,
+	"requested":  8,
+	"moons":  false
+	},
+	{
+	"id":  153235018,
+	"name":  "ONE DAY",
+	"after":  [
+	153236414
+	],
+	"side":  0,
+	"x":  -98.25173,
+	"y":  -267.76495,
+	"face":  7,
+	"glow":  1,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  151914229,
+	"name":  "Flatline",
+	"after":  [
+	153235018
+	],
+	"side":  0,
+	"x":  -120.644966,
+	"y":  -308.65103,
+	"face":  8,
+	"glow":  4,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  151948564,
+	"name":  "Peace in Pandemonium",
+	"after":  [
+	151914229
+	],
+	"side":  0,
+	"x":  -158.84866,
+	"y":  -354.07297,
+	"face":  6,
+	"glow":  2,
+	"stars":  10,
+	"requested":  10,
+	"moons":  false
+	},
+	{
+	"id":  31280642,
+	"name":  "LETs  RUN",
+	"after":  [
+
+	],
+	"side":  0,
+	"x":  7.067047,
+	"y":  13.866699,
+	"face":  2,
+	"glow":  2,
+	"stars":  3,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  153275632,
+	"name":  "Last Caverns",
+	"after":  [
+	153775644,
+	151074155
+	],
+	"side":  -1,
+	"x":  -40.40769,
+	"y":  -100.8767,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  7,
+	"moons":  false
+	},
+	{
+	"id":  129360596,
+	"name":  "St Elmos Fire",
+	"after":  [
+	151074155,
+	137649238,
+	153775644
+	],
+	"side":  -1,
+	"x":  -104.23346,
+	"y":  -19.331099,
+	"face":  4,
+	"glow":  1,
+	"stars":  6,
+	"requested":  6,
+	"moons":  false
+	},
+	{
+	"id":  152866018,
+	"name":  "Gear Frost II",
+	"after":  [
+	153775644,
+	154105466
+	],
+	"side":  0,
+	"x":  61.445835,
+	"y":  -68.093,
+	"face":  4,
+	"glow":  2,
+	"stars":  6,
+	"requested":  5,
+	"moons":  false
+	}
+	]
+}
