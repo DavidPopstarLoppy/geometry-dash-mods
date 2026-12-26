@@ -224,6 +224,8 @@ void plan::saveAll() {
 	if (!canEdit()) return;
 	for (int path = 0; path < PATH_COUNT; path++) save(path, paths()[path]);
 	shareLevelIDs(paths());
+	// Geode normally waits until the game closes. Saving now lets the map upload while you play.
+	if (auto saved = Mod::get()->saveData(); saved.isErr()) log::warn("Couldn't save the map: {}", saved.unwrapErr());
 }
 
 static PlanLevel newLevel(GJGameLevel* level) {
