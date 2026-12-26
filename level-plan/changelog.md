@@ -1,3 +1,7 @@
+# v2.11.0
+
+- An info button under your Level Plan Exp explains how to get more.
+
 # v2.10.1
 
 - Levels you already beat are locked until you unlock them. They still give exp right away.

@@ -125,6 +125,19 @@ bool PlanLayer::init() {
 	m_specificButton->setVisible(m_general);
 	m_otherPosition = m_map->getPosition();
 
+	// The info button, under the exp.
+	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	infoPicture->setScale(.7f);
+	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
+		FLAlertLayer::create(nullptr, "Level Plan Exp",
+			"Beat a level that's in the Level Plan to get <cg>1 exp</c> for each <cy>star</c> or <cy>moon</c> it gives.\n"
+			"Levels you <cg>already beat</c> count too, even if they're locked here.\n"
+			"Each level only gives exp <cy>once</c>. <cr>Skipping</c> a level and <cr>unrated</c> levels don't give any.",
+			"OK", nullptr, 360)->show();
+	});
+	info->setPosition({ winSize.width - 22, winSize.height - 40 });
+	menu->addChild(info);
+
 	this->setTouchEnabled(true);
 	this->setMouseEnabled(true);
 	this->setKeypadEnabled(true);
