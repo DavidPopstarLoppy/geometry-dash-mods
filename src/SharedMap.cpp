@@ -31,6 +31,14 @@ std::optional<matjson::Value> sharedmap::check(const std::string& text) {
 			levels++;
 		}
 	}
+	// Maps from before v2.7.0 don't have the General one.
+	if (map.contains("path-3")) {
+		if (!map["path-3"].isArray()) return std::nullopt;
+		for (auto& level : map["path-3"]) {
+			if (!level.isObject() || level["id"].asInt().unwrapOr(0) <= 0) return std::nullopt;
+			levels++;
+		}
+	}
 	if (levels == 0) return std::nullopt;
 	return map;
 }

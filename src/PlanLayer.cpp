@@ -107,6 +107,23 @@ bool PlanLayer::init() {
 
 	addBackButton(this);
 
+	// The button that switches maps, between the back button and the title.
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	this->addChild(menu, 5);
+	auto addSwitch = [&](const char* name, const char* background) {
+		auto picture = ButtonSprite::create(name, "goldFont.fnt", background, .8f);
+		picture->setScale(.65f);
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->switchMap(); });
+		button->setPosition({ 108, winSize.height - 20 });
+		menu->addChild(button);
+		return button;
+	};
+	m_generalButton = addSwitch("General", "GJ_button_01.png");
+	m_specificButton = addSwitch("Specific", "GJ_button_02.png");
+	m_specificButton->setVisible(false);
+	m_otherPosition = m_map->getPosition();
+
 	this->setTouchEnabled(true);
 	this->setMouseEnabled(true);
 	this->setKeypadEnabled(true);
@@ -123,6 +140,26 @@ void PlanLayer::onEnter() {
 	plan::updateFaces();
 	m_exp->setString(fmt::format("Level Plan Exp: {}", plan::exp()).c_str());
 	this->drawMap();
+}
+
+// Shows the other map. Each one remembers where you were looking.
+void PlanLayer::switchMap() {
+	m_general = !m_general;
+	m_connecting = 0;
+	auto position = m_map->getPosition();
+	float zoom = m_map->getScale();
+	m_map->setPosition(m_otherPosition);
+	m_map->setScale(m_otherZoom);
+	m_otherPosition = position;
+	m_otherZoom = zoom;
+
+	m_generalButton->setVisible(!m_general);
+	m_specificButton->setVisible(m_general);
+	this->drawMap();
+}
+
+bool PlanLayer::isShowing(int path) {
+	return plan::isGeneral(path) == m_general;
 }
 
 void PlanLayer::keyBackClicked() {
@@ -230,6 +267,7 @@ void PlanLayer::moveMap(CCPoint amount) {
 	// Stop you from getting lost: only go as far as the furthest level.
 	float left = -100, right = 100, bottom = -100, top = 100;
 	for (int path = 0; path < PATH_COUNT; path++) {
+		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			left = std::min(left, level.spot.x);
 			right = std::max(right, level.spot.x);
@@ -268,14 +306,24 @@ void PlanLayer::drawMap() {
 
 	this->drawLines();
 	for (int path = 0; path < PATH_COUNT; path++) {
+		if (!this->isShowing(path)) continue;
 		auto& start = places::start(path);
-		auto title = CCLabelBMFont::create(plan::PATHS[path], "bigFont.fnt");
-		title->setPosition(point(start.title));
-		title->setScale(.35f);
-		m_map->addChild(title, 1);
+		if (!plan::isGeneral(path)) {
+			auto title = CCLabelBMFont::create(plan::PATHS[path], "bigFont.fnt");
+			title->setPosition(point(start.title));
+			title->setScale(.35f);
+			m_map->addChild(title, 1);
+		}
 
 		for (auto& level : plan::levels(path)) this->drawFace(level);
 		if (!plan::levels(path).empty()) continue;
+
+		if (plan::isGeneral(path) && !plan::canEdit()) {
+			auto empty = CCLabelBMFont::create("No levels here yet!", "bigFont.fnt");
+			empty->setScale(.4f);
+			m_map->addChild(empty, 1);
+			continue;
+		}
 
 		// An empty path still shows where it starts.
 		auto plus = CCSprite::createWithSpriteFrameName("GJ_plusBtn_001.png");
@@ -296,6 +344,7 @@ void PlanLayer::drawMap() {
 void PlanLayer::drawLines() {
 	m_lines->clear();
 	for (int path = 0; path < PATH_COUNT; path++) {
+		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			for (int id : level.after) {
 				auto before = plan::find(id);
@@ -309,6 +358,7 @@ void PlanLayer::drawLines() {
 
 	auto dark = ccColor4F { BACKGROUND.r / 255.f, BACKGROUND.g / 255.f, BACKGROUND.b / 255.f, 1 };
 	for (int path = 0; path < PATH_COUNT; path++) {
+		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			// Green ring = beaten, pink ring = skipped.
 			bool unlocked = plan::isUnlocked(level);
@@ -378,6 +428,7 @@ int PlanLayer::levelUnderMouse() {
 	float closest = FACE_SIZE / 2 + 3;
 	int found = 0;
 	for (int path = 0; path < PATH_COUNT; path++) {
+		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			float distance = ccpDistance(mouse, point(level.spot));
 			if (distance > closest) continue;
@@ -484,11 +535,11 @@ void PlanLayer::openSearch() {
 
 void PlanLayer::pick(GJGameLevel* level) {
 	std::string name = level->m_levelName;
-	if (plan::find(level->m_levelID.value())) {
-		Notification::create(fmt::format("{} is already in your Level Plan!", name), NotificationIcon::Error)->show();
+	if (int path = plan::pathOf(level->m_levelID.value()); path != -1) {
+		Notification::create(fmt::format("{} is already in {}!", name, plan::PATHS[path]), NotificationIcon::Error)->show();
 		return;
 	}
-	plan::addAt(m_newSpot, level);
+	plan::addAt(m_newSpot, level, m_general);
 	Notification::create(fmt::format("Added {}!", name), NotificationIcon::Success)->show();
 	this->returnFromSearch();
 }

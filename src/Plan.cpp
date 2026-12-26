@@ -89,6 +89,16 @@ static links::Levels everyLevel(Paths& all) {
 	return levels;
 }
 
+// The levels that are on the same map as this path.
+static links::Levels sameMap(Paths& all, int path) {
+	links::Levels levels;
+	for (int other = 0; other < PATH_COUNT; other++) {
+		if (plan::isGeneral(other) != plan::isGeneral(path)) continue;
+		for (auto& level : all[other]) levels.push_back(&level);
+	}
+	return levels;
+}
+
 // The Pack Opener mod reads this to know which levels are on the map.
 static void shareLevelIDs(Paths& all) {
 	std::vector<int> ids;
@@ -97,16 +107,16 @@ static void shareLevelIDs(Paths& all) {
 }
 
 // Finds an empty spot near another one, away from everything else on the map.
-static places::Spot findSpot(Paths& all, const PlanLevel& level, places::Spot from, float direction) {
+static places::Spot findSpot(Paths& all, int onPath, const PlanLevel& level, places::Spot from, float direction) {
 	std::vector<places::Spot> taken;
 	std::vector<places::Line> lines;
-	for (int path = 0; path < PATH_COUNT; path++) {
+	for (int path = 0; path < plan::GENERAL && !plan::isGeneral(onPath); path++) {
 		// Keep the names and the first spots clear.
 		auto& start = places::start(path);
 		for (int x : { -30, 0, 30 }) taken.push_back({ start.title.x + x, start.title.y });
 		taken.push_back(start.first);
 	}
-	auto levels = everyLevel(all);
+	auto levels = sameMap(all, onPath);
 	for (auto other : levels) {
 		if (!other->placed || other->id == level.id) continue;
 		taken.push_back(other->spot);
@@ -121,20 +131,20 @@ static places::Spot findSpot(Paths& all, const PlanLevel& level, places::Spot fr
 // Places a level next to the one before it.
 static void place(Paths& all, int path, PlanLevel& level) {
 	auto& start = places::start(path);
-	auto levels = everyLevel(all);
+	auto levels = sameMap(all, path);
 	auto before = level.after.empty() ? nullptr : links::find(levels, level.after[0]);
 
 	if (before && before->placed) {
 		auto direction = start.direction;
 		auto previous = before->after.empty() ? nullptr : links::find(levels, before->after[0]);
 		if (previous && previous->placed) direction = places::directionTo(previous->spot, before->spot);
-		level.spot = findSpot(all, level, before->spot, direction);
+		level.spot = findSpot(all, path, level, before->spot, direction);
 	}
 	else {
 		bool startTaken = std::ranges::any_of(levels, [&](auto other) {
 			return other->placed && std::hypot(other->spot.x - start.first.x, other->spot.y - start.first.y) < 30;
 		});
-		level.spot = startTaken ? findSpot(all, level, start.first, start.direction) : start.first;
+		level.spot = startTaken ? findSpot(all, path, level, start.first, start.direction) : start.first;
 	}
 	level.placed = true;
 }
@@ -261,7 +271,7 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 			direction = places::directionTo(before->spot, other->spot);
 			std::ranges::replace(other->after, after, fresh.id);
 		}
-		fresh.spot = findSpot(all, fresh, before->spot, direction);
+		fresh.spot = findSpot(all, path, fresh, before->spot, direction);
 		fresh.placed = true;
 		list.push_back(fresh);
 	}
@@ -270,7 +280,7 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 		auto first = std::ranges::find_if(list, [](auto& other) { return other.after.empty(); });
 		if (first == list.end()) place(all, path, fresh);
 		else {
-			fresh.spot = findSpot(all, fresh, first->spot, places::start(path).direction + 180);
+			fresh.spot = findSpot(all, path, fresh, first->spot, places::start(path).direction + 180);
 			fresh.placed = true;
 			first->after = { fresh.id };
 		}
@@ -279,14 +289,14 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 	saveAll();
 }
 
-void plan::addAt(places::Spot spot, GJGameLevel* level) {
+void plan::addAt(places::Spot spot, GJGameLevel* level, bool general) {
 	if (!canEdit()) return;
 	auto fresh = newLevel(level);
 	if (find(fresh.id)) return;
 	fresh.spot = spot;
 	fresh.placed = true;
 
-	int closest = 0;
+	int closest = general ? GENERAL : 0;
 	float best = 1e9f;
 	auto check = [&](int path, places::Spot other) {
 		float distance = std::hypot(other.x - spot.x, other.y - spot.y);
@@ -294,7 +304,7 @@ void plan::addAt(places::Spot spot, GJGameLevel* level) {
 		best = distance;
 		closest = path;
 	};
-	for (int path = 0; path < PATH_COUNT; path++) {
+	for (int path = 0; path < GENERAL && !general; path++) {
 		check(path, places::start(path).first);
 		for (auto& other : paths()[path]) check(path, other.spot);
 	}

@@ -20,6 +20,13 @@ protected:
 	cocos2d::CCDrawNode* m_ring = nullptr;       // the white ring around the level under the mouse
 	cocos2d::CCNode* m_nameTag = nullptr;
 	cocos2d::CCLabelBMFont* m_exp = nullptr;
+
+	// There are two maps, and one shows at a time.
+	bool m_general = false;
+	cocos2d::CCNode* m_generalButton = nullptr;
+	cocos2d::CCNode* m_specificButton = nullptr;
+	cocos2d::CCPoint m_otherPosition; // where you were looking on the other map
+	float m_otherZoom = 1;
 	std::unordered_map<int, cocos2d::CCNode*> m_faces;
 
 	// These are level IDs, or 0.
@@ -50,6 +57,8 @@ protected:
 	bool rightClick(float x, float y) override;
 
 	void moveMap(cocos2d::CCPoint amount);
+	void switchMap();
+	bool isShowing(int path);
 	void drawMap();
 	void drawLines();
 	void drawFace(const plan::PlanLevel& level);
