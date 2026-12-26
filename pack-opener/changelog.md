@@ -1,3 +1,7 @@
+# v1.15.0
+
+- The Trained button works together with Normal, Compressed and Ultra Compressed.
+
 # v1.14.0
 
 - You can fuse trained things! You pick which 3, and their Dojo training gets averaged and rounded up.

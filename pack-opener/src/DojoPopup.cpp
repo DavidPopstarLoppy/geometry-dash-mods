@@ -156,10 +156,10 @@ void DojoPickPopup::trainedPicked(int id) {
 	if (dojo::putBack(m_spot, id)) this->onClose(nullptr);
 }
 
-TrainedPopup* TrainedPopup::create(int pack, int item, std::function<void(int id)> picked) {
+TrainedPopup* TrainedPopup::create(packs::Thing thing, std::function<void(int id)> picked) {
 	auto popup = new TrainedPopup();
 	popup->m_picked = std::move(picked);
-	if (popup->init(pack, item)) {
+	if (popup->init(thing)) {
 		popup->autorelease();
 		return popup;
 	}
@@ -167,12 +167,11 @@ TrainedPopup* TrainedPopup::create(int pack, int item, std::function<void(int id
 	return nullptr;
 }
 
-bool TrainedPopup::init(int pack, int item) {
+bool TrainedPopup::init(packs::Thing thing) {
 	if (!Popup::init(400, 250)) return false;
-	m_pack = pack;
-	m_item = item;
+	m_thing = thing;
 	this->setTitle("Which one?");
-	addText(m_mainLayer, fmt::format("You trained more than one {}!", packs::get({ pack, item }).name),
+	addText(m_mainLayer, fmt::format("You trained more than one {}!", packs::name(thing)),
 		"bigFont.fnt", { 200, 207 }, 350, .4f);
 	m_page = CCNode::create();
 	m_mainLayer->addChild(m_page);
@@ -194,7 +193,7 @@ void TrainedPopup::showPage() {
 	m_page->addChild(menu);
 
 	constexpr int PER_PAGE = 10;
-	auto list = dojo::resting(m_pack, m_item);
+	auto list = dojo::resting(m_thing);
 	int count = list.size();
 	int pages = std::max((count + PER_PAGE - 1) / PER_PAGE, 1);
 	m_number = (m_number + pages) % pages;

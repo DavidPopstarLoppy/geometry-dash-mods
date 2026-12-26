@@ -36,16 +36,15 @@ protected:
 class TrainedPopup : public geode::Popup {
 public:
 	// Clicking one closes this first.
-	static TrainedPopup* create(int pack, int item, std::function<void(int id)> picked);
+	static TrainedPopup* create(packs::Thing thing, std::function<void(int id)> picked);
 
 protected:
 	std::function<void(int id)> m_picked;
 	cocos2d::CCNode* m_page = nullptr;
-	int m_pack = 0;
-	int m_item = 0;
+	packs::Thing m_thing;
 	int m_number = 0;
 
-	bool init(int pack, int item);
+	bool init(packs::Thing thing);
 	void showPage();
 	void turnPage(int direction);
 };

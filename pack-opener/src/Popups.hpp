@@ -48,7 +48,8 @@ protected:
 class ItemsPopup : public geode::Popup {
 protected:
 	int m_number = 0; // which page you're on
-	bool m_hasTrained = false; // true if there are pages for things trained in the dojo
+	bool m_hasTrained = false; // true if there's a Trained button
+	bool m_trained = false; // true while you're looking at things trained in the dojo
 	int m_kinds = 0; // how many kinds you can switch between: normal, compressed and ultra compressed
 	cocos2d::CCNode* m_page = nullptr;
 	cocos2d::CCMenu* m_items = nullptr;
@@ -57,7 +58,7 @@ protected:
 	bool init(const char* title, const char* help, int kinds);
 	int bestPage();
 	void clicked(packs::Thing thing);
-	void trainedClicked(int pack, int item);
+	void trainedClicked(packs::Thing thing);
 	void showPage();
 	void showPageSoon();
 	void onClose(cocos2d::CCObject* sender) override;

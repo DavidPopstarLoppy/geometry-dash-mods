@@ -331,15 +331,15 @@ void ItemsPopup::clicked(packs::Thing thing) {
 }
 
 // If you have more than one, ask which one.
-void ItemsPopup::trainedClicked(int pack, int item) {
-	auto list = dojo::resting(pack, item);
+void ItemsPopup::trainedClicked(packs::Thing thing) {
+	auto list = dojo::resting(thing);
 	if (list.empty()) {
 		Notification::create(
 			"You don't have a trained one! Train it in the Dojo, then take it out.", NotificationIcon::Info
 		)->show();
 	}
 	else if (list.size() == 1) this->trainedPicked(list[0].id);
-	else TrainedPopup::create(pack, item, [self = Ref(this)](int id) { self->trainedPicked(id); })->show();
+	else TrainedPopup::create(thing, [self = Ref(this)](int id) { self->trainedPicked(id); })->show();
 }
 
 // Next frame, because this redraws the button that was just clicked.
@@ -362,22 +362,19 @@ void ItemsPopup::showPage() {
 	m_items->removeAllChildren();
 
 	// The first 3 pages are the packs, then their compressed versions, then the ultra compressed ones.
-	// If there are trained pages, they come last.
+	// The Trained button works with all of them.
 	int packCount = packs::all().size();
 	int kind = m_number / packCount;
-	bool isTrained = kind == m_kinds;
+	bool isTrained = m_trained;
 	int packNumber = m_number % packCount;
 	auto& pack = packs::all()[packNumber];
 	int count = pack.items.size();
 	int found = 0;
 
 	for (int i = 0; i < count; i++) {
-		packs::Thing thing { packNumber, i, isTrained ? 0 : kind };
+		packs::Thing thing { packNumber, i, kind };
 		std::vector<dojo::Trained> trained;
-		if (isTrained) {
-			trained = dojo::resting(packNumber, i);
-			if (!trained.empty()) thing = trained[0].thing; // show the strongest one
-		}
+		if (isTrained) trained = dojo::resting(thing);
 		bool isFound = packs::found(thing);
 		if (isTrained ? !trained.empty() : isFound) found++;
 		bool bright = isTrained ? !trained.empty() : isFound && this->canUse(thing);
@@ -424,7 +421,7 @@ void ItemsPopup::showPage() {
 		}
 
 		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing, isTrained](auto) {
-			if (isTrained) this->trainedClicked(thing.pack, thing.item);
+			if (isTrained) this->trainedClicked(thing);
 			else this->clicked(thing);
 		});
 		button->setPosition(position);
@@ -438,17 +435,20 @@ void ItemsPopup::showPage() {
 	}
 
 	// A button for each kind. The one you're looking at is green.
+	// Trained turns on and off by itself, so you can see trained compressed ones.
 	int buttonCount = m_kinds + (m_hasTrained ? 1 : 0);
 	float gap = std::min(120.f, 400.f / buttonCount);
 	auto buttonX = [&](int number) { return 210 + (number - (buttonCount - 1) / 2.f) * gap; };
 	for (int other = 0; other < buttonCount; other++) {
+		bool isOn = other == m_kinds ? isTrained : other == kind;
 		auto picture = ButtonSprite::create(
-			other == m_kinds ? "Trained" : packs::kindName(other), "goldFont.fnt", other == kind ? "GJ_button_01.png" : "GJ_button_04.png", .8f
+			other == m_kinds ? "Trained" : packs::kindName(other), "goldFont.fnt", isOn ? "GJ_button_01.png" : "GJ_button_04.png", .8f
 		);
 		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
 		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, other, packCount](auto) {
 			// The same pack, but another kind.
-			m_number = other * packCount + m_number % packCount;
+			if (other == m_kinds) m_trained = !m_trained;
+			else m_number = other * packCount + m_number % packCount;
 			this->showPageSoon();
 		});
 		button->setPosition({ buttonX(other), 19 });
@@ -456,7 +456,7 @@ void ItemsPopup::showPage() {
 	}
 
 	auto title = CCLabelBMFont::create(
-		fmt::format("{}{}: {}/{}", isTrained ? "Trained " : packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
+		fmt::format("{}{}: {}/{}", (isTrained ? "Trained " : "") + packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
 	);
 	title->setScale(.6f);
 	title->setPosition({ 210, 211 });
