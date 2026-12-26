@@ -1,3 +1,7 @@
+# v1.9.1
+
+- Main levels give 2 Pack Score for each star instead of 4.
+
 # v1.9.0
 
 - After opening a pack, choose Cancel, Open again or Open max.
