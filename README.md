@@ -25,6 +25,6 @@ You need Geometry Dash 2.2091 on a Windows computer.
    - Level FARMing and Pack Opener also need **Deserved Stars**, and everything it needs.
 5. Restart the game.
 
-To update a mod, download it again and replace the old file.
+To update a mod, download it again and replace the old file. Level Plan gets new levels by itself.
 
 Each mod has a `changelog.md` that shows what changed in every version.
