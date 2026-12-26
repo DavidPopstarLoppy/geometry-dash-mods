@@ -11,7 +11,7 @@ namespace bonus {
 	constexpr int WEEKLY_TIMES = 3;
 	constexpr int EVENT_TIMES = 4;
 	constexpr int DEMON_EXTRA = 10;
-	constexpr int MAIN_LEVEL_PER_STAR = 4;
+	constexpr int MAIN_LEVEL_PER_STAR = 2;
 	constexpr int PER_MAP_COIN = 6;
 	constexpr int GAUNTLET_EXTRA = 50;
 	constexpr int LEVEL_PLAN_EXTRA = 6;
