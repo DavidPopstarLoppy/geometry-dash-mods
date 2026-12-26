@@ -1,3 +1,7 @@
+# v1.5.0
+
+- New Reset button in the battle: go back to level 1 and keep your fighters.
+
 # v1.4.0
 
 - Every fighter attacks on its own: click a fighter, then click the monster it should attack.

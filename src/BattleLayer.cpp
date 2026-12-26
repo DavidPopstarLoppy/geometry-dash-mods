@@ -143,6 +143,12 @@ void BattleLayer::refresh() {
 		: "Beat a rated level so everyone can attack! Demons count twice.";
 	addText(m_content, help, "bigFont.fnt", { winSize.width / 2, 98 }, 340, .4f);
 
+	auto resetPicture = ButtonSprite::create("Reset", "goldFont.fnt", "GJ_button_06.png", .8f);
+	resetPicture->setScale(.65f);
+	auto reset = CCMenuItemExt::createSpriteExtra(resetPicture, [this](auto) { this->askReset(); });
+	reset->setPosition({ winSize.width - reset->getScaledContentSize().width / 2 - 8, 20 });
+	m_menu->addChild(reset);
+
 	// The buffs you have, in the bottom left.
 	float y = 14;
 	auto addBuff = [&](const char* name, double times, ccColor3B color) {
@@ -319,6 +325,19 @@ void BattleLayer::clickFighter(int slot) {
 void BattleLayer::swapFighter(int slot) {
 	if (m_busy) return;
 	ChoosePopup::create(slot, [self = Ref(this)] { self->refreshSoon(); })->show();
+}
+
+void BattleLayer::askReset() {
+	if (m_busy) return;
+	createQuickPopup("Reset?",
+		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs and saved attacks, but you <cg>keep</c> your fighters and Pack Score.",
+		"Cancel", "Reset", [self = Ref(this)](auto, bool yes) {
+			if (!yes) return;
+			battle::reset();
+			self->m_chosen = -1;
+			self->refreshSoon();
+		}
+	);
 }
 
 void BattleLayer::attack(int monster) {

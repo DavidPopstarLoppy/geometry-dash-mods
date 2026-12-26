@@ -109,6 +109,13 @@ void battle::addAttacks(int amount) {
 	save();
 }
 
+void battle::reset() {
+	// The fighters are saved somewhere else, so they don't change.
+	current() = {};
+	rules::start(current());
+	save();
+}
+
 std::string battle::bigText(double number) {
 	const char* endings[] = { "", "K", "M", "B", "T", "Qa", "Qi" };
 	if (number < 10000) return packs::text(number);

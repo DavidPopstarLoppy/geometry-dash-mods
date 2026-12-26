@@ -35,4 +35,5 @@ protected:
 	void showHit(int slot, int monster, rules::Turn turn);
 	void clickFighter(int slot);
 	void swapFighter(int slot);
+	void askReset();
 };

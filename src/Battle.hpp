@@ -21,6 +21,7 @@ namespace battle {
 
 	rules::Turn attack(int slot, int monster);
 	void addAttacks(int amount); // for every fighter
+	void reset(); // back to level 1, but your fighters stay
 
 	// Like "12.5", or "1.5M" for really big numbers.
 	std::string bigText(double number);
