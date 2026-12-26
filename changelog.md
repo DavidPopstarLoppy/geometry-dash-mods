@@ -1,3 +1,7 @@
+# v1.10.2
+
+- Picking a fighter has a Compressed button, like the Collection.
+
 # v1.10.1
 
 - Works with the new Level Plan.
