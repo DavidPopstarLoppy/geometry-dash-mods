@@ -394,15 +394,30 @@ int plan::exp() {
 	return Mod::get()->getSavedValue<int>("exp");
 }
 
-int plan::earnExp(GJGameLevel* level) {
-	int id = level->m_levelID.value();
-	int stars = level->m_stars.value();
-	if (stars <= 0 || (!find(id, false) && !find(id, true))) return 0;
-
+// Pays for a level, if it hasn't been paid for yet. Gives back how much.
+static int payExp(int id, int stars) {
+	if (stars <= 0) return 0;
 	auto paid = Mod::get()->getSavedValue<std::vector<int>>("exp-levels");
 	if (std::ranges::find(paid, id) != paid.end()) return 0;
 	paid.push_back(id);
 	Mod::get()->setSavedValue("exp-levels", paid);
-	Mod::get()->setSavedValue("exp", exp() + stars);
+	Mod::get()->setSavedValue("exp", plan::exp() + stars);
 	return stars;
+}
+
+int plan::earnExp(GJGameLevel* level) {
+	int id = level->m_levelID.value();
+	if (!find(id, false) && !find(id, true)) return 0;
+	return payExp(id, level->m_stars.value());
+}
+
+void plan::claimExp() {
+	int amount = 0;
+	for (auto level : everyLevel(paths())) {
+		if (isBeaten(level->id)) amount += payExp(level->id, level->stars);
+	}
+	if (amount == 0) return;
+	Notification::create(
+		fmt::format("+{} Level Plan Exp for levels you already beat!", amount), NotificationIcon::Success, 2.5f
+	)->show();
 }

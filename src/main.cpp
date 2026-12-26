@@ -32,6 +32,7 @@ static CCNode* planButtonPicture() {
 static void addLevel(GJGameLevel* level, int path, int after, plan::Where where) {
 	plan::add(path, after, where, level);
 	Notification::create(fmt::format("Added to {}!", plan::PATHS[path]), NotificationIcon::Success)->show();
+	plan::claimExp();
 }
 
 // Asks which level the new one should go after, then which side. Shows 4 choices at a time.

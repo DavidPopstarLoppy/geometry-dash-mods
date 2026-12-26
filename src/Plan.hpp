@@ -69,4 +69,7 @@ namespace plan {
 	// Call this when you beat a level. Gives back how much exp you got.
 	// Each level only pays once.
 	int earnExp(GJGameLevel* level);
+
+	// Gives exp for levels on the maps that were already beaten, even if they're locked, and says so.
+	void claimExp();
 }
