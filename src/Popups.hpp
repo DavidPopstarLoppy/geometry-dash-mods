@@ -3,18 +3,36 @@
 #include <Geode/ui/Popup.hpp>
 #include <functional>
 
-// The pack shakes, then shows what you got.
+// The pack shakes, then shows what you got and asks if you want to open more.
 class OpenPopup : public geode::Popup {
 public:
-	static OpenPopup* create(packs::Thing thing, bool isNew);
+	static OpenPopup* create(
+		packs::Thing thing, bool isNew, std::function<void()> again, std::function<void()> max
+	);
 
 protected:
 	packs::Thing m_thing;
 	bool m_isNew = false;
+	std::function<void()> m_again;
+	std::function<void()> m_max;
 	cocos2d::CCNode* m_picture = nullptr;
 
 	bool init(packs::Thing thing, bool isNew);
 	void reveal();
+	void addButtons();
+};
+
+// Shows everything you got from opening lots of packs at once.
+class MaxPopup : public geode::Popup {
+public:
+	struct Got {
+		int amount = 0;
+		bool isNew = false;
+	};
+	static MaxPopup* create(int pack, const std::vector<Got>& got, int count);
+
+protected:
+	bool init(int pack, const std::vector<Got>& got, int count);
 };
 
 // All the ways to get Pack Score.

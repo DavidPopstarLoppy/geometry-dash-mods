@@ -132,6 +132,14 @@ void BattleLayer::refresh() {
 	attacks->setAnchorPoint({ 1, .5f });
 	if (ready > 0) attacks->setColor({ 120, 255, 120 });
 
+	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	infoPicture->setScale(.8f);
+	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
+		FLAlertLayer::create("Attacks", "You can attack once you beat a level", "OK")->show();
+	});
+	info->setPosition({ winSize.width - 22, winSize.height - 44 });
+	m_menu->addChild(info);
+
 	if (now.choosing) this->drawBuffs();
 	else this->drawMonsters();
 	this->drawTeam();
