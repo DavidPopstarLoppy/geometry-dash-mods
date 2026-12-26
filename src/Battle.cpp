@@ -9,7 +9,11 @@ rules::Battle& battle::current() {
 		auto mod = Mod::get();
 		rules::Battle found;
 		found.level = std::max(mod->getSavedValue<int>("battle-level", 1), 1);
-		found.attacks = mod->getSavedValue<int>("battle-attacks");
+		// Before v1.4.0 the whole team shared one number.
+		int shared = mod->getSavedValue<int>("battle-attacks");
+		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+			found.attacks[slot] = mod->getSavedValue<int>(fmt::format("battle-attacks-{}", slot), shared);
+		}
 		found.attackBuffs = mod->getSavedValue<int>("battle-attack-buffs");
 		found.scoreBuffs = mod->getSavedValue<int>("battle-score-buffs");
 		found.healthBuffs = mod->getSavedValue<int>("battle-health-buffs");
@@ -25,7 +29,9 @@ void battle::save() {
 	auto mod = Mod::get();
 	auto& now = current();
 	mod->setSavedValue("battle-level", now.level);
-	mod->setSavedValue("battle-attacks", now.attacks);
+	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+		mod->setSavedValue(fmt::format("battle-attacks-{}", slot), now.attacks[slot]);
+	}
 	mod->setSavedValue("battle-attack-buffs", now.attackBuffs);
 	mod->setSavedValue("battle-score-buffs", now.scoreBuffs);
 	mod->setSavedValue("battle-health-buffs", now.healthBuffs);
@@ -78,22 +84,28 @@ int battle::spare(Thing thing, int slot) {
 	return amount;
 }
 
-rules::Turn battle::attack(int monster) {
-	std::vector<double> team;
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
-		auto thing = fighter(slot);
-		team.push_back(thing ? packs::damage(*thing) : 0);
-	}
-	if (!hasTeam()) return {};
+int battle::attacks(int slot) {
+	return fighter(slot) ? current().attacks[slot] : 0;
+}
 
-	auto turn = rules::attack(current(), monster, team);
+int battle::allAttacks() {
+	int total = 0;
+	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) total += attacks(slot);
+	return total;
+}
+
+rules::Turn battle::attack(int slot, int monster) {
+	auto thing = fighter(slot);
+	if (!thing) return {};
+	auto turn = rules::attack(current(), slot, monster, packs::damage(*thing));
+	if (!turn.hit) return turn;
 	if (turn.won) packs::addScore(turn.reward);
 	save();
 	return turn;
 }
 
 void battle::addAttacks(int amount) {
-	current().attacks += amount;
+	for (int& attacks : current().attacks) attacks += amount;
 	save();
 }
 

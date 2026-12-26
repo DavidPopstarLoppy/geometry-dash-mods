@@ -17,7 +17,9 @@ protected:
 	cocos2d::CCNode* m_content = nullptr;
 	cocos2d::CCMenu* m_menu = nullptr;
 	std::vector<Monster> m_monsters;
-	bool m_busy = false; // true while your team is attacking
+	cocos2d::CCMenu* m_swapMenu = nullptr;
+	int m_chosen = -1;   // the fighter you clicked, or -1
+	bool m_busy = false; // true while a fighter is attacking
 
 	bool init() override;
 	void keyBackClicked() override;
@@ -30,6 +32,7 @@ protected:
 	void showHealth(int monster, double hp);
 
 	void attack(int monster);
-	void showHit(rules::Hit hit);
-	void chooseFighter(int slot);
+	void showHit(int slot, int monster, rules::Turn turn);
+	void clickFighter(int slot);
+	void swapFighter(int slot);
 };

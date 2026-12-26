@@ -1,3 +1,8 @@
+# v1.4.0
+
+- Every fighter attacks on its own: click a fighter, then click the monster it should attack.
+- The small button on a fighter's corner swaps it for someone else.
+
 # v1.3.3
 
 - Fixed not being able to click things in the Collection, Fuse and fighter windows.

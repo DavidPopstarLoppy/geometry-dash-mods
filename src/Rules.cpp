@@ -43,22 +43,16 @@ void rules::start(Battle& battle) {
 	battle.health = battle.fullHealth();
 }
 
-rules::Turn rules::attack(Battle& battle, int monster, const std::vector<double>& team) {
+rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damage) {
 	Turn turn;
-	int count = battle.health.size();
-	if (battle.choosing || battle.attacks < 1 || team.empty()) return turn;
-	if (monster < 0 || monster >= count || battle.health[monster] <= 0) return turn;
-	battle.attacks--;
+	if (battle.choosing || damage <= 0) return turn;
+	if (fighter < 0 || fighter >= TEAM_SIZE || battle.attacks[fighter] < 1) return turn;
+	if (monster < 0 || monster >= static_cast<int>(battle.health.size()) || battle.health[monster] <= 0) return turn;
 
-	for (int fighter = 0; fighter < static_cast<int>(team.size()); fighter++) {
-		if (team[fighter] <= 0) continue; // an empty spot
-		for (int i = 0; i < count && battle.health[monster] <= 0; i++) monster = (monster + 1) % count;
-		if (battle.health[monster] <= 0) break; // they're all beaten
-
-		double damage = tidy(team[fighter] * battle.attackTimes());
-		battle.health[monster] = std::max(tidy(battle.health[monster] - damage), 0.0);
-		turn.hits.push_back({ fighter, monster, damage, battle.health[monster] });
-	}
+	battle.attacks[fighter]--;
+	turn.hit = true;
+	turn.damage = tidy(damage * battle.attackTimes());
+	turn.left = battle.health[monster] = std::max(tidy(battle.health[monster] - turn.damage), 0.0);
 
 	for (double hp : battle.health) {
 		if (hp > 0) return turn;

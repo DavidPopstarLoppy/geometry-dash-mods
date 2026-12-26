@@ -112,6 +112,12 @@ void BattleLayer::refresh() {
 	m_menu = CCMenu::create();
 	m_menu->setPosition({ 0, 0 });
 	m_content->addChild(m_menu);
+	m_swapMenu = CCMenu::create();
+	m_swapMenu->setPosition({ 0, 0 });
+	m_content->addChild(m_swapMenu, 5);
+
+	int ready = battle::allAttacks();
+	if (m_chosen != -1 && (now.choosing || battle::attacks(m_chosen) < 1)) m_chosen = -1;
 
 	auto title = now.choosing ? "Pick a buff!" : fmt::format("{}Level {}", now.isBoss() ? "BOSS! " : "", now.level);
 	addText(m_content, title, "goldFont.fnt", { winSize.width / 2, winSize.height - 20 }, 280, .9f);
@@ -121,10 +127,10 @@ void BattleLayer::refresh() {
 	addText(m_content, prize, "bigFont.fnt", { winSize.width / 2, winSize.height - 43 }, 280, .4f);
 
 	auto attacks = addText(
-		m_content, fmt::format("Attacks: {}", now.attacks), "bigFont.fnt", { winSize.width - 10, winSize.height - 20 }, 110, .5f
+		m_content, fmt::format("Attacks: {}", ready), "bigFont.fnt", { winSize.width - 10, winSize.height - 20 }, 110, .5f
 	);
 	attacks->setAnchorPoint({ 1, .5f });
-	if (now.attacks > 0) attacks->setColor({ 120, 255, 120 });
+	if (ready > 0) attacks->setColor({ 120, 255, 120 });
 
 	if (now.choosing) this->drawBuffs();
 	else this->drawMonsters();
@@ -132,8 +138,9 @@ void BattleLayer::refresh() {
 
 	auto help = !battle::hasTeam() ? "Click a + to pick who fights!"
 		: now.choosing ? ""
-		: now.attacks > 0 ? "Click the monster you want to attack!"
-		: "Beat rated levels to attack! Demons give 2 attacks.";
+		: m_chosen != -1 ? "Now click the monster to attack!"
+		: ready > 0 ? "Click a fighter, then click a monster!"
+		: "Beat a rated level so everyone can attack! Demons count twice.";
 	addText(m_content, help, "bigFont.fnt", { winSize.width / 2, 98 }, 340, .4f);
 
 	// The buffs you have, in the bottom left.
@@ -240,105 +247,143 @@ void BattleLayer::drawBuffs() {
 void BattleLayer::drawTeam() {
 	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
 		auto thing = battle::fighter(slot);
+		int attacks = battle::attacks(slot);
 		auto card = CCNode::create();
 		card->setContentSize({ 80, 72 });
 		card->setAnchorPoint({ .5f, .5f });
+
+		// The fighter you clicked gets a bright edge.
+		if (m_chosen == slot) {
+			auto edge = CCScale9Sprite::create("square02b_001.png");
+			edge->setContentSize({ 88, 80 });
+			edge->setPosition({ 40, 36 });
+			edge->setColor({ 255, 255, 100 });
+			card->addChild(edge, -1);
+		}
 		auto back = CCScale9Sprite::create("square02b_001.png");
 		back->setContentSize({ 80, 72 });
 		back->setPosition({ 40, 36 });
 		back->setColor(thing ? packs::rarityColor(packs::get(*thing).rarity) : ccColor3B { 0, 0, 0 });
-		back->setOpacity(150);
+		back->setOpacity(thing && attacks > 0 ? 255 : 130);
 		card->addChild(back);
 
 		if (thing) {
-			auto icon = packs::itemIcon(*thing, 40);
-			icon->setPosition({ 40, 44 });
+			auto icon = packs::itemIcon(*thing, 36);
+			icon->setPosition({ 40, 46 });
 			card->addChild(icon);
 			double damage = packs::damage(*thing) * battle::current().attackTimes();
-			addText(card, fmt::format("{} Attack", battle::bigText(damage)), "bigFont.fnt", { 40, 12 }, 70, .35f);
+			addText(card, fmt::format("{} Attack", battle::bigText(damage)), "bigFont.fnt", { 40, 20 }, 70, .35f);
+			auto left = addText(card, attacks > 0 ? fmt::format("Ready x{}", attacks) : "Waiting", "bigFont.fnt", { 40, 9 }, 70, .3f);
+			left->setColor(attacks > 0 ? ccColor3B { 120, 255, 120 } : ccColor3B { 190, 190, 190 });
 		}
 		else {
 			addText(card, "+", "bigFont.fnt", { 40, 42 }, 60, 1);
 			addText(card, "Pick", "bigFont.fnt", { 40, 12 }, 70, .35f);
 		}
 
-		auto button = CCMenuItemExt::createSpriteExtra(card, [this, slot](auto) { this->chooseFighter(slot); });
-		button->setPosition(fighterPosition(slot));
+		auto position = fighterPosition(slot);
+		auto button = CCMenuItemExt::createSpriteExtra(card, [this, slot](auto) { this->clickFighter(slot); });
+		button->setPosition(position);
 		m_menu->addChild(button);
+
+		// The little button in the corner puts someone else here.
+		if (thing) {
+			auto picture = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png");
+			picture->setScale(22 / picture->getContentSize().width);
+			auto swap = CCMenuItemExt::createSpriteExtra(picture, [this, slot](auto) { this->swapFighter(slot); });
+			swap->setPosition(position + CCPoint { 35, 31 });
+			m_swapMenu->addChild(swap);
+		}
 	}
 }
 
-void BattleLayer::chooseFighter(int slot) {
-	log::info("Clicked fighter spot {}", slot + 1);
+void BattleLayer::clickFighter(int slot) {
+	if (m_busy) return;
+	if (!battle::fighter(slot)) {
+		this->swapFighter(slot);
+		return;
+	}
+	if (battle::current().choosing) {
+		Notification::create("Pick a buff first!", NotificationIcon::Info)->show();
+		return;
+	}
+	if (battle::attacks(slot) < 1) {
+		Notification::create("Beat a rated level so this fighter can attack!", NotificationIcon::Info)->show();
+		return;
+	}
+	// Clicking the same one again lets go of it.
+	m_chosen = m_chosen == slot ? -1 : slot;
+	this->refreshSoon();
+}
+
+void BattleLayer::swapFighter(int slot) {
 	if (m_busy) return;
 	ChoosePopup::create(slot, [self = Ref(this)] { self->refreshSoon(); })->show();
 }
 
 void BattleLayer::attack(int monster) {
-	log::info("Clicked monster {}", monster + 1);
 	if (m_busy) return;
-	if (!battle::hasTeam()) {
-		Notification::create("Pick who fights first!", NotificationIcon::Info)->show();
-		return;
-	}
-	if (battle::current().attacks < 1) {
-		Notification::create("Beat a rated level to attack!", NotificationIcon::Info)->show();
+	if (m_chosen == -1) {
+		auto message = !battle::hasTeam() ? "Pick who fights first!"
+			: battle::allAttacks() > 0 ? "Click one of your fighters first!"
+			: "Beat a rated level to attack!";
+		Notification::create(message, NotificationIcon::Info)->show();
 		return;
 	}
 
+	int slot = m_chosen;
 	int level = battle::current().level;
-	auto turn = battle::attack(monster);
-	if (turn.hits.empty()) return;
+	auto turn = battle::attack(slot, monster);
+	if (!turn.hit) return;
 	m_busy = true;
+	m_chosen = -1;
 
 	// It's already saved, so this part just shows what happened.
-	auto steps = CCArray::create();
-	for (auto& hit : turn.hits) {
-		steps->addObject(CallFuncExt::create([this, hit] { this->showHit(hit); }));
-		steps->addObject(CCDelayTime::create(.45f));
-	}
-	steps->addObject(CCDelayTime::create(.45f));
-	steps->addObject(CallFuncExt::create([this, turn, level] {
-		if (turn.won) {
-			playSound("achievement_01.ogg");
-			auto icon = CCSprite::create("packs-icon.png"_spr);
-			icon->setScale(20 / icon->getContentSize().width);
-			Notification::create(
-				fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
-			)->show();
-		}
-		this->refreshSoon();
-	}));
-	this->runAction(CCSequence::create(steps));
+	this->showHit(slot, monster, turn);
+	this->runAction(CCSequence::create(
+		CCDelayTime::create(.85f),
+		CallFuncExt::create([this, turn, level] {
+			if (turn.won) {
+				playSound("achievement_01.ogg");
+				auto icon = CCSprite::create("packs-icon.png"_spr);
+				icon->setScale(20 / icon->getContentSize().width);
+				Notification::create(
+					fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
+				)->show();
+			}
+			this->refreshSoon();
+		}),
+		nullptr
+	));
 }
 
-// A fighter flies into the monster.
-void BattleLayer::showHit(rules::Hit hit) {
-	auto thing = battle::fighter(hit.fighter);
+// The fighter flies into the monster.
+void BattleLayer::showHit(int slot, int monster, rules::Turn turn) {
+	auto thing = battle::fighter(slot);
 	if (!thing) return;
-	auto target = monsterPosition(hit.monster, m_monsters.size());
+	auto target = monsterPosition(monster, m_monsters.size());
 	auto flying = packs::itemIcon(*thing, 40);
-	flying->setPosition(fighterPosition(hit.fighter));
+	flying->setPosition(fighterPosition(slot));
 	m_content->addChild(flying, 10);
 
 	flying->runAction(CCRotateBy::create(.3f, 360));
 	flying->runAction(CCSequence::create(
 		CCEaseIn::create(CCMoveTo::create(.3f, target), 2),
-		CallFuncExt::create([this, hit, target, flying] {
+		CallFuncExt::create([this, monster, turn, target, flying] {
 			flying->setVisible(false);
-			this->showHealth(hit.monster, hit.left);
-			playSound(hit.left > 0 ? "playSound_01.ogg" : "explode_11.ogg");
+			this->showHealth(monster, turn.left);
+			playSound(turn.left > 0 ? "playSound_01.ogg" : "explode_11.ogg");
 
 			auto number = addText(
-				m_content, fmt::format("-{}", battle::bigText(hit.damage)), "bigFont.fnt", target + CCPoint { 0, 30 }, 120, .8f
+				m_content, fmt::format("-{}", battle::bigText(turn.damage)), "bigFont.fnt", target + CCPoint { 0, 30 }, 120, .8f
 			);
 			number->setZOrder(11);
 			number->setColor({ 255, 90, 70 });
-			number->runAction(CCMoveBy::create(.6f, { 0, 28 }));
-			number->runAction(CCFadeOut::create(.6f));
+			number->runAction(CCMoveBy::create(.5f, { 0, 28 }));
+			number->runAction(CCFadeOut::create(.5f));
 
-			auto body = m_monsters[hit.monster].body;
-			if (hit.left > 0) {
+			auto body = m_monsters[monster].body;
+			if (turn.left > 0) {
 				body->runAction(CCSequence::create(
 					CCMoveBy::create(.04f, { 7, 0 }), CCMoveBy::create(.08f, { -14, 0 }), CCMoveBy::create(.04f, { 7, 0 }), nullptr
 				));

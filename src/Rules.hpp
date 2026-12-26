@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <vector>
 
 // The rules of the monster battle. No pictures in here, just numbers.
@@ -14,7 +15,7 @@ namespace rules {
 	struct Battle {
 		int level = 1;
 		std::vector<double> health; // what each monster has left
-		int attacks = 0;            // how many times your team can attack
+		std::array<int, TEAM_SIZE> attacks {}; // how many times each fighter can attack
 		int attackBuffs = 0;
 		int scoreBuffs = 0;
 		int healthBuffs = 0;
@@ -26,15 +27,10 @@ namespace rules {
 		bool isBoss() const { return level % 10 == 0; }
 	};
 
-	struct Hit {
-		int fighter;
-		int monster;
-		double damage;
-		double left; // the monster's HP after this hit
-	};
-
 	struct Turn {
-		std::vector<Hit> hits;
+		bool hit = false; // false if that attack isn't allowed
+		double damage = 0;
+		double left = 0;  // the monster's HP after the hit
 		bool won = false;
 		double reward = 0;
 	};
@@ -42,8 +38,8 @@ namespace rules {
 	// Brings out the monsters for this level.
 	void start(Battle& battle);
 
-	// Everyone on the team attacks once. If the monster is beaten, the others go for the next one.
-	Turn attack(Battle& battle, int monster, const std::vector<double>& team);
+	// One fighter attacks one monster.
+	Turn attack(Battle& battle, int fighter, int monster, double damage);
 
 	bool pick(Battle& battle, Buff buff);
 }

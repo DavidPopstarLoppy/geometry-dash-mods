@@ -15,8 +15,12 @@ namespace battle {
 	// How many of these you own that aren't on your team already. The slot you're changing doesn't count.
 	int spare(packs::Thing thing, int slot);
 
-	rules::Turn attack(int monster);
-	void addAttacks(int amount);
+	// How many times this fighter can attack. 0 if nobody is there.
+	int attacks(int slot);
+	int allAttacks(); // everyone's attacks together
+
+	rules::Turn attack(int slot, int monster);
+	void addAttacks(int amount); // for every fighter
 
 	// Like "12.5", or "1.5M" for really big numbers.
 	std::string bigText(double number);
