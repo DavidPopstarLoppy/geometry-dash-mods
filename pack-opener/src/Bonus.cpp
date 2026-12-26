@@ -18,6 +18,11 @@ static bool isDemon(GJGameLevel* level) {
 static bool isInLevelPlan(int levelID) {
 	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.level-plan");
 	if (!mod) return false;
+	if (mod->hasSavedValue("level-ids")) {
+		auto ids = mod->getSavedValue<std::vector<int>>("level-ids");
+		return std::ranges::find(ids, levelID) != ids.end();
+	}
+	// Level Plan versions before v2.5.0 don't have that list.
 	for (int path = 0; path < 3; path++) {
 		auto levels = mod->getSavedValue<matjson::Value>(fmt::format("path-{}", path));
 		if (!levels.isArray()) continue;

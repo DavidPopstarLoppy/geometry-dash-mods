@@ -1,3 +1,7 @@
+# v1.10.1
+
+- Works with the new Level Plan.
+
 # v1.10.0
 
 - Beating a level again doesn't give Pack Score anymore.
