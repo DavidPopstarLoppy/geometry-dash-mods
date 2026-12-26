@@ -245,3 +245,154 @@ void TrainedPopup::showPage() {
 		menu->addChild(button);
 	}
 }
+
+FusePickPopup* FusePickPopup::create(packs::Thing thing, std::function<void()> fused) {
+	auto popup = new FusePickPopup();
+	popup->m_fused = std::move(fused);
+	if (popup->init(thing)) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool FusePickPopup::init(packs::Thing thing) {
+	if (!Popup::init(400, 270)) return false;
+	m_thing = thing;
+	this->setTitle(fmt::format("Pick {} to fuse!", packs::FUSE_COUNT));
+	addText(m_mainLayer, "Their Dojo training gets averaged, and rounded up.", "bigFont.fnt", { 200, 228 }, 350, .35f);
+
+	for (auto& trained : dojo::resting(thing)) m_choices.push_back({ trained.id, trained.times });
+	for (int i = 0; i < std::min(packs::owned(thing), packs::FUSE_COUNT); i++) m_choices.push_back({});
+	// If there are only 3, you need them all.
+	if (static_cast<int>(m_choices.size()) == packs::FUSE_COUNT) {
+		for (auto& choice : m_choices) choice.chosen = true;
+	}
+
+	m_page = CCNode::create();
+	m_mainLayer->addChild(m_page);
+	this->showPage();
+	return true;
+}
+
+int FusePickPopup::chosenCount() {
+	return std::ranges::count_if(m_choices, [](auto& choice) { return choice.chosen; });
+}
+
+// Next frame, because this redraws the button that was just clicked.
+void FusePickPopup::showPageSoon() {
+	Loader::get()->queueInMainThread([self = Ref(this)] {
+		if (self->getParent()) self->showPage();
+	});
+}
+
+void FusePickPopup::showPage() {
+	m_page->removeAllChildren();
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_page->addChild(menu);
+
+	constexpr int PER_PAGE = 10;
+	int count = m_choices.size();
+	int pages = std::max((count + PER_PAGE - 1) / PER_PAGE, 1);
+	m_number = (m_number + pages) % pages;
+	int first = m_number * PER_PAGE;
+	int onPage = std::min(count - first, PER_PAGE);
+	auto color = packs::rarityColor(packs::get(m_thing).rarity);
+	auto dark = color;
+	for (GLubyte* part : { &dark.r, &dark.g, &dark.b }) *part /= 2;
+
+	for (int place = 0; place < onPage; place++) {
+		int index = first + place;
+		auto& choice = m_choices[index];
+		int inRow = std::min(onPage - place / 5 * 5, 5);
+		float y = onPage > 5 ? 184.f - place / 5 * 68 : 150.f;
+		CCPoint position(200 + (place % 5 - (inRow - 1) / 2.f) * 62, y);
+
+		auto box = CCNode::create();
+		box->setContentSize({ 50, 50 });
+		box->setAnchorPoint({ .5f, .5f });
+		// The ones you picked get a bright edge.
+		if (choice.chosen) addBack(box, { 58, 58 }, { 255, 255, 100 }, 255);
+		addBack(box, { 50, 50 }, choice.chosen ? color : dark, 255);
+		auto icon = packs::itemIcon(m_thing, 36);
+		icon->setPosition({ 25, 25 });
+		box->addChild(icon, 1);
+		auto times = addText(box, fmt::format("x{}", packs::text(choice.times)), "goldFont.fnt", { 51, 5 }, 46, .5f);
+		times->setAnchorPoint({ 1, .5f });
+		times->setZOrder(2);
+		// So you don't fuse a trained fighter by accident.
+		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+			if (choice.id == 0 || battle::trainedFighter(slot) != choice.id) continue;
+			addText(box, "On team", "bigFont.fnt", { 25, 45 }, 46, .3f)->setZOrder(2);
+		}
+
+		auto button = CCMenuItemExt::createSpriteExtra(box, [this, index](auto) { this->choose(index); });
+		button->setPosition(position);
+		menu->addChild(button);
+	}
+
+	bool ready = this->chosenCount() == packs::FUSE_COUNT;
+	if (ready) {
+		std::vector<double> all;
+		for (auto& choice : m_choices) if (choice.chosen) all.push_back(choice.times);
+		dojo::Trained result { 0, { m_thing.pack, m_thing.item, m_thing.kind + 1 }, rules::average(all) };
+		auto words = addText(m_page, fmt::format(
+			"You get: {} x{} ({} Attack)",
+			packs::name(result.thing), packs::text(result.times), battle::bigText(dojo::damage(result))
+		), "bigFont.fnt", { 200, 66 }, 360, .42f);
+		words->setColor({ 120, 255, 120 });
+	}
+	else addText(m_page, fmt::format("Picked {}/{}", this->chosenCount(), packs::FUSE_COUNT), "bigFont.fnt", { 200, 66 }, 360, .42f);
+
+	auto picture = ButtonSprite::create("Fuse", "goldFont.fnt", ready ? "GJ_button_01.png" : "GJ_button_04.png", .8f);
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->fuse(); });
+	button->setPosition({ 200, 32 });
+	menu->addChild(button);
+
+	if (pages < 2) return;
+	for (int direction : { -1, 1 }) {
+		auto arrow = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+		arrow->setScale(.8f);
+		arrow->setFlipX(direction == 1);
+		auto turn = CCMenuItemExt::createSpriteExtra(arrow, [this, direction](auto) {
+			m_number += direction;
+			this->showPageSoon();
+		});
+		turn->setPosition({ direction == 1 ? 378.f : 22.f, 150 });
+		menu->addChild(turn);
+	}
+}
+
+void FusePickPopup::choose(int index) {
+	auto& choice = m_choices[index];
+	if (!choice.chosen && this->chosenCount() >= packs::FUSE_COUNT) {
+		Notification::create(
+			fmt::format("You already picked {}! Click one to put it back.", packs::FUSE_COUNT), NotificationIcon::Info
+		)->show();
+		return;
+	}
+	choice.chosen = !choice.chosen;
+	this->showPageSoon();
+}
+
+void FusePickPopup::fuse() {
+	int left = packs::FUSE_COUNT - this->chosenCount();
+	if (left > 0) {
+		Notification::create(fmt::format("Pick {} more!", left), NotificationIcon::Info)->show();
+		return;
+	}
+	std::vector<int> ids;
+	for (auto& choice : m_choices) if (choice.chosen && choice.id != 0) ids.push_back(choice.id);
+	auto made = dojo::fuse(m_thing, ids);
+	if (!made) return;
+	FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
+	Notification::create(
+		fmt::format("You made 1 {} x{}!", packs::name(made->thing), packs::text(made->times)), packs::itemIcon(made->thing, 20), 2.5f
+	)->show();
+	// Closing deletes this popup, so copy what to do next before that.
+	auto fused = m_fused;
+	this->onClose(nullptr);
+	fused();
+}
