@@ -15,6 +15,9 @@ namespace plan {
 	// True if this is the owner's computer. Everyone else plays the owner's map and can't change it.
 	bool canEdit();
 
+	// Switches to a newer map if one was downloaded. Call this when the map isn't on the screen yet.
+	void useNewestMap();
+
 	const std::vector<PlanLevel>& levels(int path);
 
 	// Which path a level is on, or -1 if it isn't on one.
