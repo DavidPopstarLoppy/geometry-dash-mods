@@ -8,6 +8,7 @@ namespace plan {
 	struct PlanLevel {
 		int id = 0;
 		std::string name;
+		bool general = false; // which map it's on. The same level can be on both.
 		bool skipped = false;
 
 		std::vector<int> after; // the levels before this one, or empty if it's a first level

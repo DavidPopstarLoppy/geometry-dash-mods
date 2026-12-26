@@ -24,11 +24,13 @@ namespace plan {
 
 	const std::vector<PlanLevel>& levels(int path);
 
-	// Which path a level is on, or -1 if it isn't on one.
-	int pathOf(int levelID);
+	// The same level can be on both maps, so most of these need to know which map you mean.
+
+	// Which path a level is on, or -1 if it isn't on that map.
+	int pathOf(int levelID, bool general);
 
 	// The level that has this ID, or nullptr.
-	const PlanLevel* find(int levelID);
+	const PlanLevel* find(int levelID, bool general);
 
 	// Joins a new level to another one. Between puts it before everything that was already after it.
 	// If after is 0, the level goes first.
@@ -37,26 +39,27 @@ namespace plan {
 	// Puts a new level somewhere on one of the maps, not joined to anything.
 	// On the main map, it goes on the closest path.
 	void addAt(places::Spot spot, GJGameLevel* level, bool general);
-	void remove(int levelID);
+	void remove(int levelID, bool general);
 
-	bool hasLevelsAfter(int levelID);
+	bool hasLevelsAfter(int levelID, bool general);
 
 	// Moves a level on the map. Call saveAll when it's finished moving.
-	void move(int levelID, places::Spot spot);
+	void move(int levelID, bool general, places::Spot spot);
 	void saveAll();
 
 	// Joins two levels, or takes them apart if they're already joined.
 	// Gives back the level that now comes second, or nullptr if they came apart.
-	const PlanLevel* connect(int first, int second);
+	const PlanLevel* connect(int first, int second, bool general);
 
-	void setSkipped(int levelID, bool skipped);
+	void setSkipped(int levelID, bool general, bool skipped);
 
 	bool isBeaten(int levelID);
 
 	// You need to beat or skip every level on one of the ways to this one.
 	bool isUnlocked(const PlanLevel& level);
 
-	std::vector<int> lockedLevels();
+	// The ID of each locked level, and if it's on the General map.
+	std::vector<std::pair<int, bool>> lockedLevels();
 
 	// Checks the difficulties again, in case a level got a new rating.
 	void updateFaces();

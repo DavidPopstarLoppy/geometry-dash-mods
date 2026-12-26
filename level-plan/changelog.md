@@ -1,3 +1,7 @@
+# v2.8.0
+
+- The same level can be on the General map and the Specific map.
+
 # v2.7.0
 
 - There's a second map called General. The button at the top switches between General and Specific.
