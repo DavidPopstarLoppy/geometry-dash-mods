@@ -38,8 +38,8 @@ protected:
 	bool init(const char* title, const char* help, int pages);
 	int bestPage();
 	void clicked(packs::Thing thing);
-	void draw();
-	void drawSoon();
+	void showPage();
+	void showPageSoon();
 	void onClose(cocos2d::CCObject* sender) override;
 
 	virtual bool canUse(packs::Thing thing) = 0;       // things you can't use are dark

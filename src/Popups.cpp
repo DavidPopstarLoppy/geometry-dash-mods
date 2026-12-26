@@ -169,14 +169,14 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 		arrow->setFlipX(direction == 1);
 		auto button = CCMenuItemExt::createSpriteExtra(arrow, [this, direction](auto) {
 			m_number = (m_number + direction + m_pages) % m_pages;
-			this->drawSoon();
+			this->showPageSoon();
 		});
 		button->setPosition({ direction == 1 ? 396.f : 24.f, 122 });
 		menu->addChild(button);
 	}
 
 	m_number = this->bestPage();
-	this->draw();
+	this->showPage();
 	return true;
 }
 
@@ -203,9 +203,9 @@ void ItemsPopup::clicked(packs::Thing thing) {
 }
 
 // Next frame, because this redraws the button that was just clicked.
-void ItemsPopup::drawSoon() {
+void ItemsPopup::showPageSoon() {
 	Loader::get()->queueInMainThread([self = Ref(this)] {
-		if (self->getParent()) self->draw();
+		if (self->getParent()) self->showPage();
 	});
 }
 
@@ -215,7 +215,9 @@ void ItemsPopup::onClose(CCObject* sender) {
 	Popup::onClose(sender);
 }
 
-void ItemsPopup::draw() {
+// Don't call this "draw"! The game already has a draw() that runs every frame, so all the
+// buttons would be replaced before you could finish clicking one.
+void ItemsPopup::showPage() {
 	m_page->removeAllChildren();
 	m_items->removeAllChildren();
 
@@ -309,7 +311,7 @@ void CollectionPopup::picked(packs::Thing thing) {
 		Notification::create("You don't have any of these left!", NotificationIcon::Info)->show();
 		return;
 	}
-	SellPopup::create(thing, [self = Ref(this)] { self->drawSoon(); })->show();
+	SellPopup::create(thing, [self = Ref(this)] { self->showPageSoon(); })->show();
 }
 
 FusePopup* FusePopup::create(std::function<void()> closed) {
@@ -342,7 +344,7 @@ void FusePopup::picked(packs::Thing thing) {
 		if (!yes || !packs::fuse(thing)) return;
 		FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
 		Notification::create(fmt::format("You made a {}!", packs::name(result)), packs::itemIcon(result, 20), 2.5f)->show();
-		self->drawSoon();
+		self->showPageSoon();
 	});
 }
 

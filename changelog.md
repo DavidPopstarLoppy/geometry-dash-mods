@@ -1,3 +1,7 @@
+# v1.3.3
+
+- Fixed not being able to click things in the Collection, Fuse and fighter windows.
+
 # v1.3.2
 
 - Collection, Fuse and Battle open on a page with something you have.
