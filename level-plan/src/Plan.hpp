@@ -64,6 +64,13 @@ namespace plan {
 	// Checks the difficulties again, in case a level got a new rating.
 	void updateFaces();
 
+	// TRY THIS: change how much exp each demon gives!
+	constexpr int EASY_DEMON_EXP = 10;
+	constexpr int MEDIUM_DEMON_EXP = 12;
+	constexpr int HARD_DEMON_EXP = 15;
+	constexpr int INSANE_DEMON_EXP = 20;
+	constexpr int EXTREME_DEMON_EXP = 25;
+
 	int exp();
 
 	// Call this when you beat a level. Gives back how much exp you got.
