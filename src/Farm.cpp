@@ -154,7 +154,10 @@ static bool fillCan(int levelID) {
 bool farm::sell(int crop, int count) {
 	if (count < 1 || amount(crop) < count) return false;
 	change(CROPS[crop].item, -count);
-	changeMoney(count * sellPrice(crop));
+	double earned = count * sellPrice(crop);
+	changeMoney(earned);
+	// The Pack Opener mod gives Pack Score for this. It only goes up, even when you spend money.
+	Mod::get()->setSavedValue("money-from-selling", Mod::get()->getSavedValue<double>("money-from-selling") + earned);
 	return true;
 }
 
