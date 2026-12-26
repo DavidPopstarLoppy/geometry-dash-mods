@@ -37,7 +37,8 @@ bool DojoPopup::init() {
 	if (!Popup::init(360, 270)) return false;
 	this->setTitle("Dojo");
 	addText(m_mainLayer, fmt::format(
-		"Rated levels make them x{} stronger. Demons: x{}!", packs::text(rules::DOJO_LEVEL), packs::text(rules::DOJO_DEMON)
+		"Each rated level gives +{}, and demons give +{}! The max is x{}.",
+		packs::text(rules::DOJO_LEVEL), packs::text(rules::DOJO_DEMON), packs::text(rules::DOJO_MAX)
 	), "bigFont.fnt", { 180, 227 }, 330, .38f);
 	addText(m_mainLayer, "They can't fight until you take them out.", "bigFont.fnt", { 180, 20 }, 330, .35f);
 	m_page = CCNode::create();

@@ -11,8 +11,8 @@ namespace rules {
 	constexpr int TEAM_SIZE = 3;
 
 	// TRY THIS: change how fast things get stronger in the dojo!
-	constexpr double DOJO_LEVEL = 1.1;
-	constexpr double DOJO_DEMON = 1.2;
+	constexpr double DOJO_LEVEL = .1; // so x1 goes to x1.1, then x1.2, then x1.3
+	constexpr double DOJO_DEMON = .2;
 	constexpr double DOJO_MAX = 5;
 	constexpr int DOJO_SPOTS = 2;
 

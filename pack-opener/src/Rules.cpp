@@ -25,7 +25,7 @@ static double tidy(double number) {
 }
 
 double rules::train(double times, bool demon) {
-	return std::min(times * (demon ? DOJO_DEMON : DOJO_LEVEL), DOJO_MAX);
+	return std::min(tidy(times + (demon ? DOJO_DEMON : DOJO_LEVEL)), DOJO_MAX);
 }
 
 std::vector<double> Battle::fullHealth() const {
