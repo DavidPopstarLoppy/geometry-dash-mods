@@ -136,11 +136,14 @@ void BattleLayer::refresh() {
 	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
 	infoPicture->setScale(.8f);
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
-		FLAlertLayer::create("Attacks",
+		FLAlertLayer::create(nullptr, "Attacks", fmt::format(
 			"You can attack once you beat a level.\n"
 			"<cy>Rated level</c>: each fighter gets <cg>1 attack</c>.\n"
 			"<cr>Demon</c>: each fighter gets <cg>2 attacks</c>!\n"
-			"Autos and unrated levels don't give any.", "OK")->show();
+			"Autos and unrated levels don't give any.\n"
+			"If all {} fighters are from the <cy>same pack</c>, they hit <cg>x{}</c> harder!",
+			rules::TEAM_SIZE, packs::text(battle::SAME_PACK)
+		), "OK", nullptr, 360)->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 44 });
 	m_menu->addChild(info);
@@ -174,6 +177,7 @@ void BattleLayer::refresh() {
 	addBuff("Monster HP", std::pow(1 / rules::BUFF, now.healthBuffs), { 255, 150, 220 });
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
+	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
 }
 
 void BattleLayer::drawMonsters() {
