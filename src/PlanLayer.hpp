@@ -22,7 +22,7 @@ protected:
 	cocos2d::CCLabelBMFont* m_exp = nullptr;
 
 	// There are two maps, and one shows at a time.
-	bool m_general = false;
+	bool m_general = true; // it opens on the General map
 	cocos2d::CCNode* m_generalButton = nullptr;
 	cocos2d::CCNode* m_specificButton = nullptr;
 	cocos2d::CCPoint m_otherPosition; // where you were looking on the other map

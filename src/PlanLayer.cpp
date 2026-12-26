@@ -121,7 +121,8 @@ bool PlanLayer::init() {
 	};
 	m_generalButton = addSwitch("General", "GJ_button_01.png");
 	m_specificButton = addSwitch("Specific", "GJ_button_02.png");
-	m_specificButton->setVisible(false);
+	m_generalButton->setVisible(!m_general);
+	m_specificButton->setVisible(m_general);
 	m_otherPosition = m_map->getPosition();
 
 	this->setTouchEnabled(true);
