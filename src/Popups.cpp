@@ -152,6 +152,9 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 
 	m_page = CCNode::create();
 	m_mainLayer->addChild(m_page);
+	m_items = CCMenu::create();
+	m_items->setPosition({ 0, 0 });
+	m_mainLayer->addChild(m_items);
 	auto words = CCLabelBMFont::create(help, "bigFont.fnt");
 	words->limitLabelWidth(380, .35f, .1f);
 	words->setPosition({ 210, 16 });
@@ -172,8 +175,31 @@ bool ItemsPopup::init(const char* title, const char* help, int pages) {
 		menu->addChild(button);
 	}
 
+	m_number = this->bestPage();
 	this->draw();
 	return true;
+}
+
+// The first page with something you can use, or the first page with something you've found.
+int ItemsPopup::bestPage() {
+	int packCount = packs::all().size();
+	int best = -1;
+	for (int page = 0; page < m_pages; page++) {
+		for (int i = 0; i < static_cast<int>(packs::all()[page % packCount].items.size()); i++) {
+			packs::Thing thing { page % packCount, i, page >= packCount };
+			if (!packs::found(thing)) continue;
+			if (this->canUse(thing)) return page;
+			if (best == -1) best = page;
+		}
+	}
+	return std::max(best, 0);
+}
+
+// Every click does something, so you always know why you can't use a thing.
+void ItemsPopup::clicked(packs::Thing thing) {
+	log::info("Clicked {}, you have {}", packs::name(thing), packs::owned(thing));
+	if (packs::found(thing)) this->picked(thing);
+	else Notification::create("You haven't found this one yet!", NotificationIcon::Info)->show();
 }
 
 // Next frame, because this redraws the button that was just clicked.
@@ -191,9 +217,7 @@ void ItemsPopup::onClose(CCObject* sender) {
 
 void ItemsPopup::draw() {
 	m_page->removeAllChildren();
-	auto menu = CCMenu::create();
-	menu->setPosition({ 0, 0 });
-	m_page->addChild(menu);
+	m_items->removeAllChildren();
 
 	// The first 3 pages are the packs, and the next 3 are their compressed versions.
 	int packCount = packs::all().size();
@@ -247,10 +271,9 @@ void ItemsPopup::draw() {
 			box->addChild(mystery, 1);
 		}
 
-		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing](auto) { this->picked(thing); });
+		auto button = CCMenuItemExt::createSpriteExtra(box, [this, thing](auto) { this->clicked(thing); });
 		button->setPosition(position);
-		button->setEnabled(isFound);
-		menu->addChild(button);
+		m_items->addChild(button);
 
 		auto name = CCLabelBMFont::create(isFound ? pack.items[i].name : "???", "bigFont.fnt");
 		name->limitLabelWidth(48, .3f, .1f);

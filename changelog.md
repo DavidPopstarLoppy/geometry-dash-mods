@@ -1,3 +1,8 @@
+# v1.3.2
+
+- Collection, Fuse and Battle open on a page with something you have.
+- Clicking something you haven't found yet tells you so.
+
 # v1.3.1
 
 - Fixed picking fighters and selling not showing up on the screen.

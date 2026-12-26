@@ -32,9 +32,12 @@ protected:
 	int m_number = 0; // which page you're on
 	int m_pages = 0;
 	cocos2d::CCNode* m_page = nullptr;
+	cocos2d::CCMenu* m_items = nullptr;
 	std::function<void()> m_closed;
 
 	bool init(const char* title, const char* help, int pages);
+	int bestPage();
+	void clicked(packs::Thing thing);
 	void draw();
 	void drawSoon();
 	void onClose(cocos2d::CCObject* sender) override;

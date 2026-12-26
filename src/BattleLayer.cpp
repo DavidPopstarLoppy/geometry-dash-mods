@@ -269,11 +269,13 @@ void BattleLayer::drawTeam() {
 }
 
 void BattleLayer::chooseFighter(int slot) {
+	log::info("Clicked fighter spot {}", slot + 1);
 	if (m_busy) return;
 	ChoosePopup::create(slot, [self = Ref(this)] { self->refreshSoon(); })->show();
 }
 
 void BattleLayer::attack(int monster) {
+	log::info("Clicked monster {}", monster + 1);
 	if (m_busy) return;
 	if (!battle::hasTeam()) {
 		Notification::create("Pick who fights first!", NotificationIcon::Info)->show();
