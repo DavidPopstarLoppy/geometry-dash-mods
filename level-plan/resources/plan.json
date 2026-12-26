@@ -1,5 +1,5 @@
 {
-	"map":  10,
+	"map":  11,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -8,8 +8,8 @@
 	31280642
 	],
 	"side":  0,
-	"x":  -72.262215,
-	"y":  25.884186,
+	"x":  -73.32888,
+	"y":  21.084183,
 	"face":  3,
 	"glow":  1,
 	"stars":  5,
@@ -1305,6 +1305,21 @@
 	"face":  1,
 	"glow":  1,
 	"stars":  2,
+	"requested":  2,
+	"moons":  false
+	},
+	{
+	"id":  152675406,
+	"name":  "Eterno Jardin",
+	"after":  [
+	4454123
+	],
+	"side":  1,
+	"x":  128.0565,
+	"y":  24.11245,
+	"face":  2,
+	"glow":  1,
+	"stars":  3,
 	"requested":  2,
 	"moons":  false
 	}
