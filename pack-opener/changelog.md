@@ -1,3 +1,8 @@
+# v1.12.0
+
+- New Dojo! Put 2 things in it, and they get stronger when you beat rated levels: x1.1 for each level and x1.2 for each demon, up to x5.
+- Things keep their training when you take them out. The Collection and fighter menus have a Trained button for them.
+
 # v1.11.1
 
 - The big buttons in the create menu stay in the middle instead of being pushed to the right.

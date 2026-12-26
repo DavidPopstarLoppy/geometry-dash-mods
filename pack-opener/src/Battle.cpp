@@ -1,4 +1,5 @@
 #include "Battle.hpp"
+#include "Dojo.hpp"
 #include <matjson/std.hpp>
 
 using namespace geode::prelude;
@@ -39,35 +40,74 @@ void battle::save() {
 	mod->setSavedValue("battle-health", now.health);
 }
 
-// Each fighter is saved as one number, and 0 means nobody.
-static int toCode(Thing thing) {
-	return thing.kind * 1000 + thing.pack * 100 + thing.item + 1;
+// Each fighter is saved as one number. 0 means nobody, and trained ones are below 0.
+static int savedCode(int slot) {
+	return Mod::get()->getSavedValue<int>(fmt::format("fighter-{}", slot));
 }
 
-static std::optional<Thing> savedFighter(int slot) {
-	int code = Mod::get()->getSavedValue<int>(fmt::format("fighter-{}", slot)) - 1;
-	if (code < 0) return std::nullopt;
-	Thing thing { code % 1000 / 100, code % 100, code / 1000 };
-	if (thing.kind >= packs::KIND_COUNT) return std::nullopt;
-	if (thing.pack >= static_cast<int>(packs::all().size())) return std::nullopt;
-	if (thing.item >= static_cast<int>(packs::all()[thing.pack].items.size())) return std::nullopt;
-	return thing;
+static void saveCode(int slot, int code) {
+	Mod::get()->setSavedValue(fmt::format("fighter-{}", slot), code);
 }
 
-std::optional<Thing> battle::fighter(int slot) {
-	auto thing = savedFighter(slot);
+// A fighter that isn't trained.
+static std::optional<Thing> normalFighter(int slot) {
+	auto thing = packs::fromCode(savedCode(slot));
 	if (!thing) return std::nullopt;
 	// If you sold or fused it, it can't fight anymore.
 	int before = 0;
 	for (int i = 0; i < slot; i++) {
-		if (savedFighter(i) == thing) before++;
+		if (savedCode(i) == savedCode(slot)) before++;
 	}
 	if (packs::owned(*thing) <= before) return std::nullopt;
 	return thing;
 }
 
+static std::optional<dojo::Trained> trained(int slot) {
+	int code = savedCode(slot);
+	if (code >= 0) return std::nullopt;
+	auto found = dojo::find(-code);
+	// It can't fight while it's in the dojo.
+	if (!found || found->spot != -1) return std::nullopt;
+	return found;
+}
+
+std::optional<Thing> battle::fighter(int slot) {
+	if (auto found = trained(slot)) return found->thing;
+	return normalFighter(slot);
+}
+
 void battle::setFighter(int slot, Thing thing) {
-	Mod::get()->setSavedValue(fmt::format("fighter-{}", slot), toCode(thing));
+	saveCode(slot, packs::toCode(thing));
+}
+
+void battle::setTrainedFighter(int slot, int id) {
+	saveCode(slot, -id);
+}
+
+int battle::trainedFighter(int slot) {
+	auto found = trained(slot);
+	return found ? found->id : 0;
+}
+
+double battle::damage(int slot) {
+	if (auto found = trained(slot)) return dojo::damage(*found);
+	auto thing = normalFighter(slot);
+	return thing ? packs::damage(*thing) : 0;
+}
+
+void battle::startTraining(Thing thing, int id) {
+	if (spare(thing, -1) > 0) return; // you have another one that isn't on your team
+	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+		if (normalFighter(slot) != thing) continue;
+		saveCode(slot, -id);
+		return;
+	}
+}
+
+void battle::stopTraining(Thing thing, int id) {
+	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+		if (savedCode(slot) == -id) saveCode(slot, packs::toCode(thing));
+	}
 }
 
 bool battle::hasTeam() {
@@ -80,7 +120,7 @@ bool battle::hasTeam() {
 int battle::spare(Thing thing, int slot) {
 	int amount = packs::owned(thing);
 	for (int i = 0; i < rules::TEAM_SIZE; i++) {
-		if (i != slot && fighter(i) == thing) amount--;
+		if (i != slot && normalFighter(i) == thing) amount--;
 	}
 	return amount;
 }
@@ -96,9 +136,8 @@ int battle::allAttacks() {
 }
 
 rules::Turn battle::attack(int slot, int monster) {
-	auto thing = fighter(slot);
-	if (!thing) return {};
-	auto turn = rules::attack(current(), slot, monster, packs::damage(*thing));
+	if (!fighter(slot)) return {};
+	auto turn = rules::attack(current(), slot, monster, damage(slot));
 	if (!turn.hit) return turn;
 	if (turn.won) packs::addScore(turn.reward);
 	save();

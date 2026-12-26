@@ -10,6 +10,15 @@ namespace rules {
 	constexpr int LEVELS_PER_BUFF = 5;
 	constexpr int TEAM_SIZE = 3;
 
+	// TRY THIS: change how fast things get stronger in the dojo!
+	constexpr double DOJO_LEVEL = 1.1;
+	constexpr double DOJO_DEMON = 1.2;
+	constexpr double DOJO_MAX = 5;
+	constexpr int DOJO_SPOTS = 2;
+
+	// How many times stronger something is after one more level.
+	double train(double times, bool demon);
+
 	enum class Buff { Attack, Score, Health };
 
 	struct Battle {

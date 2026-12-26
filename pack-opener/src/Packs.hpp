@@ -46,6 +46,10 @@ namespace packs {
 	constexpr int FUSE_COUNT = 3;
 	constexpr double FUSE_TIMES = 2.5; // each fuse makes it sell for this much more, and hit this much harder
 
+	// Things are saved as one number, and 0 means nothing.
+	int toCode(Thing thing);
+	std::optional<Thing> fromCode(int code);
+
 	const Item& get(Thing thing);
 	std::string name(Thing thing);
 
@@ -65,6 +69,7 @@ namespace packs {
 
 	int owned(Thing thing);
 	bool found(Thing thing); // true if you've ever had one, even if you sold it
+	void give(Thing thing, int amount); // or takes some away, if it's below 0
 	double sellPrice(Thing thing);
 	double damage(Thing thing);
 	bool sell(Thing thing, int amount);

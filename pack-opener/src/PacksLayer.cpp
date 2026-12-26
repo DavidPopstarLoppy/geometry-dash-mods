@@ -1,6 +1,7 @@
 #include "PacksLayer.hpp"
 #include "BattleLayer.hpp"
 #include "Bonus.hpp"
+#include "DojoPopup.hpp"
 #include "Popups.hpp"
 #include <Geode/ui/General.hpp>
 
@@ -47,9 +48,21 @@ bool PacksLayer::init() {
 	auto collection = addButton("Collection", "GJ_button_01.png", [redraw](auto) { CollectionPopup::create(redraw)->show(); });
 	auto fuse = addButton("Fuse", "GJ_button_02.png", [redraw](auto) { FusePopup::create(redraw)->show(); });
 	auto battle = addButton("Battle", "GJ_button_06.png", [](auto) { switchToScene(BattleLayer::create()); });
-	float half = collection->getScaledContentSize().width / 2 + 10;
-	fuse->setPositionX(winSize.width / 2 - half - fuse->getScaledContentSize().width / 2);
-	battle->setPositionX(winSize.width / 2 + half + battle->getScaledContentSize().width / 2);
+	auto dojo = addButton("Dojo", "GJ_button_03.png", [redraw](auto) { DojoPopup::create(redraw)->show(); });
+
+	// Put them in a row in the middle, and shrink the row if it's too wide.
+	CCMenuItemSpriteExtra* row[] = { fuse, collection, dojo, battle };
+	float total = 30; // 3 gaps of 10
+	for (auto button : row) total += button->getContentSize().width;
+	float scale = std::min(1.f, (winSize.width - 110) / total);
+	float x = (winSize.width - total * scale) / 2;
+	for (auto button : row) {
+		float width = button->getContentSize().width * scale;
+		button->setScale(scale);
+		button->m_baseScale = scale;
+		button->setPositionX(x + width / 2);
+		x += width + 10 * scale;
+	}
 
 	this->setKeypadEnabled(true);
 	this->setKeyboardEnabled(true);

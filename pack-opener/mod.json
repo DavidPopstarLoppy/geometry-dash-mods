@@ -5,7 +5,7 @@
 	},
 	"id": "davidpopstarloppy.pack-opener",
 	"name": "Pack Opener",
-	"version": "v1.11.1",
+	"version": "v1.12.0",
 	"developer": "DavidPopstarLoppy",
 	"description": "Beat levels to earn Pack Score, then open packs and collect everything!",
 	"dependencies": {

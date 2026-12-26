@@ -1,5 +1,6 @@
 #include "Battle.hpp"
 #include "Bonus.hpp"
+#include "Dojo.hpp"
 #include "Packs.hpp"
 #include "PacksLayer.hpp"
 #include <Geode/modify/ChallengesPage.hpp>
@@ -121,6 +122,7 @@ class $modify(POPlayLayer, PlayLayer) {
 		// Your battle team gets to attack.
 		if (int attacks = bonus::attacks(m_level); attacks > 0) {
 			battle::addAttacks(attacks);
+			dojo::train(attacks > 1); // demons give 2 attacks
 			if (battle::hasTeam()) Notification::create(
 				attacks > 1 ? fmt::format("Demon! Your team can attack {} times!", attacks) : "Your team can attack!",
 				NotificationIcon::Info, 2.f
