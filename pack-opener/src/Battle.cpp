@@ -32,7 +32,7 @@ rules::Battle& battle::current() {
 		}
 		for (int shield : mod->getSavedValue<std::vector<int>>("battle-shields")) found.shields.push_back(shield != 0);
 		found.shields.resize(found.health.size(), false);
-		found.attackNumber = mod->getSavedValue<int>("battle-attack-number");
+		found.turnNumber = mod->getSavedValue<int>("battle-turn-number") == 1 ? 1 : 0;
 		found.turnDamage = mod->getSavedValue<double>("battle-turn-damage");
 		found.turnAttacks = mod->getSavedValue<int>("battle-turn-attacks");
 		if (!found.choosing && found.health.size() != found.fullHealth().size()) rules::start(found);
@@ -61,7 +61,7 @@ void battle::save() {
 	mod->setSavedValue("battle-gems", numbers(now.gems));
 	mod->setSavedValue("battle-equipped", numbers(now.equipped));
 	mod->setSavedValue("battle-shields", numbers(now.shields));
-	mod->setSavedValue("battle-attack-number", now.attackNumber);
+	mod->setSavedValue("battle-turn-number", now.turnNumber);
 	mod->setSavedValue("battle-turn-damage", now.turnDamage);
 	mod->setSavedValue("battle-turn-attacks", now.turnAttacks);
 }
@@ -214,7 +214,7 @@ const char* battle::gemName(rules::Gem gem) {
 std::string battle::gemAbout(rules::Gem gem) {
 	auto percent = [](double part) { return packs::text(part * 100); };
 	switch (gem) {
-		case rules::Gem::Red: return fmt::format("Every other attack\ndoes x{} damage", packs::text(rules::RED_TIMES));
+		case rules::Gem::Red: return fmt::format("Every other turn\ndoes x{} damage", packs::text(rules::RED_TIMES));
 		case rules::Gem::Blue: return fmt::format("{}% of each turn's\ndamage hits everyone", percent(rules::BLUE_PART));
 		case rules::Gem::Green: return fmt::format("{}% chance to\nattack again", percent(rules::GREEN_CHANCE));
 		default: return "1 more fighter\non your team";

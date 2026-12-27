@@ -1,3 +1,7 @@
+# v1.17.2
+
+- The Red Gem boosts every other turn instead of every other attack.
+
 # v1.17.1
 
 - The Weaker buff can't make monster HP go below x0.25.

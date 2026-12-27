@@ -194,12 +194,12 @@ void BattleLayer::refresh() {
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
-	if (now.nextIsBoosted()) addBuff("Next hit", rules::RED_TIMES, gemColor(rules::Gem::Red));
-	if (now.has(rules::Gem::Blue)) {
-		auto label = addText(
-			m_content, fmt::format("Turn {}/{}: {}", now.turnAttacks, battle::teamCount(), battle::bigText(now.turnDamage)),
-			"bigFont.fnt", { 8, y }, buffWidth, .35f
-		);
+	if (now.isBoosted()) addBuff("This turn", rules::RED_TIMES, gemColor(rules::Gem::Red));
+	if (now.has(rules::Gem::Red) || now.has(rules::Gem::Blue)) {
+		// How far through the turn you are, and its damage if you have the Blue Gem.
+		auto words = fmt::format("Turn {}/{}", now.turnAttacks, battle::teamCount());
+		if (now.has(rules::Gem::Blue)) words += fmt::format(": {}", battle::bigText(now.turnDamage));
+		auto label = addText(m_content, words, "bigFont.fnt", { 8, y }, buffWidth, .35f);
 		label->setAnchorPoint({ 0, .5f });
 		label->setColor({ 110, 175, 255 });
 	}
