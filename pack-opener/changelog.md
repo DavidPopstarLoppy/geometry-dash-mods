@@ -1,3 +1,10 @@
+# v1.19.0
+
+- Compressed is called Shiny now, and Ultra Compressed is called Diamond. You keep all of yours!
+- New: fuse 3 Diamond ones to make a Master one.
+- The Blue Gem hits everyone with 25% of each turn's damage, instead of 10%.
+- New button under each pack: Buy 1, Buy 5, Buy 10 or Buy max.
+
 # v1.18.1
 
 - Copies don't count for the Collection bonus, only different collectables.

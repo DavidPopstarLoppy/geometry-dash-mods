@@ -17,7 +17,7 @@ namespace rules {
 	constexpr int LEVELS_PER_GEM = 25;
 	constexpr int GEM_SPOTS = 2;          // how many you can equip
 	constexpr double RED_TIMES = 1.5;     // every other turn
-	constexpr double BLUE_PART = .1;      // how much of the turn's damage hits everyone
+	constexpr double BLUE_PART = .25;     // how much of the turn's damage hits everyone
 	constexpr double GREEN_CHANCE = .25;  // to attack again
 	constexpr int SHIELDS_AFTER = 25;     // monsters can have shields after this level
 	constexpr double SHIELD_CHANCE = .1;

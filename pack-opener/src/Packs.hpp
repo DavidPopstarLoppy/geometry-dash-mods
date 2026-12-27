@@ -31,10 +31,10 @@ namespace packs {
 	const std::array<Pack, 3>& all();
 
 	// Fusing 3 of the same thing makes the next kind.
-	enum Kind { Normal, Compressed, UltraCompressed };
-	constexpr int KIND_COUNT = 3;
+	enum Kind { Normal, Shiny, Diamond, Master };
+	constexpr int KIND_COUNT = 4;
 	const char* kindName(int kind); // for buttons
-	std::string kindPrefix(int kind); // goes before a name, like "Compressed "
+	std::string kindPrefix(int kind); // goes before a name, like "Shiny "
 
 	// Something you can collect.
 	struct Thing {
@@ -58,7 +58,7 @@ namespace packs {
 
 	double score();
 	void addScore(double amount);
-	bool canOpen();
+	bool canOpen(int count = 1);
 
 	// Pays for a pack and gives you something from it. Gives back nothing if you can't.
 	struct Opened {

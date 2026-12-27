@@ -65,7 +65,7 @@ static int newID() {
 
 std::optional<Trained> dojo::fuse(Thing thing, const std::vector<int>& ids) {
 	int normal = packs::FUSE_COUNT - static_cast<int>(ids.size());
-	if (thing.kind >= packs::UltraCompressed || normal < 0 || packs::owned(thing) < normal) return std::nullopt;
+	if (thing.kind >= packs::Master || normal < 0 || packs::owned(thing) < normal) return std::nullopt;
 
 	// Check everything before taking anything away.
 	std::vector<double> times(normal, 1);

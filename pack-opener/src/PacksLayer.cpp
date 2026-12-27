@@ -7,6 +7,9 @@
 
 using namespace geode::prelude;
 
+// TRY THIS: change how many packs the buy button can buy! 0 means as many as you can.
+static constexpr int BUY_CHOICES[] = { 1, 5, 10, 0 };
+
 PacksLayer* PacksLayer::create() {
 	auto layer = new PacksLayer();
 	if (layer->init()) {
@@ -133,14 +136,41 @@ void PacksLayer::refresh() {
 		if (!canOpen) static_cast<CCSprite*>(art)->setColor({ 110, 110, 110 });
 		picture->addChild(art);
 
-		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, pack](auto) { this->choose(pack); });
-		button->setPosition({ x, winSize.height / 2 - 2 });
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, pack](auto) { this->clickPack(pack); });
+		button->setPosition({ x, winSize.height / 2 + 6 });
 		menu->addChild(button);
 
 		auto name = CCLabelBMFont::create(packs::all()[pack].name, "goldFont.fnt");
 		name->limitLabelWidth(130, .6f, .1f);
-		name->setPosition({ x, winSize.height / 2 - 88 });
+		name->setPosition({ x, winSize.height / 2 - 79 });
 		m_content->addChild(name);
+
+		// How many to buy when you click the pack. Clicking this changes it.
+		int amount = BUY_CHOICES[m_buy[pack]];
+		auto words = amount == 0 ? std::string("Buy max") : fmt::format("Buy {}", amount);
+		bool enough = packs::canOpen(std::max(amount, 1));
+		auto buyPicture = ButtonSprite::create(words.c_str(), "goldFont.fnt", enough ? "GJ_button_01.png" : "GJ_button_04.png", .8f);
+		buyPicture->setScale(.6f);
+		auto buy = CCMenuItemExt::createSpriteExtra(buyPicture, [this, pack](auto) {
+			m_buy[pack] = (m_buy[pack] + 1) % std::size(BUY_CHOICES);
+			// Next frame, because this redraws the button that was just clicked.
+			Loader::get()->queueInMainThread([self = Ref(this)] { self->refresh(); });
+		});
+		buy->setPosition({ x, winSize.height / 2 - 101 });
+		menu->addChild(buy);
+	}
+}
+
+// Buys as many as the button under the pack says.
+void PacksLayer::clickPack(int pack) {
+	int amount = BUY_CHOICES[m_buy[pack]];
+	if (amount == 1 || !packs::canOpen()) this->choose(pack); // this also says if you can't pay for one
+	else if (amount == 0) this->openMany(pack, INT_MAX);
+	else if (packs::canOpen(amount)) this->openMany(pack, amount);
+	else {
+		Notification::create(fmt::format(
+			"You need {} more Pack Score to buy {}!", packs::text(packs::PACK_PRICE * amount - packs::score()), amount
+		), NotificationIcon::Info)->show();
 	}
 }
 
@@ -156,16 +186,17 @@ void PacksLayer::choose(int pack) {
 	Loader::get()->queueInMainThread([self = Ref(this), pack, opened] {
 		self->refresh();
 		OpenPopup::create(
-			{ pack, opened->item }, opened->isNew, [self, pack] { self->choose(pack); }, [self, pack] { self->openMax(pack); }
+			{ pack, opened->item }, opened->isNew, [self, pack] { self->choose(pack); }, [self, pack] { self->openMany(pack, INT_MAX); }
 		)->show();
 	});
 }
 
-// Opens packs until you run out of Pack Score.
-void PacksLayer::openMax(int pack) {
+void PacksLayer::openMany(int pack, int most) {
 	std::vector<MaxPopup::Got> got(packs::all()[pack].items.size());
 	int count = 0;
-	while (auto opened = packs::open(pack)) {
+	while (count < most) {
+		auto opened = packs::open(pack);
+		if (!opened) break;
 		got[opened->item].amount++;
 		if (opened->isNew) got[opened->item].isNew = true;
 		count++;
