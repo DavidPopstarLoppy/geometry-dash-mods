@@ -31,7 +31,7 @@ std::optional<matjson::Value> sharedmap::check(const std::string& text) {
 			levels++;
 		}
 	}
-	// Maps from before v2.7.0 don't have the General one.
+	// The General map. This mod doesn't show it since v2.14.0, but older versions do.
 	if (map.contains("path-3")) {
 		if (!map["path-3"].isArray()) return std::nullopt;
 		for (auto& level : map["path-3"]) {

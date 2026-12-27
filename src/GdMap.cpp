@@ -1,4 +1,5 @@
 #include "GdMap.hpp"
+#include "Plan.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
@@ -137,4 +138,20 @@ Status gdmap::status() {
 
 const Map& gdmap::map() {
 	return s_map;
+}
+
+int gdmap::expFor(const Level& level) {
+	return plan::expFor(level.face, level.stars);
+}
+
+int gdmap::expFor(int levelID) {
+	if (s_status != Status::Ready) return 0;
+	auto level = std::ranges::find(s_map.levels, levelID, &Level::id);
+	return level == s_map.levels.end() ? 0 : expFor(*level);
+}
+
+// If you've opened the GD Map before, get it ready when the game starts.
+// Then beating a level can say how much Map Exp you got.
+$on_mod(Loaded) {
+	if (file::readString(savedFile()).isOk()) gdmap::load();
 }

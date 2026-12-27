@@ -1,3 +1,4 @@
+#include "GdMap.hpp"
 #include "Plan.hpp"
 #include "PlanLayer.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
@@ -131,7 +132,7 @@ protected:
 		};
 		addButton("< Left", "GJ_button_01.png", { 95, 110 }, plan::Where::Left);
 		addButton("Right >", "GJ_button_01.png", { 245, 110 }, plan::Where::Right);
-		if (plan::hasLevelsAfter(level.id, level.general)) {
+		if (plan::hasLevelsAfter(level.id)) {
 			addButton("In between", "GJ_button_02.png", { 170, 60 }, plan::Where::Between);
 		}
 	}
@@ -159,7 +160,7 @@ static void askSpot(GJGameLevel* level, int path) {
 	else ChooseSpotPopup::create(level, path)->show();
 }
 
-// Asks which path of the Specific map a level should go on.
+// Asks which path a level should go on.
 class ChoosePathPopup : public Popup {
 protected:
 	Ref<GJGameLevel> m_level;
@@ -180,7 +181,7 @@ protected:
 		menu->setPosition({ 0, 0 });
 		m_mainLayer->addChild(menu);
 
-		for (int path = 0; path < plan::GENERAL; path++) {
+		for (int path = 0; path < static_cast<int>(plan::PATHS.size()); path++) {
 			auto picture = ButtonSprite::create(plan::PATHS[path]);
 			picture->setScale(.8f);
 			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, path](auto) { this->choose(path); });
@@ -207,76 +208,16 @@ public:
 	}
 };
 
-// Asks if you want to take a level out of one of the maps.
-static void askToTakeOut(int id, bool general) {
+// Asks if you want to take a level out of the map.
+static void askToTakeOut(int id) {
 	createQuickPopup("Level Plan", fmt::format(
-		"This level is in <cy>{}</c>. Do you want to take it out?", plan::PATHS[plan::pathOf(id, general)]
-	), "Keep it", "Take out", [id, general](auto, bool remove) {
+		"This level is in <cy>{}</c>. Do you want to take it out?", plan::PATHS[plan::pathOf(id)]
+	), "Keep it", "Take out", [id](auto, bool remove) {
 		if (!remove) return;
-		plan::remove(id, general);
+		plan::remove(id);
 		Notification::create("Taken out of Level Plan", NotificationIcon::Success)->show();
 	});
 }
-
-// Asks which map a level should go on. This comes before the other questions.
-// The level can be on both maps, and picking one it's already on asks to take it out.
-class ChooseMapPopup : public Popup {
-protected:
-	Ref<GJGameLevel> m_level;
-
-	bool init(GJGameLevel* level) {
-		if (!Popup::init(300, 150)) return false;
-		m_level = level;
-		this->setTitle("General or Specific?");
-
-		auto text = CCLabelBMFont::create(
-			fmt::format("Where should {} go?", std::string(level->m_levelName)).c_str(), "bigFont.fnt"
-		);
-		text->limitLabelWidth(260, .4f, .1f);
-		text->setPosition({ 150, 100 });
-		m_mainLayer->addChild(text);
-
-		auto menu = CCMenu::create();
-		menu->setPosition({ 0, 0 });
-		m_mainLayer->addChild(menu);
-		auto addButton = [&](const char* name, const char* background, float x, bool general) {
-			auto picture = ButtonSprite::create(name, "goldFont.fnt", background);
-			picture->setScale(.8f);
-			auto button = CCMenuItemExt::createSpriteExtra(picture, [this, general](auto) {
-				int id = m_level->m_levelID.value();
-				if (plan::find(id, general)) askToTakeOut(id, general);
-				else if (general) askSpot(m_level, plan::GENERAL);
-				else ChoosePathPopup::create(m_level)->show();
-				this->onClose(nullptr);
-			});
-			button->setPosition({ x, 56 });
-			menu->addChild(button);
-
-			int path = plan::pathOf(m_level->m_levelID.value(), general);
-			auto status = CCLabelBMFont::create(
-				path == -1 ? "Not added yet" : general ? "Added" : fmt::format("Added to {}", plan::PATHS[path]).c_str(), "bigFont.fnt"
-			);
-			status->limitLabelWidth(125, .3f, .1f);
-			status->setPosition({ x, 30 });
-			status->setColor(path == -1 ? ccColor3B { 190, 200, 225 } : ccColor3B { 120, 255, 120 });
-			m_mainLayer->addChild(status);
-		};
-		addButton("General", "GJ_button_01.png", 82, true);
-		addButton("Specific", "GJ_button_02.png", 218, false);
-		return true;
-	}
-
-public:
-	static ChooseMapPopup* create(GJGameLevel* level) {
-		auto popup = new ChooseMapPopup();
-		if (popup->init(level)) {
-			popup->autorelease();
-			return popup;
-		}
-		delete popup;
-		return nullptr;
-	}
-};
 
 // The create menu: a button that opens Level Plan.
 class $modify(LPCreatorLayer, CreatorLayer) {
@@ -335,7 +276,9 @@ class $modify(LPLevelInfoLayer, LevelInfoLayer) {
 	}
 
 	void onChooseLevel(CCObject*) {
-		ChooseMapPopup::create(m_level)->show();
+		int id = m_level->m_levelID.value();
+		if (plan::find(id)) askToTakeOut(id);
+		else ChoosePathPopup::create(m_level)->show();
 	}
 };
 
@@ -346,19 +289,18 @@ class $modify(LPStats, GameStatsManager) {
 		GameStatsManager::completedLevel(level);
 
 		std::vector<std::string> unlocked;
-		for (auto [id, general] : locked) {
-			auto planned = plan::find(id, general);
-			if (!planned || !plan::isUnlocked(*planned)) continue;
-			// A level on both maps only needs to be in the message once.
-			if (std::ranges::find(unlocked, planned->name) == unlocked.end()) unlocked.push_back(planned->name);
+		for (int id : locked) {
+			auto planned = plan::find(id);
+			if (planned && plan::isUnlocked(*planned)) unlocked.push_back(planned->name);
 		}
 		if (unlocked.empty()) return;
 		Notification::create(fmt::format("Unlocked {}!", fmt::join(unlocked, " and ")), NotificationIcon::Success, 3.f)->show();
 	}
 };
-// Beating a level in the plan gives 1 exp for each star.
+// Beating a level gives Level Plan Exp if it's in the plan, and Map Exp if it's on the GD Map.
 class $modify(LPPlayLayer, PlayLayer) {
 	void levelComplete() {
+		bool beatenBefore = plan::isBeaten(m_level->m_levelID.value());
 		PlayLayer::levelComplete();
 
 		// Practice mode, start positions and levels in your own editor don't count.
@@ -367,5 +309,8 @@ class $modify(LPPlayLayer, PlayLayer) {
 
 		int amount = plan::earnExp(m_level);
 		if (amount > 0) Notification::create(fmt::format("+{} Level Plan Exp!", amount), NotificationIcon::Success, 2.5f)->show();
+
+		int mapExp = beatenBefore ? 0 : gdmap::expFor(m_level->m_levelID.value());
+		if (mapExp > 0) Notification::create(fmt::format("+{} Map Exp!", mapExp), NotificationIcon::Success, 2.5f)->show();
 	}
 };

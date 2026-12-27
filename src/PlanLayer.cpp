@@ -77,24 +77,9 @@ bool PlanLayer::init() {
 
 	addBackButton(this);
 
-	// The button that switches maps, between the back button and the title.
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
 	this->addChild(menu, 5);
-	auto addSwitch = [&](const char* name, const char* background) {
-		auto picture = ButtonSprite::create(name, "goldFont.fnt", background, .8f);
-		picture->setScale(.65f);
-		auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) { this->switchMap(); });
-		button->setPosition({ 108, winSize.height - 20 });
-		menu->addChild(button);
-		return button;
-	};
-	m_generalButton = addSwitch("General", "GJ_button_01.png");
-	m_specificButton = addSwitch("Specific", "GJ_button_02.png");
-	m_generalButton->setVisible(!m_general);
-	m_specificButton->setVisible(m_general);
-	m_otherPosition = m_map->getPosition();
-
 	// The GDmap button, in the bottom left corner.
 	auto mapPicture = ButtonSprite::create("GDmap", "goldFont.fnt", "GJ_button_03.png", .8f);
 	mapPicture->setScale(.7f);
@@ -136,26 +121,6 @@ void PlanLayer::onEnter() {
 	this->drawMap();
 }
 
-// Shows the other map. Each one remembers where you were looking.
-void PlanLayer::switchMap() {
-	m_general = !m_general;
-	m_connecting = 0;
-	auto position = m_map->getPosition();
-	float zoom = m_map->getScale();
-	m_map->setPosition(m_otherPosition);
-	m_map->setScale(m_otherZoom);
-	m_otherPosition = position;
-	m_otherZoom = zoom;
-
-	m_generalButton->setVisible(!m_general);
-	m_specificButton->setVisible(m_general);
-	this->drawMap();
-}
-
-bool PlanLayer::isShowing(int path) {
-	return plan::isGeneral(path) == m_general;
-}
-
 void PlanLayer::keyBackClicked() {
 	CCDirector::get()->popSceneWithTransition(.5f, PopTransition::kPopTransitionFade);
 }
@@ -174,7 +139,7 @@ bool PlanLayer::ccTouchBegan(CCTouch* touch, CCEvent*) {
 		return true;
 	}
 
-	auto level = plan::find(id, m_general);
+	auto level = plan::find(id);
 	if (!level) return true;
 	m_pressed = id;
 	m_pressedAt = touch->getLocation();
@@ -201,7 +166,7 @@ void PlanLayer::ccTouchMoved(CCTouch* touch, CCEvent*) {
 	}
 	m_moving = true;
 	auto position = m_map->convertToNodeSpace(touch->getLocation()) - m_grabbed;
-	plan::move(m_pressed, m_general, { position.x, position.y });
+	plan::move(m_pressed, { position.x, position.y });
 	m_faces[m_pressed]->setPosition(position);
 	this->drawLines();
 	m_hovered = -1; // so the white ring gets drawn again in the new place
@@ -232,8 +197,8 @@ void PlanLayer::connectLevel(int levelID) {
 	}
 	int first = m_connecting;
 	m_connecting = 0;
-	if (auto late = plan::connect(first, levelID, m_general)) {
-		auto early = plan::find(late->id == first ? levelID : first, m_general);
+	if (auto late = plan::connect(first, levelID)) {
+		auto early = plan::find(late->id == first ? levelID : first);
 		Notification::create(fmt::format("{} now comes after {}!", late->name, early->name), NotificationIcon::Success)->show();
 	}
 	else Notification::create("Disconnected!", NotificationIcon::Info)->show();
@@ -261,7 +226,6 @@ void PlanLayer::moveMap(CCPoint amount) {
 	// Stop you from getting lost: only go as far as the furthest level.
 	float left = -100, right = 100, bottom = -100, top = 100;
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			left = std::min(left, level.spot.x);
 			right = std::max(right, level.spot.x);
@@ -300,24 +264,14 @@ void PlanLayer::drawMap() {
 
 	this->drawLines();
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (!this->isShowing(path)) continue;
 		auto& start = places::start(path);
-		if (!plan::isGeneral(path)) {
-			auto title = CCLabelBMFont::create(plan::PATHS[path], "bigFont.fnt");
-			title->setPosition(point(start.title));
-			title->setScale(.35f);
-			m_map->addChild(title, 1);
-		}
+		auto title = CCLabelBMFont::create(plan::PATHS[path], "bigFont.fnt");
+		title->setPosition(point(start.title));
+		title->setScale(.35f);
+		m_map->addChild(title, 1);
 
 		for (auto& level : plan::levels(path)) this->drawFace(level);
 		if (!plan::levels(path).empty()) continue;
-
-		if (plan::isGeneral(path) && !plan::canEdit()) {
-			auto empty = CCLabelBMFont::create("No levels here yet!", "bigFont.fnt");
-			empty->setScale(.4f);
-			m_map->addChild(empty, 1);
-			continue;
-		}
 
 		// An empty path still shows where it starts.
 		auto plus = CCSprite::createWithSpriteFrameName("GJ_plusBtn_001.png");
@@ -352,10 +306,9 @@ static void drawArrow(CCDrawNode* lines, CCPoint from, CCPoint to, const ccColor
 void PlanLayer::drawLines() {
 	m_lines->clear();
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			for (int id : level.after) {
-				auto before = plan::find(id, m_general);
+				auto before = plan::find(id);
 				if (!before) continue;
 				// The line is bright when it's a way you can go.
 				bool open = (before->skipped || plan::isBeaten(id)) && plan::isUnlocked(*before);
@@ -368,7 +321,6 @@ void PlanLayer::drawLines() {
 
 	auto dark = ccColor4F { BACKGROUND.r / 255.f, BACKGROUND.g / 255.f, BACKGROUND.b / 255.f, 1 };
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			// Green ring = beaten, pink ring = skipped.
 			bool unlocked = plan::isUnlocked(level);
@@ -391,7 +343,6 @@ int PlanLayer::levelUnderMouse() {
 	float closest = FACE_SIZE / 2 + 3;
 	int found = 0;
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (!this->isShowing(path)) continue;
 		for (auto& level : plan::levels(path)) {
 			float distance = ccpDistance(mouse, point(level.spot));
 			if (distance > closest) continue;
@@ -404,12 +355,12 @@ int PlanLayer::levelUnderMouse() {
 // Runs every frame: shows the name of the level under the mouse.
 void PlanLayer::update(float) {
 	int id = isPopupOpen() ? 0 : m_pressed != 0 ? m_pressed : this->levelUnderMouse();
-	auto level = plan::find(id, m_general);
+	auto level = plan::find(id);
 
 	// While you're connecting, a yellow line follows the mouse. Letting go of control stops it.
 	m_connectLine->clear();
 	if (!isControlHeld()) m_connecting = 0;
-	if (auto first = plan::find(m_connecting, m_general)) {
+	if (auto first = plan::find(m_connecting)) {
 		m_connectLine->drawSegment(point(first->spot), m_map->convertToNodeSpace(getMousePos()), 1, CONNECTING);
 		m_connectLine->drawDot(point(first->spot), FACE_SIZE / 2 + 5, CONNECTING);
 	}
@@ -469,11 +420,11 @@ void PlanLayer::openSearch() {
 
 void PlanLayer::pick(GJGameLevel* level) {
 	std::string name = level->m_levelName;
-	if (int path = plan::pathOf(level->m_levelID.value(), m_general); path != -1) {
+	if (int path = plan::pathOf(level->m_levelID.value()); path != -1) {
 		Notification::create(fmt::format("{} is already in {}!", name, plan::PATHS[path]), NotificationIcon::Error)->show();
 		return;
 	}
-	plan::addAt(m_newSpot, level, m_general);
+	plan::addAt(m_newSpot, level);
 	Notification::create(fmt::format("Added {}!", name), NotificationIcon::Success)->show();
 	this->returnFromSearch();
 }
@@ -538,14 +489,13 @@ protected:
 		};
 
 		int id = level.id;
-		bool general = level.general;
 		if (canSkip) {
-			addButton(level.skipped ? "Stop skipping" : "Skip", "GJ_button_01.png", canDelete ? 85 : 150, [id, general, skipped = level.skipped] {
-				plan::setSkipped(id, general, !skipped);
+			addButton(level.skipped ? "Stop skipping" : "Skip", "GJ_button_01.png", canDelete ? 85 : 150, [id, skipped = level.skipped] {
+				plan::setSkipped(id, !skipped);
 			});
 		}
-		if (canDelete) addButton("Delete", "GJ_button_06.png", canSkip ? 215 : 150, [id, general, name = level.name] {
-			plan::remove(id, general);
+		if (canDelete) addButton("Delete", "GJ_button_06.png", canSkip ? 215 : 150, [id, name = level.name] {
+			plan::remove(id);
 			Notification::create(fmt::format("Deleted {}", name), NotificationIcon::Success)->show();
 		});
 		return true;
@@ -564,7 +514,7 @@ public:
 };
 
 void PlanLayer::askSkipOrDelete(int levelID) {
-	auto found = plan::find(levelID, m_general);
+	auto found = plan::find(levelID);
 	if (!found) return;
 	auto level = *found;
 	// Players can only skip, so there's nothing to ask about locked or beaten levels.
@@ -572,14 +522,14 @@ void PlanLayer::askSkipOrDelete(int levelID) {
 	LevelMenuPopup::create(level, [self = Ref(this)] { self->drawMap(); })->show();
 }
 void PlanLayer::clickLevel(int levelID) {
-	auto found = plan::find(levelID, m_general);
+	auto found = plan::find(levelID);
 	if (!found) return;
 	auto level = *found;
 
 	if (!plan::isUnlocked(level)) {
 		std::vector<std::string> before;
 		for (int id : level.after) {
-			auto other = plan::find(id, m_general);
+			auto other = plan::find(id);
 			if (!other) continue;
 			// Beating a level isn't enough if you haven't unlocked it.
 			bool done = other->skipped || plan::isBeaten(id);

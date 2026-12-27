@@ -13,6 +13,7 @@ protected:
 	cocos2d::CCNode* m_faces = nullptr;
 	cocos2d::CCDrawNode* m_ring = nullptr;
 	cocos2d::CCNode* m_nameTag = nullptr;
+	cocos2d::CCLabelBMFont* m_exp = nullptr;
 	cocos2d::CCLabelBMFont* m_count = nullptr;
 	cocos2d::CCLabelBMFont* m_message = nullptr;
 	cocos2d::CCMenu* m_buttons = nullptr;

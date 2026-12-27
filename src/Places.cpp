@@ -14,8 +14,7 @@ const places::Start& places::start(int path) {
 	static const Start starts[] = {
 		{ { -75, 5 }, { -75, 45 }, 125 }, // Nerve Control: up and left
 		{ { 75, 5 }, { 75, 45 }, 40 },    // Timings: up and right
-		{ { 0, -25 }, { 0, -55 }, 270 },   // Fast: down
-		{ { 0, 0 }, { 0, 0 }, 90 }         // General: starts in the middle, and has no name on the map
+		{ { 0, -25 }, { 0, -55 }, 270 }    // Fast: down
 	};
 	return starts[path];
 }

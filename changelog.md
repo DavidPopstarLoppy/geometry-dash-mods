@@ -1,3 +1,10 @@
+# v2.14.0
+
+- The GDmap can zoom out until you see the whole map.
+- The GDmap has its own Map Exp. It's separate from Level Plan Exp.
+- New Credit button on the GDmap.
+- The General map is gone, and so is the button that switched maps. The Level Plan is just Nerve Control, Timings and Fast now.
+
 # v2.13.0
 
 - New GDmap button in the bottom left! It opens the GD Map, with every rated level. Beating a level unlocks the ones joined to it.
