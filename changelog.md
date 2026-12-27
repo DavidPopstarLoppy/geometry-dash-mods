@@ -1,3 +1,8 @@
+# v1.20.0
+
+- New looks! Shiny ones have twinkling sparkles, Diamond ones sit on a real diamond, and Master ones are dark purple.
+- Shiny and Diamond pictures aren't squashed anymore.
+
 # v1.19.0
 
 - Compressed is called Shiny now, and Ultra Compressed is called Diamond. You keep all of yours!
