@@ -243,7 +243,8 @@ bool InfoPopup::init() {
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
-		{ "Sell things in your Collection", "+10 to +1875" }
+		{ "Sell things in your Collection", "+10 to +1875" },
+		{ "Each collectable you have (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) }
 	};
 
 	float y = 238;
@@ -260,7 +261,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 13.6f;
+		y -= 12.8f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");

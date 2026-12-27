@@ -20,6 +20,15 @@ namespace bonus {
 	constexpr int PER_USER_COIN = 5;
 	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
 
+	constexpr double PER_COLLECTABLE = .05; // 20 collectables make it x2
+
+	// How many times more Pack Score you get, from having lots of collectables.
+	double collection();
+
+	// Gives you Pack Score with that bonus, and gives back how much you really got.
+	// Selling doesn't use this, or you could open packs and sell everything forever.
+	double earn(double amount);
+
 	// Pack Score for a quest that gives this many diamonds.
 	constexpr int forQuest(int diamonds) {
 		if (diamonds >= 20) return 15;

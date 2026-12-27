@@ -1,4 +1,5 @@
 #include "BattleLayer.hpp"
+#include "Bonus.hpp"
 #include "Dojo.hpp"
 #include "GemsPopup.hpp"
 #include "Popups.hpp"
@@ -134,7 +135,7 @@ void BattleLayer::refresh() {
 	auto prize = now.choosingGem() ? "You get to pick a special gem! It has its own power."
 		: now.choosing
 		? fmt::format("You beat level {}! This lasts forever.", now.level - 1)
-		: fmt::format("Win to get {} Pack Score", battle::bigText(now.reward()));
+		: fmt::format("Win to get {} Pack Score", battle::bigText(now.reward() * bonus::collection()));
 	addText(m_content, prize, "bigFont.fnt", { winSize.width / 2, winSize.height - 43 }, 280, .4f);
 
 	auto attacks = addText(

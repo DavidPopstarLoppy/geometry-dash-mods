@@ -100,11 +100,11 @@ class $modify(POChallengesPage, ChallengesPage) {
 		// Only pay if this click is what claimed it.
 		int score = bonus::forQuest(diamonds);
 		if (before || score <= 0 || !stats->hasCompletedChallenge(quest)) return;
-		packs::addScore(score);
-		log::info("Claimed a {} diamond quest: +{} Pack Score", diamonds, score);
+		auto got = packs::text(bonus::earn(score));
+		log::info("Claimed a {} diamond quest: +{} Pack Score", diamonds, got);
 		auto icon = CCSprite::create("packs-icon.png"_spr);
 		icon->setScale(20 / icon->getContentSize().width);
-		Notification::create(fmt::format("+{} Pack Score ({} diamond quest)", score, diamonds), icon, 2.5f)->show();
+		Notification::create(fmt::format("+{} Pack Score ({} diamond quest)", got, diamonds), icon, 2.5f)->show();
 	}
 };
 
@@ -136,9 +136,11 @@ class $modify(POPlayLayer, PlayLayer) {
 		Loader::get()->queueInMainThread([level = Ref(m_level), gauntlet] {
 			auto reward = bonus::forLevel(level, gauntlet);
 			if (reward.score <= 0) return;
-			packs::addScore(reward.score);
+			double times = bonus::collection();
+			if (times > 1) reward.reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
+			double got = bonus::earn(reward.score);
 
-			auto message = fmt::format("+{} Pack Score", packs::text(reward.score));
+			auto message = fmt::format("+{} Pack Score", packs::text(got));
 			if (!reward.reasons.empty()) message += fmt::format(" ({})", fmt::join(reward.reasons, ", "));
 			if (packs::canOpen()) message += ". You can open a pack!";
 

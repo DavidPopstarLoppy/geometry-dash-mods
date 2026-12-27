@@ -39,6 +39,10 @@ std::optional<Trained> dojo::inSpot(int spot) {
 	return std::nullopt;
 }
 
+int dojo::count() {
+	return all().size();
+}
+
 std::optional<Trained> dojo::find(int id) {
 	for (auto& one : all()) if (one.id == id) return one;
 	return std::nullopt;

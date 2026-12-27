@@ -1,4 +1,5 @@
 #include "Battle.hpp"
+#include "Bonus.hpp"
 #include "Dojo.hpp"
 #include <matjson/std.hpp>
 
@@ -185,7 +186,7 @@ rules::Turn battle::attack(int slot, int monster) {
 	if (!fighter(slot)) return {};
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
 	if (turn.hits.empty()) return turn;
-	if (turn.won) packs::addScore(turn.reward);
+	if (turn.won) turn.reward = bonus::earn(turn.reward);
 	save();
 	return turn;
 }
