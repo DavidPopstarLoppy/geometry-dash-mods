@@ -322,7 +322,7 @@ void FusePickPopup::showPage() {
 		times->setAnchorPoint({ 1, .5f });
 		times->setZOrder(2);
 		// So you don't fuse a trained fighter by accident.
-		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+		for (int slot = 0; slot < battle::teamSize(); slot++) {
 			if (choice.id == 0 || battle::trainedFighter(slot) != choice.id) continue;
 			addText(box, "On team", "bigFont.fnt", { 25, 45 }, 46, .3f)->setZOrder(2);
 		}

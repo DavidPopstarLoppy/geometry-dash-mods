@@ -12,14 +12,29 @@ rules::Battle& battle::current() {
 		found.level = std::max(mod->getSavedValue<int>("battle-level", 1), 1);
 		// Before v1.4.0 the whole team shared one number.
 		int shared = mod->getSavedValue<int>("battle-attacks");
-		for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
-			found.attacks[slot] = mod->getSavedValue<int>(fmt::format("battle-attacks-{}", slot), shared);
+		for (int slot = 0; slot < rules::MAX_TEAM; slot++) {
+			found.attacks[slot] = mod->getSavedValue<int>(
+				fmt::format("battle-attacks-{}", slot), slot < rules::TEAM_SIZE ? shared : 0
+			);
 		}
 		found.attackBuffs = mod->getSavedValue<int>("battle-attack-buffs");
 		found.scoreBuffs = mod->getSavedValue<int>("battle-score-buffs");
 		found.healthBuffs = mod->getSavedValue<int>("battle-health-buffs");
 		found.choosing = mod->getSavedValue<bool>("battle-choosing");
 		found.health = mod->getSavedValue<std::vector<double>>("battle-health");
+		auto isGem = [](int number) { return number >= 0 && number < static_cast<int>(rules::GEMS.size()); };
+		for (int number : mod->getSavedValue<std::vector<int>>("battle-gems")) {
+			auto gem = static_cast<rules::Gem>(number);
+			if (isGem(number) && !found.owns(gem)) found.gems.push_back(gem);
+		}
+		for (int number : mod->getSavedValue<std::vector<int>>("battle-equipped")) {
+			if (isGem(number)) rules::equip(found, static_cast<rules::Gem>(number));
+		}
+		for (int shield : mod->getSavedValue<std::vector<int>>("battle-shields")) found.shields.push_back(shield != 0);
+		found.shields.resize(found.health.size(), false);
+		found.attackNumber = mod->getSavedValue<int>("battle-attack-number");
+		found.turnDamage = mod->getSavedValue<double>("battle-turn-damage");
+		found.turnAttacks = mod->getSavedValue<int>("battle-turn-attacks");
 		if (!found.choosing && found.health.size() != found.fullHealth().size()) rules::start(found);
 		return found;
 	}();
@@ -30,7 +45,7 @@ void battle::save() {
 	auto mod = Mod::get();
 	auto& now = current();
 	mod->setSavedValue("battle-level", now.level);
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+	for (int slot = 0; slot < rules::MAX_TEAM; slot++) {
 		mod->setSavedValue(fmt::format("battle-attacks-{}", slot), now.attacks[slot]);
 	}
 	mod->setSavedValue("battle-attack-buffs", now.attackBuffs);
@@ -38,6 +53,17 @@ void battle::save() {
 	mod->setSavedValue("battle-health-buffs", now.healthBuffs);
 	mod->setSavedValue("battle-choosing", now.choosing);
 	mod->setSavedValue("battle-health", now.health);
+	auto numbers = [](const auto& list) {
+		std::vector<int> result;
+		for (auto one : list) result.push_back(static_cast<int>(one));
+		return result;
+	};
+	mod->setSavedValue("battle-gems", numbers(now.gems));
+	mod->setSavedValue("battle-equipped", numbers(now.equipped));
+	mod->setSavedValue("battle-shields", numbers(now.shields));
+	mod->setSavedValue("battle-attack-number", now.attackNumber);
+	mod->setSavedValue("battle-turn-damage", now.turnDamage);
+	mod->setSavedValue("battle-turn-attacks", now.turnAttacks);
 }
 
 // Each fighter is saved as one number. 0 means nobody, and trained ones are below 0.
@@ -65,13 +91,26 @@ static std::optional<Thing> normalFighter(int slot) {
 static std::optional<dojo::Trained> trained(int slot) {
 	int code = savedCode(slot);
 	if (code >= 0) return std::nullopt;
+	// It can't be in two spots. That could happen if you take off the Yellow Gem and put it back on.
+	for (int i = 0; i < slot; i++) if (savedCode(i) == code) return std::nullopt;
 	auto found = dojo::find(-code);
 	// It can't fight while it's in the dojo.
 	if (!found || found->spot != -1) return std::nullopt;
 	return found;
 }
 
+int battle::teamSize() {
+	return current().teamSize();
+}
+
+int battle::teamCount() {
+	int count = 0;
+	for (int slot = 0; slot < teamSize(); slot++) if (fighter(slot)) count++;
+	return count;
+}
+
 std::optional<Thing> battle::fighter(int slot) {
+	if (slot >= teamSize()) return std::nullopt;
 	if (auto found = trained(slot)) return found->thing;
 	return normalFighter(slot);
 }
@@ -91,13 +130,12 @@ int battle::trainedFighter(int slot) {
 
 double battle::teamBonus() {
 	// This looks at your team every time, so the bonus stops as soon as the team changes.
-	auto first = fighter(0);
-	if (!first) return 1;
-	for (int slot = 1; slot < rules::TEAM_SIZE; slot++) {
-		auto other = fighter(slot);
-		if (!other || other->pack != first->pack) return 1;
+	std::vector<int> fromPack(packs::all().size());
+	for (int slot = 0; slot < teamSize(); slot++) {
+		auto thing = fighter(slot);
+		if (thing && ++fromPack[thing->pack] >= rules::TEAM_SIZE) return SAME_PACK;
 	}
-	return SAME_PACK;
+	return 1;
 }
 
 double battle::damage(int slot) {
@@ -108,7 +146,7 @@ double battle::damage(int slot) {
 
 void battle::startTraining(Thing thing, int id) {
 	if (spare(thing, -1) > 0) return; // you have another one that isn't on your team
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+	for (int slot = 0; slot < teamSize(); slot++) {
 		if (normalFighter(slot) != thing) continue;
 		saveCode(slot, -id);
 		return;
@@ -116,21 +154,18 @@ void battle::startTraining(Thing thing, int id) {
 }
 
 void battle::stopTraining(Thing thing, int id) {
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+	for (int slot = 0; slot < rules::MAX_TEAM; slot++) {
 		if (savedCode(slot) == -id) saveCode(slot, packs::toCode(thing));
 	}
 }
 
 bool battle::hasTeam() {
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
-		if (fighter(slot)) return true;
-	}
-	return false;
+	return teamCount() > 0;
 }
 
 int battle::spare(Thing thing, int slot) {
 	int amount = packs::owned(thing);
-	for (int i = 0; i < rules::TEAM_SIZE; i++) {
+	for (int i = 0; i < teamSize(); i++) {
 		if (i != slot && normalFighter(i) == thing) amount--;
 	}
 	return amount;
@@ -142,21 +177,21 @@ int battle::attacks(int slot) {
 
 int battle::allAttacks() {
 	int total = 0;
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) total += attacks(slot);
+	for (int slot = 0; slot < teamSize(); slot++) total += attacks(slot);
 	return total;
 }
 
 rules::Turn battle::attack(int slot, int monster) {
 	if (!fighter(slot)) return {};
-	auto turn = rules::attack(current(), slot, monster, damage(slot));
-	if (!turn.hit) return turn;
+	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
+	if (turn.hits.empty()) return turn;
 	if (turn.won) packs::addScore(turn.reward);
 	save();
 	return turn;
 }
 
 void battle::addAttacks(int amount) {
-	for (int& attacks : current().attacks) attacks += amount;
+	for (int slot = 0; slot < teamSize(); slot++) current().attacks[slot] += amount;
 	save();
 }
 
@@ -165,6 +200,25 @@ void battle::reset() {
 	current() = {};
 	rules::start(current());
 	save();
+}
+
+const char* battle::gemName(rules::Gem gem) {
+	switch (gem) {
+		case rules::Gem::Red: return "Red Gem";
+		case rules::Gem::Blue: return "Blue Gem";
+		case rules::Gem::Green: return "Green Gem";
+		default: return "Yellow Gem";
+	}
+}
+
+std::string battle::gemAbout(rules::Gem gem) {
+	auto percent = [](double part) { return packs::text(part * 100); };
+	switch (gem) {
+		case rules::Gem::Red: return fmt::format("Every other attack\ndoes x{} damage", packs::text(rules::RED_TIMES));
+		case rules::Gem::Blue: return fmt::format("{}% of each turn's\ndamage hits everyone", percent(rules::BLUE_PART));
+		case rules::Gem::Green: return fmt::format("{}% chance to\nattack again", percent(rules::GREEN_CHANCE));
+		default: return "1 more fighter\non your team";
+	}
 }
 
 std::string battle::bigText(double number) {
