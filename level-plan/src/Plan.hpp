@@ -8,11 +8,9 @@
 // Remembers which levels are on which path.
 namespace plan {
 	// TRY THIS: change a name here to rename a path!
-	constexpr std::array<const char*, 4> PATHS = { "Nerve Control", "Timings", "Fast", "General" };
+	constexpr std::array<const char*, 3> PATHS = { "Nerve Control", "Timings", "Fast" };
 
-	// The last one isn't on the main map. It has a whole map to itself.
-	constexpr int GENERAL = 3;
-	constexpr bool isGeneral(int path) { return path == GENERAL; }
+	// There used to be a General map too. Its levels are still saved as path-3, but they don't show.
 
 	enum class Where { Left, Right, Between };
 
@@ -24,42 +22,39 @@ namespace plan {
 
 	const std::vector<PlanLevel>& levels(int path);
 
-	// The same level can be on both maps, so most of these need to know which map you mean.
-
-	// Which path a level is on, or -1 if it isn't on that map.
-	int pathOf(int levelID, bool general);
+	// Which path a level is on, or -1 if it isn't on the map.
+	int pathOf(int levelID);
 
 	// The level that has this ID, or nullptr.
-	const PlanLevel* find(int levelID, bool general);
+	const PlanLevel* find(int levelID);
 
 	// Joins a new level to another one. Between puts it before everything that was already after it.
 	// If after is 0, the level goes first.
 	void add(int path, int after, Where where, GJGameLevel* level);
 
-	// Puts a new level somewhere on one of the maps, not joined to anything.
-	// On the main map, it goes on the closest path.
-	void addAt(places::Spot spot, GJGameLevel* level, bool general);
-	void remove(int levelID, bool general);
+	// Puts a new level somewhere on the map, on the closest path. It isn't joined to anything.
+	void addAt(places::Spot spot, GJGameLevel* level);
+	void remove(int levelID);
 
-	bool hasLevelsAfter(int levelID, bool general);
+	bool hasLevelsAfter(int levelID);
 
 	// Moves a level on the map. Call saveAll when it's finished moving.
-	void move(int levelID, bool general, places::Spot spot);
+	void move(int levelID, places::Spot spot);
 	void saveAll();
 
 	// Joins two levels, or takes them apart if they're already joined.
 	// Gives back the level that now comes second, or nullptr if they came apart.
-	const PlanLevel* connect(int first, int second, bool general);
+	const PlanLevel* connect(int first, int second);
 
-	void setSkipped(int levelID, bool general, bool skipped);
+	void setSkipped(int levelID, bool skipped);
 
 	bool isBeaten(int levelID);
 
 	// You need to beat or skip every level on one of the ways to this one.
 	bool isUnlocked(const PlanLevel& level);
 
-	// The ID of each locked level, and if it's on the General map.
-	std::vector<std::pair<int, bool>> lockedLevels();
+	// The ID of each locked level.
+	std::vector<int> lockedLevels();
 
 	// Checks the difficulties again, in case a level got a new rating.
 	void updateFaces();
@@ -71,12 +66,15 @@ namespace plan {
 	constexpr int INSANE_DEMON_EXP = 20;
 	constexpr int EXTREME_DEMON_EXP = 25;
 
+	// How much exp a level gives. The numbers for the faces are in learnFace.
+	int expFor(int face, int stars);
+
 	int exp();
 
 	// Call this when you beat a level. Gives back how much exp you got.
 	// Each level only pays once.
 	int earnExp(GJGameLevel* level);
 
-	// Gives exp for levels on the maps that were already beaten, even if they're locked, and says so.
+	// Gives exp for levels on the map that were already beaten, even if they're locked, and says so.
 	void claimExp();
 }

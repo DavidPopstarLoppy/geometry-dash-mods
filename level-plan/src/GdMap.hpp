@@ -10,4 +10,9 @@ namespace gdmap {
 	void load();
 	Status status();
 	const Map& map(); // only when it's Ready
+
+	// Map Exp is separate from Level Plan Exp, but levels give the same amounts.
+	// It isn't saved. It gets counted from the levels you've beaten, so it's always right.
+	int expFor(const Level& level);
+	int expFor(int levelID); // 0 if it isn't on the map, or the map isn't Ready
 }

@@ -16,7 +16,11 @@ static constexpr ccColor4F LOCKED_LINE = { .2f, .23f, .32f, 1 };
 
 // When you're zoomed out further than this, levels are dots instead of faces.
 static constexpr float FACES_ZOOM = .6f;
-static constexpr float SMALLEST = .12f, BIGGEST = 2.5f;
+// TRY THIS: these are the furthest you can zoom out and in. The whole map fits at about .005!
+static constexpr float SMALLEST = .004f, BIGGEST = 2.5f;
+
+// When you're zoomed out further than this, locked lines are hidden, because there are too many to see.
+static constexpr float LINES_ZOOM = .08f;
 
 static CCPoint point(const gdmap::Level& level) {
 	return { level.x, level.y };
@@ -72,11 +76,18 @@ bool GdMapLayer::init() {
 	title->setPosition({ winSize.width / 2, winSize.height - 18 });
 	this->addChild(title, 5);
 
+	m_exp = CCLabelBMFont::create("", "bigFont.fnt");
+	m_exp->setAnchorPoint({ 1, .5f });
+	m_exp->setScale(.45f);
+	m_exp->setColor({ 120, 230, 255 });
+	m_exp->setPosition({ winSize.width - 12, winSize.height - 18 });
+	this->addChild(m_exp, 5);
+
 	m_count = CCLabelBMFont::create("", "bigFont.fnt");
 	m_count->setAnchorPoint({ 1, .5f });
-	m_count->setScale(.4f);
+	m_count->setScale(.3f);
 	m_count->setColor({ 120, 255, 120 });
-	m_count->setPosition({ winSize.width - 12, winSize.height - 18 });
+	m_count->setPosition({ winSize.width - 12, winSize.height - 33 });
 	this->addChild(m_count, 5);
 
 	auto help = CCLabelBMFont::create("Click: play   Drag: look around   Scroll: zoom", "bigFont.fnt");
@@ -101,16 +112,25 @@ bool GdMapLayer::init() {
 	m_buttons->setPosition({ 0, 0 });
 	m_buttons->setVisible(false);
 	this->addChild(m_buttons, 5);
-	auto addButton = [&](const char* name, const char* background, bool right, auto clicked) {
+	auto addButton = [&](CCMenu* menu, const char* name, const char* background, float x, bool right, auto clicked) {
 		auto picture = ButtonSprite::create(name, "goldFont.fnt", background, .8f);
 		picture->setScale(.65f);
 		auto button = CCMenuItemExt::createSpriteExtra(picture, clicked);
-		float half = button->getScaledContentSize().width / 2 + 8;
-		button->setPosition({ right ? winSize.width - half : half, 20 });
-		m_buttons->addChild(button);
+		float width = button->getScaledContentSize().width;
+		button->setPosition({ right ? x - width / 2 : x + width / 2, 20 });
+		menu->addChild(button);
+		return x + width;
 	};
-	addButton("Start", "GJ_button_01.png", false, [this](auto) { this->lookAt(gdmap::map().start); });
-	addButton("Random", "GJ_button_02.png", true, [this](auto) { this->lookAtRandom(); });
+	float next = addButton(m_buttons, "Start", "GJ_button_01.png", 8, false, [this](auto) { this->lookAt(gdmap::map().start); });
+	addButton(m_buttons, "Random", "GJ_button_02.png", next + 6, false, [this](auto) { this->lookAtRandom(); });
+
+	// The credit button always shows, even while the map is downloading.
+	auto creditMenu = CCMenu::create();
+	creditMenu->setPosition({ 0, 0 });
+	this->addChild(creditMenu, 5);
+	addButton(creditMenu, "Credit", "GJ_button_03.png", winSize.width - 8, true, [](auto) {
+		FLAlertLayer::create("Credit", "from https://gdmap.xyz/", "OK")->show();
+	});
 
 	this->setTouchEnabled(true);
 	this->setMouseEnabled(true);
@@ -134,12 +154,15 @@ void GdMapLayer::keyBackClicked() {
 void GdMapLayer::countBeaten() {
 	auto& levels = gdmap::map().levels;
 	std::vector<bool> beaten(levels.size());
-	int count = 0;
+	int count = 0, exp = 0;
 	for (size_t i = 0; i < levels.size(); i++) {
 		beaten[i] = plan::isBeaten(levels[i].id);
-		if (beaten[i]) count++;
+		if (!beaten[i]) continue;
+		count++;
+		exp += gdmap::expFor(levels[i]);
 	}
 	m_states = gdmap::unlock(gdmap::map(), beaten);
+	m_exp->setString(fmt::format("Map Exp: {}", exp).c_str());
 	m_count->setString(fmt::format("Beaten: {}/{}", count, levels.size()).c_str());
 	m_drawnZoom = 0;
 	m_hovered = -2; // so the name gets made again
@@ -196,9 +219,15 @@ void GdMapLayer::drawMap() {
 	m_faces->removeAllChildren();
 
 	// Locked lines go first, so the bright ones are on top.
-	auto lines = map.linesIn(m_drawn);
+	bool showLocked = zoom >= LINES_ZOOM;
+	std::vector<int> lines;
+	if (showLocked) lines = map.linesIn(m_drawn);
+	else {
+		for (int i = 0; i < static_cast<int>(map.lines.size()); i++) lines.push_back(i);
+	}
 	float thick = faces ? .8f : .5f / zoom;
 	for (bool bright : { false, true }) {
+		if (!bright && !showLocked) continue;
 		for (int i : lines) {
 			auto [a, b] = map.lines[i];
 			// The line is bright when you can go along it.
@@ -212,16 +241,27 @@ void GdMapLayer::drawMap() {
 	auto box = m_drawn;
 	box.left -= 20, box.right += 20, box.bottom -= 20, box.top += 20;
 	auto dark = ccColor4F { BACKGROUND.r / 255.f, BACKGROUND.g / 255.f, BACKGROUND.b / 255.f, 1 };
-	for (int i : map.levelsIn(box)) {
+	auto levels = map.levelsIn(box);
+	if (!faces) {
+		// Dark dots are locked. Bright ones are bigger and go on top, so you can find them from far away.
+		float lockedSize = std::max(std::min(3.2f / zoom, 13.f), .6f / zoom);
+		float openSize = std::max(lockedSize, 1.5f / zoom);
+		for (auto now : { State::Locked, State::Open, State::Beaten }) {
+			for (int i : levels) {
+				if (m_states[i] != now) continue;
+				auto& level = map.levels[i];
+				if (now == State::Open) m_lines->drawDot(point(level), openSize * 1.4f, OPEN);
+				m_lines->drawDot(
+					point(level), now == State::Locked ? lockedSize : openSize,
+					now == State::Beaten ? BEATEN : dotColor(level.face, now == State::Open)
+				);
+			}
+		}
+		return;
+	}
+	for (int i : levels) {
 		auto& level = map.levels[i];
 		auto state = m_states[i];
-		if (!faces) {
-			// Green is beaten, bright is ready to play, and dark is locked.
-			float size = std::min(3.2f / zoom, 13.f);
-			if (state == State::Open) m_lines->drawDot(point(level), size * 1.4f, OPEN);
-			m_lines->drawDot(point(level), size, state == State::Beaten ? BEATEN : dotColor(level.face, state == State::Open));
-			continue;
-		}
 		if (state != State::Locked) m_lines->drawDot(point(level), face::SIZE / 2 + 5, state == State::Beaten ? BEATEN : OPEN);
 		m_lines->drawDot(point(level), face::SIZE / 2 + 2, dark);
 
@@ -280,7 +320,7 @@ void GdMapLayer::update(float) {
 		m_nameTag = nullptr;
 		if (level != -1) {
 			m_ring->drawCircle(
-				point(gdmap::map().levels[level]), face::SIZE / 2 + 5, { 0, 0, 0, 0 }, std::max(1.5f, 1 / m_map->getScale()), { 1, 1, 1, 1 }, 40
+				point(gdmap::map().levels[level]), std::max(face::SIZE / 2 + 5, 5 / m_map->getScale()), { 0, 0, 0, 0 }, std::max(1.5f, 1 / m_map->getScale()), { 1, 1, 1, 1 }, 40
 			);
 			this->showNameTag(level);
 		}
@@ -334,7 +374,7 @@ bool GdMapLayer::scrollWheel(float y, float) {
 	if (!m_ready || face::isPopupOpen()) return false;
 	auto mouse = getMousePos();
 	auto spotUnderMouse = m_map->convertToNodeSpace(mouse);
-	float zoom = std::pow(1.01f, -std::clamp(y, -30.f, 30.f));
+	float zoom = std::pow(1.015f, -std::clamp(y, -30.f, 30.f));
 	m_map->setScale(std::clamp(m_map->getScale() * zoom, SMALLEST, BIGGEST));
 	// Zooming moves things, so slide the map back to keep the mouse on the same spot.
 	m_map->setPosition(m_map->getPosition() + mouse - m_map->convertToWorldSpace(spotUnderMouse));

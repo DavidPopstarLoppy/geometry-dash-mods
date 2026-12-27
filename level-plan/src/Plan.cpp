@@ -18,12 +18,8 @@ bool plan::canEdit() {
 }
 
 // The levels you skipped, when you're playing the owner's map.
-static const char* skipsKey(bool general) {
-	return general ? "my-skips-general" : "my-skips";
-}
-
-static std::vector<int> mySkips(bool general) {
-	return Mod::get()->getSavedValue<std::vector<int>>(skipsKey(general));
+static std::vector<int> mySkips() {
+	return Mod::get()->getSavedValue<std::vector<int>>("my-skips");
 }
 
 static Paths load() {
@@ -36,12 +32,11 @@ static Paths load() {
 		auto saved = plan::canEdit() ? Mod::get()->getSavedValue<matjson::Value>(key) : shared[key];
 		if (!saved.isArray()) continue;
 		int previous = 0;
-		auto skips = mySkips(plan::isGeneral(path));
+		auto skips = mySkips();
 		for (auto& item : saved) {
 			PlanLevel level;
 			level.id = item["id"].asInt().unwrapOr(0);
 			if (level.id <= 0) continue;
-			level.general = plan::isGeneral(path);
 			level.name = item["name"].asString().unwrapOr("Unknown");
 			level.skipped = plan::canEdit()
 				? item["skipped"].asBool().unwrapOr(false)
@@ -94,36 +89,26 @@ static links::Levels everyLevel(Paths& all) {
 	return levels;
 }
 
-// The levels that are on one of the maps.
-static links::Levels sameMap(Paths& all, bool general) {
-	links::Levels levels;
-	for (int other = 0; other < PATH_COUNT; other++) {
-		if (plan::isGeneral(other) != general) continue;
-		for (auto& level : all[other]) levels.push_back(&level);
-	}
-	return levels;
-}
-
 // The Pack Opener mod reads this to know which levels are on the map.
 static void shareLevelIDs(Paths& all) {
 	std::vector<int> ids;
 	for (auto level : everyLevel(all)) {
-		if (std::ranges::find(ids, level->id) == ids.end()) ids.push_back(level->id);
+		ids.push_back(level->id);
 	}
 	Mod::get()->setSavedValue("level-ids", ids);
 }
 
 // Finds an empty spot near another one, away from everything else on the map.
-static places::Spot findSpot(Paths& all, int onPath, const PlanLevel& level, places::Spot from, float direction) {
+static places::Spot findSpot(Paths& all, const PlanLevel& level, places::Spot from, float direction) {
 	std::vector<places::Spot> taken;
 	std::vector<places::Line> lines;
-	for (int path = 0; path < plan::GENERAL && !plan::isGeneral(onPath); path++) {
+	for (int path = 0; path < PATH_COUNT; path++) {
 		// Keep the names and the first spots clear.
 		auto& start = places::start(path);
 		for (int x : { -30, 0, 30 }) taken.push_back({ start.title.x + x, start.title.y });
 		taken.push_back(start.first);
 	}
-	auto levels = sameMap(all, plan::isGeneral(onPath));
+	auto levels = everyLevel(all);
 	for (auto other : levels) {
 		if (!other->placed || other->id == level.id) continue;
 		taken.push_back(other->spot);
@@ -138,20 +123,20 @@ static places::Spot findSpot(Paths& all, int onPath, const PlanLevel& level, pla
 // Places a level next to the one before it.
 static void place(Paths& all, int path, PlanLevel& level) {
 	auto& start = places::start(path);
-	auto levels = sameMap(all, plan::isGeneral(path));
+	auto levels = everyLevel(all);
 	auto before = level.after.empty() ? nullptr : links::find(levels, level.after[0]);
 
 	if (before && before->placed) {
 		auto direction = start.direction;
 		auto previous = before->after.empty() ? nullptr : links::find(levels, before->after[0]);
 		if (previous && previous->placed) direction = places::directionTo(previous->spot, before->spot);
-		level.spot = findSpot(all, path, level, before->spot, direction);
+		level.spot = findSpot(all, level, before->spot, direction);
 	}
 	else {
 		bool startTaken = std::ranges::any_of(levels, [&](auto other) {
 			return other->placed && std::hypot(other->spot.x - start.first.x, other->spot.y - start.first.y) < 30;
 		});
-		level.spot = startTaken ? findSpot(all, path, level, start.first, start.direction) : start.first;
+		level.spot = startTaken ? findSpot(all, level, start.first, start.direction) : start.first;
 	}
 	level.placed = true;
 }
@@ -224,9 +209,8 @@ const std::vector<PlanLevel>& plan::levels(int path) {
 	return paths()[path];
 }
 
-int plan::pathOf(int levelID, bool general) {
+int plan::pathOf(int levelID) {
 	for (int path = 0; path < PATH_COUNT; path++) {
-		if (isGeneral(path) != general) continue;
 		for (auto& level : paths()[path]) {
 			if (level.id == levelID) return path;
 		}
@@ -234,8 +218,8 @@ int plan::pathOf(int levelID, bool general) {
 	return -1;
 }
 
-const PlanLevel* plan::find(int levelID, bool general) {
-	return links::find(sameMap(paths(), general), levelID);
+const PlanLevel* plan::find(int levelID) {
+	return links::find(everyLevel(paths()), levelID);
 }
 
 void plan::saveAll() {
@@ -246,9 +230,8 @@ void plan::saveAll() {
 	if (auto saved = Mod::get()->saveData(); saved.isErr()) log::warn("Couldn't save the map: {}", saved.unwrapErr());
 }
 
-static PlanLevel newLevel(GJGameLevel* level, bool general) {
+static PlanLevel newLevel(GJGameLevel* level) {
 	PlanLevel fresh;
-	fresh.general = general;
 	fresh.id = level->m_levelID.value();
 	fresh.name = level->m_levelName;
 	learnFace(fresh, level);
@@ -257,11 +240,11 @@ static PlanLevel newLevel(GJGameLevel* level, bool general) {
 
 void plan::add(int path, int after, Where where, GJGameLevel* level) {
 	if (!canEdit()) return;
-	auto fresh = newLevel(level, isGeneral(path));
-	if (find(fresh.id, fresh.general)) return;
+	auto fresh = newLevel(level);
+	if (find(fresh.id)) return;
 	auto& all = paths();
 	auto& list = all[path];
-	auto levels = sameMap(all, fresh.general);
+	auto levels = everyLevel(all);
 	auto before = links::find(levels, after);
 
 	if (before && where != Where::Between) {
@@ -280,7 +263,7 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 			direction = places::directionTo(before->spot, other->spot);
 			std::ranges::replace(other->after, after, fresh.id);
 		}
-		fresh.spot = findSpot(all, path, fresh, before->spot, direction);
+		fresh.spot = findSpot(all, fresh, before->spot, direction);
 		fresh.placed = true;
 		list.push_back(fresh);
 	}
@@ -289,7 +272,7 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 		auto first = std::ranges::find_if(list, [](auto& other) { return other.after.empty(); });
 		if (first == list.end()) place(all, path, fresh);
 		else {
-			fresh.spot = findSpot(all, path, fresh, first->spot, places::start(path).direction + 180);
+			fresh.spot = findSpot(all, fresh, first->spot, places::start(path).direction + 180);
 			fresh.placed = true;
 			first->after = { fresh.id };
 		}
@@ -298,14 +281,14 @@ void plan::add(int path, int after, Where where, GJGameLevel* level) {
 	saveAll();
 }
 
-void plan::addAt(places::Spot spot, GJGameLevel* level, bool general) {
+void plan::addAt(places::Spot spot, GJGameLevel* level) {
 	if (!canEdit()) return;
-	auto fresh = newLevel(level, general);
-	if (find(fresh.id, general)) return;
+	auto fresh = newLevel(level);
+	if (find(fresh.id)) return;
 	fresh.spot = spot;
 	fresh.placed = true;
 
-	int closest = general ? GENERAL : 0;
+	int closest = 0;
 	float best = 1e9f;
 	auto check = [&](int path, places::Spot other) {
 		float distance = std::hypot(other.x - spot.x, other.y - spot.y);
@@ -313,7 +296,7 @@ void plan::addAt(places::Spot spot, GJGameLevel* level, bool general) {
 		best = distance;
 		closest = path;
 	};
-	for (int path = 0; path < GENERAL && !general; path++) {
+	for (int path = 0; path < PATH_COUNT; path++) {
 		check(path, places::start(path).first);
 		for (auto& other : paths()[path]) check(path, other.spot);
 	}
@@ -321,28 +304,28 @@ void plan::addAt(places::Spot spot, GJGameLevel* level, bool general) {
 	saveAll();
 }
 
-void plan::remove(int levelID, bool general) {
+void plan::remove(int levelID) {
 	if (!canEdit()) return;
-	int path = pathOf(levelID, general);
-	auto level = find(levelID, general);
+	int path = pathOf(levelID);
+	auto level = find(levelID);
 	if (!level) return;
-	links::skipOver(sameMap(paths(), general), *level);
+	links::skipOver(everyLevel(paths()), *level);
 	std::erase_if(paths()[path], [levelID](auto& other) { return other.id == levelID; });
 	saveAll();
 }
 
-bool plan::hasLevelsAfter(int levelID, bool general) {
-	return std::ranges::any_of(sameMap(paths(), general), [levelID](auto level) { return links::isAfter(*level, levelID); });
+bool plan::hasLevelsAfter(int levelID) {
+	return std::ranges::any_of(everyLevel(paths()), [levelID](auto level) { return links::isAfter(*level, levelID); });
 }
 
-void plan::move(int levelID, bool general, places::Spot spot) {
+void plan::move(int levelID, places::Spot spot) {
 	if (!canEdit()) return;
-	if (auto level = links::find(sameMap(paths(), general), levelID)) level->spot = spot;
+	if (auto level = links::find(everyLevel(paths()), levelID)) level->spot = spot;
 }
 
-const PlanLevel* plan::connect(int first, int second, bool general) {
+const PlanLevel* plan::connect(int first, int second) {
 	if (!canEdit()) return nullptr;
-	auto levels = sameMap(paths(), general);
+	auto levels = everyLevel(paths());
 	auto one = links::find(levels, first);
 	auto two = links::find(levels, second);
 	if (!one || !two || one == two) return nullptr;
@@ -351,31 +334,31 @@ const PlanLevel* plan::connect(int first, int second, bool general) {
 	return late;
 }
 
-void plan::setSkipped(int levelID, bool general, bool skipped) {
-	auto level = links::find(sameMap(paths(), general), levelID);
+void plan::setSkipped(int levelID, bool skipped) {
+	auto level = links::find(everyLevel(paths()), levelID);
 	if (!level) return;
 	level->skipped = skipped;
 	if (canEdit()) {
 		saveAll();
 		return;
 	}
-	auto skips = mySkips(general);
+	auto skips = mySkips();
 	std::erase(skips, levelID);
 	if (skipped) skips.push_back(levelID);
-	Mod::get()->setSavedValue(skipsKey(general), skips);
+	Mod::get()->setSavedValue("my-skips", skips);
 }
 bool plan::isBeaten(int levelID) {
 	return GameStatsManager::get()->hasCompletedOnlineLevel(levelID);
 }
 
 bool plan::isUnlocked(const PlanLevel& level) {
-	return links::isOpen(sameMap(paths(), level.general), level, [](auto& other) { return other.skipped || isBeaten(other.id); });
+	return links::isOpen(everyLevel(paths()), level, [](auto& other) { return other.skipped || isBeaten(other.id); });
 }
 
-std::vector<std::pair<int, bool>> plan::lockedLevels() {
-	std::vector<std::pair<int, bool>> locked;
+std::vector<int> plan::lockedLevels() {
+	std::vector<int> locked;
 	for (auto level : everyLevel(paths())) {
-		if (!isUnlocked(*level)) locked.push_back({ level->id, level->general });
+		if (!isUnlocked(*level)) locked.push_back(level->id);
 	}
 	return locked;
 }
@@ -394,16 +377,15 @@ int plan::exp() {
 	return Mod::get()->getSavedValue<int>("exp");
 }
 
-// How much exp a level gives. The numbers are the difficulty faces from learnFace.
-static int expFor(const PlanLevel& level) {
-	if (level.stars <= 0) return 0;
-	switch (level.face) {
-		case 7: return plan::EASY_DEMON_EXP;
-		case 8: return plan::MEDIUM_DEMON_EXP;
-		case 6: return plan::HARD_DEMON_EXP;
-		case 9: return plan::INSANE_DEMON_EXP;
-		case 10: return plan::EXTREME_DEMON_EXP;
-		default: return level.stars; // 1 for each star or moon
+int plan::expFor(int face, int stars) {
+	if (stars <= 0) return 0;
+	switch (face) {
+		case 7: return EASY_DEMON_EXP;
+		case 8: return MEDIUM_DEMON_EXP;
+		case 6: return HARD_DEMON_EXP;
+		case 9: return INSANE_DEMON_EXP;
+		case 10: return EXTREME_DEMON_EXP;
+		default: return stars; // 1 for each star or moon
 	}
 }
 
@@ -412,13 +394,10 @@ static int fixOldDemons() {
 	if (Mod::get()->getSavedValue<bool>("demon-exp-fixed")) return 0;
 	Mod::get()->setSavedValue("demon-exp-fixed", true);
 	int extra = 0;
-	std::vector<int> done;
 	auto paid = Mod::get()->getSavedValue<std::vector<int>>("exp-levels");
 	for (auto level : everyLevel(paths())) {
 		if (std::ranges::find(paid, level->id) == paid.end()) continue;
-		if (std::ranges::find(done, level->id) != done.end()) continue; // it's on both maps
-		done.push_back(level->id);
-		extra += expFor(*level) - level->stars;
+		extra += plan::expFor(level->face, level->stars) - level->stars;
 	}
 	Mod::get()->setSavedValue("exp", plan::exp() + extra);
 	return extra;
@@ -427,7 +406,7 @@ static int fixOldDemons() {
 // Pays for a level, if it hasn't been paid for yet. Gives back how much.
 static int payExp(const PlanLevel& level) {
 	int id = level.id;
-	int amount = expFor(level);
+	int amount = plan::expFor(level.face, level.stars);
 	if (amount <= 0) return 0;
 	auto paid = Mod::get()->getSavedValue<std::vector<int>>("exp-levels");
 	if (std::ranges::find(paid, id) != paid.end()) return 0;
@@ -439,9 +418,9 @@ static int payExp(const PlanLevel& level) {
 
 int plan::earnExp(GJGameLevel* level) {
 	int id = level->m_levelID.value();
-	if (!find(id, false) && !find(id, true)) return 0;
+	if (!find(id)) return 0;
 	fixOldDemons();
-	return payExp(newLevel(level, false));
+	return payExp(newLevel(level));
 }
 
 void plan::claimExp() {
