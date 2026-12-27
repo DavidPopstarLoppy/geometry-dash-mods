@@ -3,6 +3,7 @@
 #include "Plan.hpp"
 #include <Geode/ui/General.hpp>
 #include <random>
+#include <unordered_set>
 
 using namespace geode::prelude;
 using gdmap::State;
@@ -10,6 +11,7 @@ using gdmap::State;
 // TRY THIS: change the colours of the GD Map!
 static constexpr ccColor4B BACKGROUND = { 11, 15, 25, 255 };
 static constexpr ccColor4F BEATEN = { .3f, 1, .25f, 1 };
+static constexpr ccColor4F SKIPPED = { .75f, .35f, 1, 1 };
 static constexpr ccColor4F OPEN = { 1, .2f, .35f, 1 };
 static constexpr ccColor4F OPEN_LINE = { .85f, .87f, .95f, 1 };
 static constexpr ccColor4F LOCKED_LINE = { .2f, .23f, .32f, 1 };
@@ -21,6 +23,10 @@ static constexpr float SMALLEST = .004f, BIGGEST = 2.5f;
 
 // When you're zoomed out further than this, locked lines are hidden, because there are too many to see.
 static constexpr float LINES_ZOOM = .08f;
+
+static ccColor4F ringColor(State state) {
+	return state == State::Beaten ? BEATEN : state == State::Skipped ? SKIPPED : OPEN;
+}
 
 static CCPoint point(const gdmap::Level& level) {
 	return { level.x, level.y };
@@ -90,7 +96,7 @@ bool GdMapLayer::init() {
 	m_count->setPosition({ winSize.width - 12, winSize.height - 33 });
 	this->addChild(m_count, 5);
 
-	auto help = CCLabelBMFont::create("Click: play   Drag: look around   Scroll: zoom", "bigFont.fnt");
+	auto help = CCLabelBMFont::create("Click: play   Right click: skip   Drag: look around   Scroll: zoom", "bigFont.fnt");
 	help->setScale(.25f);
 	help->setOpacity(130);
 	help->setPosition({ winSize.width / 2, 20 });
@@ -153,15 +159,18 @@ void GdMapLayer::keyBackClicked() {
 
 void GdMapLayer::countBeaten() {
 	auto& levels = gdmap::map().levels;
-	std::vector<bool> beaten(levels.size());
+	std::vector<bool> beaten(levels.size()), skipped(levels.size());
+	auto skips = gdmap::skips();
+	std::unordered_set<int> skippedIDs(skips.begin(), skips.end());
 	int count = 0, exp = 0;
 	for (size_t i = 0; i < levels.size(); i++) {
 		beaten[i] = plan::isBeaten(levels[i].id);
+		skipped[i] = skippedIDs.contains(levels[i].id);
 		if (!beaten[i]) continue;
 		count++;
 		exp += gdmap::expFor(levels[i]);
 	}
-	m_states = gdmap::unlock(gdmap::map(), beaten);
+	m_states = gdmap::unlock(gdmap::map(), beaten, skipped);
 	m_exp->setString(fmt::format("Map Exp: {}", exp).c_str());
 	m_count->setString(fmt::format("Beaten: {}/{}", count, levels.size()).c_str());
 	m_drawnZoom = 0;
@@ -180,7 +189,7 @@ void GdMapLayer::lookAtRandom() {
 		if (m_states[i] == State::Open) open.push_back(i);
 	}
 	if (open.empty()) {
-		Notification::create("You beat every level! Wow!", NotificationIcon::Success)->show();
+		Notification::create("There aren't any more levels to play! Wow!", NotificationIcon::Success)->show();
 		return;
 	}
 	static std::mt19937 random(std::random_device {}());
@@ -231,7 +240,7 @@ void GdMapLayer::drawMap() {
 		for (int i : lines) {
 			auto [a, b] = map.lines[i];
 			// The line is bright when you can go along it.
-			bool open = m_states[a] == State::Beaten || m_states[b] == State::Beaten;
+			bool open = gdmap::isDone(m_states[a]) || gdmap::isDone(m_states[b]);
 			if (open != bright) continue;
 			m_lines->drawSegment(point(map.levels[a]), point(map.levels[b]), thick, open ? OPEN_LINE : LOCKED_LINE);
 		}
@@ -246,14 +255,14 @@ void GdMapLayer::drawMap() {
 		// Dark dots are locked. Bright ones are bigger and go on top, so you can find them from far away.
 		float lockedSize = std::max(std::min(3.2f / zoom, 13.f), .6f / zoom);
 		float openSize = std::max(lockedSize, 1.5f / zoom);
-		for (auto now : { State::Locked, State::Open, State::Beaten }) {
+		for (auto now : { State::Locked, State::Open, State::Skipped, State::Beaten }) {
 			for (int i : levels) {
 				if (m_states[i] != now) continue;
 				auto& level = map.levels[i];
 				if (now == State::Open) m_lines->drawDot(point(level), openSize * 1.4f, OPEN);
 				m_lines->drawDot(
 					point(level), now == State::Locked ? lockedSize : openSize,
-					now == State::Beaten ? BEATEN : dotColor(level.face, now == State::Open)
+					gdmap::isDone(now) ? ringColor(now) : dotColor(level.face, now == State::Open)
 				);
 			}
 		}
@@ -262,7 +271,7 @@ void GdMapLayer::drawMap() {
 	for (int i : levels) {
 		auto& level = map.levels[i];
 		auto state = m_states[i];
-		if (state != State::Locked) m_lines->drawDot(point(level), face::SIZE / 2 + 5, state == State::Beaten ? BEATEN : OPEN);
+		if (state != State::Locked) m_lines->drawDot(point(level), face::SIZE / 2 + 5, ringColor(state));
 		m_lines->drawDot(point(level), face::SIZE / 2 + 2, dark);
 
 		plan::PlanLevel look;
@@ -335,6 +344,7 @@ void GdMapLayer::showNameTag(int index) {
 	auto state = m_states[index];
 	auto status = state == State::Open ? "Ready to play"
 		: state == State::Beaten ? "Beaten"
+		: state == State::Skipped ? "Skipped"
 		: plan::isBeaten(level.id) ? "Beaten, but not unlocked" : "Locked";
 	auto words = fmt::format("by {} - {} {}{} - {}",
 		level.creator, level.stars, level.moons ? "moon" : "star", level.stars == 1 ? "" : "s", status);
@@ -381,6 +391,27 @@ bool GdMapLayer::scrollWheel(float y, float) {
 	return true;
 }
 
+// Right click: skip a level, or stop skipping it.
+bool GdMapLayer::rightClick(float, float) {
+	if (!m_ready || face::isPopupOpen()) return false;
+	int index = this->levelUnderMouse();
+	if (index == -1) return true;
+	auto state = m_states[index];
+	if (state != State::Open && state != State::Skipped) return true; // locked and beaten levels can't be skipped
+
+	auto& level = gdmap::map().levels[index];
+	bool skip = state == State::Open;
+	createQuickPopup(skip ? "Skip this level?" : "Stop skipping?", fmt::format(fmt::runtime(
+		skip ? "Skipping <cy>{}</c> unlocks the levels after it, but it gives <cr>no Map Exp</c> and doesn't count as <cg>beaten</c>."
+			: "If you stop skipping <cy>{}</c>, the levels after it might lock again."), level.name
+	), "Cancel", skip ? "Skip" : "Stop skipping", [self = Ref(this), id = level.id, skip](auto, bool yes) {
+		if (!yes) return;
+		gdmap::setSkipped(id, skip);
+		self->countBeaten();
+	});
+	return true;
+}
+
 void GdMapLayer::clickLevel(int index) {
 	auto& level = gdmap::map().levels[index];
 	if (m_states[index] != State::Locked) {
@@ -390,6 +421,6 @@ void GdMapLayer::clickLevel(int index) {
 	std::vector<std::string> names;
 	for (int other : level.joined) names.push_back(fmt::format("<cy>{}</c>", gdmap::map().levels[other].name));
 	FLAlertLayer::create("Locked!", fmt::format(
-		"You need to unlock and beat {} to unlock <cg>{}</c>.", fmt::join(names, " or "), level.name
+		"You need to unlock and get past {} to unlock <cg>{}</c>.", fmt::join(names, " or "), level.name
 	), "OK")->show();
 }

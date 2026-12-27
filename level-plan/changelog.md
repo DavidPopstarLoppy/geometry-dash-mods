@@ -1,3 +1,7 @@
+# v2.15.0
+
+- You can skip levels on the GDmap! Right click a level you can play. Skipped levels don't give Map Exp or count as beaten.
+
 # v2.14.0
 
 - The GDmap can zoom out until you see the whole map.

@@ -40,10 +40,11 @@ namespace gdmap {
 		std::vector<int> linesIn(const Box& box) const;
 	};
 
-	enum class State : uint8_t { Locked, Open, Beaten };
+	enum class State : uint8_t { Locked, Open, Skipped, Beaten };
 
-	// Starts at the first level. Beating a level opens every level joined to it.
-	std::vector<State> unlock(const Map& map, const std::vector<bool>& beaten);
+	// Starts at the first level. Beating or skipping a level opens every level joined to it.
+	std::vector<State> unlock(const Map& map, const std::vector<bool>& beaten, const std::vector<bool>& skipped);
+	inline bool isDone(State state) { return state == State::Beaten || state == State::Skipped; }
 
 	// A small version of the map, so it opens quickly next time.
 	std::string pack(const Map& map);

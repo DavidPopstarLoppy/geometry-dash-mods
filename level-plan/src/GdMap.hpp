@@ -11,6 +11,10 @@ namespace gdmap {
 	Status status();
 	const Map& map(); // only when it's Ready
 
+	// Skipping a level opens the ones after it, but doesn't give Map Exp or count as beaten.
+	std::vector<int> skips(); // level IDs
+	void setSkipped(int levelID, bool skipped);
+
 	// Map Exp is separate from Level Plan Exp, but levels give the same amounts.
 	// It isn't saved. It gets counted from the levels you've beaten, so it's always right.
 	int expFor(const Level& level);

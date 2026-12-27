@@ -40,6 +40,7 @@ protected:
 	void ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
 	void ccTouchEnded(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
 	bool scrollWheel(float y, float x) override;
+	bool rightClick(float x, float y) override;
 
 	void countBeaten();
 	void lookAt(int level);
