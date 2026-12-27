@@ -243,7 +243,7 @@ bool InfoPopup::init() {
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
-		{ "Sell things in your Collection", "+10 to +1875" },
+		{ "Sell things in your Collection", "+10 to +4687.5" },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) }
 	};
 
@@ -362,7 +362,7 @@ void ItemsPopup::showPage() {
 	m_page->removeAllChildren();
 	m_items->removeAllChildren();
 
-	// The first 3 pages are the packs, then their compressed versions, then the ultra compressed ones.
+	// The first 3 pages are the packs, then their Shiny versions, then Diamond, then Master.
 	// The Trained button works with all of them.
 	int packCount = packs::all().size();
 	int kind = m_number / packCount;
@@ -436,7 +436,7 @@ void ItemsPopup::showPage() {
 	}
 
 	// A button for each kind. The one you're looking at is green.
-	// Trained turns on and off by itself, so you can see trained compressed ones.
+	// Trained turns on and off by itself, so you can see trained Shiny ones.
 	int buttonCount = m_kinds + (m_hasTrained ? 1 : 0);
 	float gap = std::min(120.f, 400.f / buttonCount);
 	auto buttonX = [&](int number) { return 210 + (number - (buttonCount - 1) / 2.f) * gap; };
@@ -505,7 +505,7 @@ void CollectionPopup::trainedPicked(int id) {
 FusePopup* FusePopup::create(std::function<void()> closed) {
 	auto popup = new FusePopup();
 	popup->m_closed = std::move(closed);
-	if (popup->init("Fuse", "Fuse 3 of the same to make a stronger one!", packs::KIND_COUNT - 1)) {
+	if (popup->init("Fuse", "Fuse 3 of the same to make a stronger one!", packs::KIND_COUNT)) {
 		popup->autorelease();
 		return popup;
 	}
@@ -518,11 +518,22 @@ static int fusable(packs::Thing thing) {
 	return packs::owned(thing) + static_cast<int>(dojo::resting(thing).size());
 }
 
-bool FusePopup::canUse(packs::Thing thing) { return fusable(thing) >= packs::FUSE_COUNT; }
-std::string FusePopup::corner(packs::Thing thing) { return fmt::format("{}/{}", fusable(thing), packs::FUSE_COUNT); }
+// Master is the last kind, so those can't be fused.
+bool FusePopup::canUse(packs::Thing thing) {
+	return thing.kind < packs::Master && fusable(thing) >= packs::FUSE_COUNT;
+}
+
+std::string FusePopup::corner(packs::Thing thing) {
+	if (thing.kind == packs::Master) return fmt::format("x{}", fusable(thing));
+	return fmt::format("{}/{}", fusable(thing), packs::FUSE_COUNT);
+}
 
 void FusePopup::picked(packs::Thing thing) {
 	auto name = packs::name(thing);
+	if (thing.kind == packs::Master) {
+		Notification::create("Master is the strongest! You can't fuse it.", NotificationIcon::Info)->show();
+		return;
+	}
 	if (!this->canUse(thing)) {
 		Notification::create(
 			fmt::format("You need {} more {}!", packs::FUSE_COUNT - fusable(thing), name), NotificationIcon::Info

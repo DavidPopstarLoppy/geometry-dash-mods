@@ -50,7 +50,7 @@ protected:
 	int m_number = 0; // which page you're on
 	bool m_hasTrained = false; // true if there's a Trained button
 	bool m_trained = false; // true while you're looking at things trained in the dojo
-	int m_kinds = 0; // how many kinds you can switch between: normal, compressed and ultra compressed
+	int m_kinds = 0; // how many kinds you can switch between: normal, shiny, diamond and master
 	cocos2d::CCNode* m_page = nullptr;
 	cocos2d::CCMenu* m_items = nullptr;
 	std::function<void()> m_closed;
@@ -81,7 +81,7 @@ protected:
 	void trainedPicked(int id) override;
 };
 
-// Turns 3 of the same thing into a compressed one, or 3 compressed ones into an ultra compressed one.
+// Turns 3 of the same thing into a Shiny one, 3 Shiny ones into a Diamond one, or 3 Diamond ones into a Master one.
 class FusePopup : public ItemsPopup {
 public:
 	static FusePopup* create(std::function<void()> closed);

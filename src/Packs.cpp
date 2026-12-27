@@ -97,8 +97,8 @@ void packs::addScore(double amount) {
 	Mod::get()->setSavedValue("score", std::round((score() + amount) * 1000) / 1000);
 }
 
-bool packs::canOpen() {
-	return score() >= PACK_PRICE;
+bool packs::canOpen(int count) {
+	return score() >= PACK_PRICE * count;
 }
 
 int packs::toCode(Thing thing) {
@@ -120,7 +120,12 @@ const Item& packs::get(Thing thing) {
 }
 
 const char* packs::kindName(int kind) {
-	return kind == UltraCompressed ? "Ultra Compressed" : kind == Compressed ? "Compressed" : "Normal";
+	switch (kind) {
+		case Shiny: return "Shiny";
+		case Diamond: return "Diamond";
+		case Master: return "Master";
+		default: return "Normal";
+	}
 }
 
 std::string packs::kindPrefix(int kind) {
@@ -131,8 +136,19 @@ std::string packs::name(Thing thing) {
 	return fmt::format("{}{}", kindPrefix(thing.kind), get(thing).name);
 }
 
+// Shiny used to be called Compressed, and Diamond was Ultra Compressed.
+// Saves still use the old names, so don't change these or everyone loses their things!
+static const char* savedPrefix(int kind) {
+	switch (kind) {
+		case packs::Shiny: return "Compressed ";
+		case packs::Diamond: return "Ultra Compressed ";
+		case packs::Master: return "Master ";
+		default: return "";
+	}
+}
+
 static std::string ownedKey(packs::Thing thing) {
-	return fmt::format("{}{}: {}", packs::kindPrefix(thing.kind), packs::all()[thing.pack].name, packs::get(thing).name);
+	return fmt::format("{}{}: {}", savedPrefix(thing.kind), packs::all()[thing.pack].name, packs::get(thing).name);
 }
 
 int packs::owned(Thing thing) {
@@ -184,7 +200,7 @@ bool packs::sell(Thing thing, int amount) {
 }
 
 bool packs::canFuse(Thing thing) {
-	return thing.kind < UltraCompressed && owned(thing) >= FUSE_COUNT;
+	return thing.kind < Master && owned(thing) >= FUSE_COUNT;
 }
 
 std::optional<packs::Thing> packs::fuse(Thing thing) {
@@ -252,10 +268,18 @@ static SimplePlayer* gamemodeIcon(IconType type) {
 CCNode* packs::itemIcon(Thing thing, float size) {
 	auto& chosen = get(thing);
 	if (thing.kind != Normal) {
-		// The same picture, but squashed and on a gold tile. Ultra ones are extra squashed, on a blue tile.
-		bool ultra = thing.kind == UltraCompressed;
-		auto edgeColor = ultra ? ccColor3B { 90, 235, 255 } : ccColor3B { 255, 200, 40 };
-		auto tileColor = ultra ? ccColor3B { 45, 25, 95 } : ccColor3B { 60, 45, 20 };
+		// The same picture on a tile. Shiny is gold, Diamond is blue and Master is red.
+		// Shiny and Diamond ones are squashed too.
+		struct Look {
+			ccColor3B edge, tile;
+			float height;
+		};
+		static constexpr Look looks[] = {
+			{ { 255, 200, 40 }, { 60, 45, 20 }, .72f },
+			{ { 90, 235, 255 }, { 45, 25, 95 }, .5f },
+			{ { 255, 60, 60 }, { 90, 10, 35 }, .9f }
+		};
+		auto& look = looks[thing.kind - 1];
 		auto box = CCNode::create();
 		box->setContentSize({ size, size });
 		box->setAnchorPoint({ .5f, .5f });
@@ -265,11 +289,11 @@ CCNode* packs::itemIcon(Thing thing, float size) {
 			tile->setContentSize({ width / .4f, width / .4f });
 			tile->setScale(.4f);
 			tile->setPosition({ size / 2, size / 2 });
-			tile->setColor(edge ? edgeColor : tileColor);
+			tile->setColor(edge ? look.edge : look.tile);
 			box->addChild(tile);
 		}
 		auto icon = itemIcon({ thing.pack, thing.item }, size * .8f);
-		icon->setScaleY(ultra ? .5f : .72f);
+		icon->setScaleY(look.height);
 		icon->setPosition({ size / 2, size / 2 });
 		box->addChild(icon);
 		return box;
