@@ -1,5 +1,5 @@
 {
-	"map":  22,
+	"map":  23,
 	"path-0":  [
 	{
 	"id":  137649238,
@@ -1585,7 +1585,8 @@
 	"name":  "Pause",
 	"after":  [
 	147310301,
-	142473927
+	142473927,
+	123193540
 	],
 	"side":  0,
 	"x":  117.89791,
@@ -1643,6 +1644,21 @@
 	"glow":  0,
 	"stars":  3,
 	"requested":  3,
+	"moons":  false
+	},
+	{
+	"id":  123193540,
+	"name":  "Castle in the Clouds",
+	"after":  [
+	109475223
+	],
+	"side":  -1,
+	"x":  59.819546,
+	"y":  -115.28216,
+	"face":  2,
+	"glow":  1,
+	"stars":  3,
+	"requested":  2,
 	"moons":  false
 	}
 	]
