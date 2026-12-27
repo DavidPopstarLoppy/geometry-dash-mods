@@ -29,7 +29,7 @@ namespace farm {
 
 	constexpr int DEMON_GROWTH = 2; // how many levels a demon counts as
 	constexpr int LEVELS_PER_WATER = 3; // levels to beat to fill the watering can once
-	constexpr int STARS_PER_POINT = 5; // Deserved Stars for 1 Farm Point
+	constexpr int STARS_PER_POINT = 2; // Deserved Stars for 1 Farm Point
 
 	// The upgrades.
 	enum class Upgrade { Land, Money };

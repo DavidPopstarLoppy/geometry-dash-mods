@@ -1,3 +1,7 @@
+# v1.9.0
+
+- You only need 2 Deserved Stars for a Farm Point now, instead of 5. Stars you already have count too!
+
 # v1.8.0
 
 - An info button next to your Farm Points explains how to get more.
