@@ -72,10 +72,13 @@ bool bonus::beatenBefore(GJGameLevel* level) {
 }
 
 double bonus::collection() {
-	int total = dojo::count();
+	int total = 0;
 	for (int pack = 0; pack < static_cast<int>(packs::all().size()); pack++) {
 		for (int item = 0; item < static_cast<int>(packs::all()[pack].items.size()); item++) {
-			for (int kind = 0; kind < packs::KIND_COUNT; kind++) total += packs::owned({ pack, item, kind });
+			for (int kind = 0; kind < packs::KIND_COUNT; kind++) {
+				packs::Thing thing { pack, item, kind };
+				if (packs::owned(thing) > 0 || dojo::has(thing)) total++;
+			}
 		}
 	}
 	return 1 + total * PER_COLLECTABLE;
