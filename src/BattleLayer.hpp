@@ -28,11 +28,14 @@ protected:
 	void refreshSoon();
 	void drawMonsters();
 	void drawBuffs();
+	void drawGemChoices();
+	void drawGemSpots();
 	void drawTeam();
 	void showHealth(int monster, double hp);
 
 	void attack(int monster);
-	void showHit(int slot, int monster, rules::Turn turn);
+	void showHit(int slot, rules::Hit hit, bool again);
+	void showDamage(rules::Hit hit, cocos2d::ccColor3B color);
 	void clickFighter(int slot);
 	void swapFighter(int slot);
 	void askReset();

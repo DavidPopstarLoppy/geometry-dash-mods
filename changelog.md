@@ -1,3 +1,9 @@
+# v1.17.0
+
+- Gems! Every 25 battle levels, you pick one: Red, Blue, Green or Yellow. Equip 2 of them in the bottom right of the battle.
+- After level 25, monsters can have a shield that sometimes blocks your attacks.
+- With 4 fighters, you need 3 from the same pack for the bonus.
+
 # v1.16.0
 
 - If all 3 of your fighters are from the same pack, they all hit 1.25 times harder.

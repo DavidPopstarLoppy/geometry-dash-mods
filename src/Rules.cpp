@@ -2,8 +2,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <random>
 
 using rules::Battle;
+
+std::function<double()> rules::roll = [] {
+	static std::mt19937 random(std::random_device {}());
+	return std::uniform_real_distribution(0., 1.)(random);
+};
 
 // TRY THIS: change the monsters! Each row is a level, and each number is a monster's HP.
 static const std::array<std::vector<double>, 10> LEVELS = {{
@@ -52,31 +58,112 @@ double Battle::reward() const {
 	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs));
 }
 
-void rules::start(Battle& battle) {
-	battle.health = battle.fullHealth();
+bool Battle::has(Gem gem) const {
+	return std::ranges::find(equipped, gem) != equipped.end();
 }
 
-rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damage) {
+bool Battle::owns(Gem gem) const {
+	return std::ranges::find(gems, gem) != gems.end();
+}
+
+bool Battle::choosingGem() const {
+	// You get 1 for every 25 levels you've beaten, until you have them all.
+	int earned = std::min((level - 1) / LEVELS_PER_GEM, static_cast<int>(GEMS.size()));
+	return !choosing && static_cast<int>(gems.size()) < earned;
+}
+
+bool Battle::nextIsBoosted() const {
+	return has(Gem::Red) && attackNumber % 2 == 1;
+}
+
+void rules::start(Battle& battle) {
+	battle.health = battle.fullHealth();
+	battle.shields.assign(battle.health.size(), false);
+	if (battle.level <= SHIELDS_AFTER) return;
+	for (size_t i = 0; i < battle.shields.size(); i++) battle.shields[i] = roll() < SHIELD_CHANCE;
+}
+
+static bool allBeaten(const Battle& battle) {
+	return std::ranges::all_of(battle.health, [](double hp) { return hp <= 0; });
+}
+
+static void hurt(Battle& battle, int monster, double damage) {
+	battle.health[monster] = std::max(tidy(battle.health[monster] - damage), 0.0);
+}
+
+static rules::Hit strike(Battle& battle, int monster, double damage) {
+	rules::Hit hit;
+	hit.monster = monster;
+	hit.boosted = battle.nextIsBoosted();
+	hit.blocked = battle.shields[monster] && rules::roll() < rules::BLOCK_CHANCE;
+	battle.attackNumber = (battle.attackNumber + 1) % 2;
+	if (!hit.blocked) hit.damage = tidy(damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1));
+	hurt(battle, monster, hit.damage);
+	hit.left = battle.health[monster];
+	battle.turnDamage += hit.damage;
+	return hit;
+}
+
+rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damage, int teamCount) {
 	Turn turn;
-	if (battle.choosing || damage <= 0) return turn;
-	if (fighter < 0 || fighter >= TEAM_SIZE || battle.attacks[fighter] < 1) return turn;
+	if (battle.choosing || battle.choosingGem() || damage <= 0) return turn;
+	if (fighter < 0 || fighter >= battle.teamSize() || battle.attacks[fighter] < 1) return turn;
 	if (monster < 0 || monster >= static_cast<int>(battle.health.size()) || battle.health[monster] <= 0) return turn;
+	if (battle.shields.size() != battle.health.size()) battle.shields.resize(battle.health.size(), false);
 
 	battle.attacks[fighter]--;
-	turn.hit = true;
-	turn.damage = tidy(damage * battle.attackTimes());
-	turn.left = battle.health[monster] = std::max(tidy(battle.health[monster] - turn.damage), 0.0);
+	battle.turnAttacks++;
+	turn.hits.push_back(strike(battle, monster, damage));
 
-	for (double hp : battle.health) {
-		if (hp > 0) return turn;
+	// The Green Gem attacks again for free. If that monster is beaten, it goes for the next one.
+	if (battle.has(Gem::Green) && !allBeaten(battle) && roll() < GREEN_CHANCE) {
+		int target = monster;
+		while (battle.health[target] <= 0) target = (target + 1) % battle.health.size();
+		turn.hits.push_back(strike(battle, target, damage));
 	}
+
+	// The end of the turn, when the Blue Gem hits every monster. Shields can't block this.
+	if (battle.turnAttacks >= teamCount) {
+		double blast = tidy(battle.turnDamage * BLUE_PART);
+		if (battle.has(Gem::Blue) && blast > 0) {
+			for (int i = 0; i < static_cast<int>(battle.health.size()); i++) {
+				if (battle.health[i] <= 0) continue;
+				hurt(battle, i, blast);
+				turn.blast.push_back({ i, blast, battle.health[i] });
+			}
+		}
+		battle.turnDamage = 0;
+		battle.turnAttacks = 0;
+	}
+
+	if (!allBeaten(battle)) return turn;
 	turn.won = true;
 	turn.reward = battle.reward();
 	battle.choosing = battle.level % LEVELS_PER_BUFF == 0;
 	battle.level++;
-	if (battle.choosing) battle.health.clear(); // they come out after you pick a buff
+	if (battle.choosing) { // they come out after you pick a buff
+		battle.health.clear();
+		battle.shields.clear();
+	}
 	else start(battle);
 	return turn;
+}
+
+bool rules::pickGem(Battle& battle, Gem gem) {
+	if (!battle.choosingGem() || battle.owns(gem)) return false;
+	battle.gems.push_back(gem);
+	equip(battle, gem);
+	return true;
+}
+
+bool rules::equip(Battle& battle, Gem gem) {
+	if (!battle.owns(gem) || battle.has(gem) || static_cast<int>(battle.equipped.size()) >= GEM_SPOTS) return false;
+	battle.equipped.push_back(gem);
+	return true;
+}
+
+void rules::unequip(Battle& battle, Gem gem) {
+	std::erase(battle.equipped, gem);
 }
 
 bool rules::pick(Battle& battle, Buff buff) {

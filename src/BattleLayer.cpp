@@ -1,5 +1,6 @@
 #include "BattleLayer.hpp"
 #include "Dojo.hpp"
+#include "GemsPopup.hpp"
 #include "Popups.hpp"
 #include <Geode/ui/General.hpp>
 
@@ -21,8 +22,15 @@ static void playSound(const char* file) {
 	FMODAudioEngine::sharedEngine()->playEffect(file);
 }
 
+// The team gets a little smaller if it doesn't fit between the buffs and the gems.
+static float teamScale() {
+	return std::min(1.f, (CCDirector::get()->getWinSize().width - 172) / (battle::teamSize() * 86));
+}
+
 static CCPoint fighterPosition(int slot) {
-	return { CCDirector::get()->getWinSize().width / 2 + (slot - 1) * 92.f, 52 };
+	int size = battle::teamSize();
+	float gap = (size > rules::TEAM_SIZE ? 86 : 92) * teamScale();
+	return { CCDirector::get()->getWinSize().width / 2 + (slot - (size - 1) / 2.f) * gap, 52 };
 }
 
 static CCPoint monsterPosition(int monster, int count) {
@@ -118,11 +126,13 @@ void BattleLayer::refresh() {
 	m_content->addChild(m_swapMenu, 5);
 
 	int ready = battle::allAttacks();
-	if (m_chosen != -1 && (now.choosing || battle::attacks(m_chosen) < 1)) m_chosen = -1;
+	bool choosing = now.choosing || now.choosingGem();
+	if (m_chosen != -1 && (choosing || battle::attacks(m_chosen) < 1)) m_chosen = -1;
 
-	auto title = now.choosing ? "Pick a buff!" : fmt::format("{}Level {}", now.isBoss() ? "BOSS! " : "", now.level);
+	auto title = now.choosing ? "Pick a buff!" : now.choosingGem() ? "Pick a gem!" : fmt::format("{}Level {}", now.isBoss() ? "BOSS! " : "", now.level);
 	addText(m_content, title, "goldFont.fnt", { winSize.width / 2, winSize.height - 20 }, 280, .9f);
-	auto prize = now.choosing
+	auto prize = now.choosingGem() ? "You get to pick a special gem! It has its own power."
+		: now.choosing
 		? fmt::format("You beat level {}! This lasts forever.", now.level - 1)
 		: fmt::format("Win to get {} Pack Score", battle::bigText(now.reward()));
 	addText(m_content, prize, "bigFont.fnt", { winSize.width / 2, winSize.height - 43 }, 280, .4f);
@@ -136,24 +146,29 @@ void BattleLayer::refresh() {
 	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
 	infoPicture->setScale(.8f);
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
-		FLAlertLayer::create(nullptr, "Attacks", fmt::format(
+		FLAlertLayer::create(nullptr, "Battle", fmt::format(
 			"You can attack once you beat a level.\n"
 			"<cy>Rated level</c>: each fighter gets <cg>1 attack</c>.\n"
 			"<cr>Demon</c>: each fighter gets <cg>2 attacks</c>!\n"
 			"Autos and unrated levels don't give any.\n"
-			"If all {} fighters are from the <cy>same pack</c>, they hit <cg>x{}</c> harder!",
-			rules::TEAM_SIZE, packs::text(battle::SAME_PACK)
+			"If {} fighters are from the <cy>same pack</c>, everyone hits <cg>x{}</c> harder!\n"
+			"Every {} levels, you pick a <cp>gem</c>. A turn is 1 attack for each fighter.\n"
+			"After level {}, monsters can have a <cb>shield</c> that blocks <cr>{}%</c> of attacks.",
+			rules::TEAM_SIZE, packs::text(battle::SAME_PACK), rules::LEVELS_PER_GEM,
+			rules::SHIELDS_AFTER, packs::text(rules::BLOCK_CHANCE * 100)
 		), "OK", nullptr, 360)->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 44 });
 	m_menu->addChild(info);
 
 	if (now.choosing) this->drawBuffs();
+	else if (now.choosingGem()) this->drawGemChoices();
 	else this->drawMonsters();
 	this->drawTeam();
+	this->drawGemSpots();
 
 	auto help = !battle::hasTeam() ? "Click a + to pick who fights!"
-		: now.choosing ? ""
+		: choosing ? ""
 		: m_chosen != -1 ? "Now click the monster to attack!"
 		: ready > 0 ? "Click a fighter, then click a monster!"
 		: "Beat a rated level so everyone can attack! Demons count twice.";
@@ -167,9 +182,10 @@ void BattleLayer::refresh() {
 
 	// The buffs you have, in the bottom left.
 	float y = 14;
+	float buffWidth = fighterPosition(0).x - 44 * teamScale() - 14;
 	auto addBuff = [&](const char* name, double times, ccColor3B color) {
 		if (times == 1) return;
-		auto label = addText(m_content, fmt::format("{} x{}", name, battle::bigText(times)), "bigFont.fnt", { 8, y }, 110, .35f);
+		auto label = addText(m_content, fmt::format("{} x{}", name, battle::bigText(times)), "bigFont.fnt", { 8, y }, buffWidth, .35f);
 		label->setAnchorPoint({ 0, .5f });
 		label->setColor(color);
 		y += 14;
@@ -178,6 +194,15 @@ void BattleLayer::refresh() {
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
+	if (now.nextIsBoosted()) addBuff("Next hit", rules::RED_TIMES, gemColor(rules::Gem::Red));
+	if (now.has(rules::Gem::Blue)) {
+		auto label = addText(
+			m_content, fmt::format("Turn {}/{}: {}", now.turnAttacks, battle::teamCount(), battle::bigText(now.turnDamage)),
+			"bigFont.fnt", { 8, y }, buffWidth, .35f
+		);
+		label->setAnchorPoint({ 0, .5f });
+		label->setColor({ 110, 175, 255 });
+	}
 }
 
 void BattleLayer::drawMonsters() {
@@ -203,6 +228,12 @@ void BattleLayer::drawMonsters() {
 		monster.bar->setPosition(back->getPosition());
 		m_content->addChild(monster.bar, 2);
 		monster.text = addText(m_content, "HP", "bigFont.fnt", position - CCPoint { 0, bottom + 9 }, 110, .4f);
+
+		if (now.shields[i] && now.health[i] > 0) {
+			auto shield = shieldPicture(22);
+			shield->setPosition(back->getPosition() + CCPoint { -14, 4 });
+			m_content->addChild(shield, 3);
+		}
 
 		m_monsters.push_back(monster);
 		this->showHealth(i, now.health[i]);
@@ -267,8 +298,88 @@ void BattleLayer::drawBuffs() {
 	}
 }
 
+// A card for each gem you don't have yet.
+void BattleLayer::drawGemChoices() {
+	auto winSize = CCDirector::get()->getWinSize();
+	std::vector<rules::Gem> choices;
+	for (auto gem : rules::GEMS) {
+		if (!battle::current().owns(gem)) choices.push_back(gem);
+	}
+
+	int count = choices.size();
+	float scale = std::min(1.f, (winSize.width - 16) / (count * 120));
+	for (int i = 0; i < count; i++) {
+		auto gem = choices[i];
+		auto card = CCNode::create();
+		card->setContentSize({ 114, 126 });
+		card->setAnchorPoint({ .5f, .5f });
+		for (bool edge : { true, false }) {
+			auto back = CCScale9Sprite::create("square02b_001.png");
+			back->setContentSize(edge ? CCSize { 114, 126 } : CCSize { 106, 118 });
+			back->setPosition({ 57, 63 });
+			back->setColor(edge ? gemColor(gem) : ccColor3B { 30, 30, 45 });
+			card->addChild(back);
+		}
+		auto picture = gemPicture(gem, 40);
+		picture->setPosition({ 57, 92 });
+		card->addChild(picture, 1);
+		addText(card, battle::gemName(gem), "goldFont.fnt", { 57, 54 }, 100, .55f);
+		auto about = CCLabelBMFont::create(battle::gemAbout(gem).c_str(), "bigFont.fnt", 500, kCCTextAlignmentCenter);
+		about->limitLabelWidth(100, .35f, .1f);
+		about->setPosition({ 57, 27 });
+		card->addChild(about);
+
+		auto button = CCMenuItemExt::createSpriteExtra(card, [this, gem](auto) {
+			if (!rules::pickGem(battle::current(), gem)) return;
+			battle::save();
+			playSound("achievement_01.ogg");
+			Notification::create(
+				battle::current().has(gem) ? fmt::format("You got the {}! It's equipped.", battle::gemName(gem))
+					: fmt::format("You got the {}! Equip it in the bottom right.", battle::gemName(gem)),
+				NotificationIcon::Success, 2.5f
+			)->show();
+			this->refreshSoon();
+		});
+		button->setScale(scale);
+		button->m_baseScale = scale;
+		button->setPosition({ winSize.width / 2 + (i - (count - 1) / 2.f) * 120 * scale, winSize.height / 2 + 24 });
+		m_menu->addChild(button);
+	}
+}
+
+// The 2 gems you're using, in the bottom right. Click them to change them.
+void BattleLayer::drawGemSpots() {
+	auto& equipped = battle::current().equipped;
+	auto picture = CCNode::create();
+	picture->setContentSize({ 66, 46 });
+	picture->setAnchorPoint({ .5f, .5f });
+	addText(picture, "Gems", "goldFont.fnt", { 33, 39 }, 60, .45f);
+	for (int spot = 0; spot < rules::GEM_SPOTS; spot++) {
+		CCPoint position(17.f + spot * 32, 15);
+		auto back = CCScale9Sprite::create("square02b_001.png");
+		back->setContentSize({ 30, 30 });
+		back->setPosition(position);
+		back->setColor({ 0, 0, 0 });
+		back->setOpacity(130);
+		picture->addChild(back);
+		if (spot < static_cast<int>(equipped.size())) {
+			auto gem = gemPicture(equipped[spot], 20);
+			gem->setPosition(position);
+			picture->addChild(gem, 1);
+		}
+		else addText(picture, "+", "bigFont.fnt", position, 24, .5f);
+	}
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
+		if (m_busy) return;
+		GemsPopup::create([self = Ref(this)] { self->refreshSoon(); })->show();
+	});
+	button->setPosition({ CCDirector::get()->getWinSize().width - 39, 60 });
+	m_menu->addChild(button);
+}
+
 void BattleLayer::drawTeam() {
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+	float scale = teamScale();
+	for (int slot = 0; slot < battle::teamSize(); slot++) {
 		auto thing = battle::fighter(slot);
 		int attacks = battle::attacks(slot);
 		auto card = CCNode::create();
@@ -312,6 +423,8 @@ void BattleLayer::drawTeam() {
 
 		auto position = fighterPosition(slot);
 		auto button = CCMenuItemExt::createSpriteExtra(card, [this, slot](auto) { this->clickFighter(slot); });
+		button->setScale(scale);
+		button->m_baseScale = scale;
 		button->setPosition(position);
 		m_menu->addChild(button);
 
@@ -320,7 +433,7 @@ void BattleLayer::drawTeam() {
 			auto picture = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png");
 			picture->setScale(22 / picture->getContentSize().width);
 			auto swap = CCMenuItemExt::createSpriteExtra(picture, [this, slot](auto) { this->swapFighter(slot); });
-			swap->setPosition(position + CCPoint { 35, 31 });
+			swap->setPosition(position + CCPoint { 35, 31 } * scale);
 			m_swapMenu->addChild(swap);
 		}
 	}
@@ -334,6 +447,10 @@ void BattleLayer::clickFighter(int slot) {
 	}
 	if (battle::current().choosing) {
 		Notification::create("Pick a buff first!", NotificationIcon::Info)->show();
+		return;
+	}
+	if (battle::current().choosingGem()) {
+		Notification::create("Pick a gem first!", NotificationIcon::Info)->show();
 		return;
 	}
 	if (battle::attacks(slot) < 1) {
@@ -353,7 +470,7 @@ void BattleLayer::swapFighter(int slot) {
 void BattleLayer::askReset() {
 	if (m_busy) return;
 	createQuickPopup("Reset?",
-		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs and saved attacks, but you <cg>keep</c> your fighters and Pack Score.",
+		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs, gems and saved attacks, but you <cg>keep</c> your fighters and Pack Score.",
 		"Cancel", "Reset", [self = Ref(this)](auto, bool yes) {
 			if (!yes) return;
 			battle::reset();
@@ -376,67 +493,104 @@ void BattleLayer::attack(int monster) {
 	int slot = m_chosen;
 	int level = battle::current().level;
 	auto turn = battle::attack(slot, monster);
-	if (!turn.hit) return;
+	if (turn.hits.empty()) return;
 	m_busy = true;
 	m_chosen = -1;
 
-	// It's already saved, so this part just shows what happened.
-	this->showHit(slot, monster, turn);
-	this->runAction(CCSequence::create(
-		CCDelayTime::create(.85f),
-		CallFuncExt::create([this, turn, level] {
-			if (turn.won) {
-				playSound("achievement_01.ogg");
-				auto icon = CCSprite::create("packs-icon.png"_spr);
-				icon->setScale(20 / icon->getContentSize().width);
-				Notification::create(
-					fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
-				)->show();
+	// It's already saved, so this part just shows what happened, one thing at a time.
+	float time = 0;
+	auto later = [this](float wait, std::function<void()> next) {
+		this->runAction(CCSequence::create(CCDelayTime::create(wait), CallFuncExt::create(std::move(next)), nullptr));
+	};
+	for (size_t i = 0; i < turn.hits.size(); i++) {
+		later(time, [this, slot, hit = turn.hits[i], again = i > 0] { this->showHit(slot, hit, again); });
+		time += .85f;
+	}
+	if (!turn.blast.empty()) {
+		later(time, [this, blast = turn.blast] {
+			auto winSize = CCDirector::get()->getWinSize();
+			auto words = addText(
+				m_content, "Blue Gem!", "goldFont.fnt", { winSize.width / 2, winSize.height / 2 + 84 }, 200, .8f
+			);
+			words->setZOrder(12);
+			words->runAction(CCFadeOut::create(.8f));
+			playSound("explode_11.ogg");
+			for (auto& hit : blast) this->showDamage(hit, { 110, 175, 255 });
+		});
+		time += .85f;
+	}
+	later(time, [this, turn, level] {
+		if (turn.won) {
+			playSound("achievement_01.ogg");
+			auto icon = CCSprite::create("packs-icon.png"_spr);
+			icon->setScale(20 / icon->getContentSize().width);
+			Notification::create(
+				fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
+			)->show();
+		}
+		this->refreshSoon();
+	});
+}
+
+// The fighter flies into the monster.
+void BattleLayer::showHit(int slot, rules::Hit hit, bool again) {
+	auto thing = battle::fighter(slot);
+	if (!thing) return;
+	auto target = monsterPosition(hit.monster, m_monsters.size());
+	auto flying = packs::itemIcon(*thing, 40);
+	flying->setPosition(fighterPosition(slot));
+	m_content->addChild(flying, 10);
+	if (again) {
+		auto words = addText(m_content, "Again!", "goldFont.fnt", fighterPosition(slot) + CCPoint { 0, 50 }, 90, .7f);
+		words->setZOrder(12);
+		words->setColor({ 120, 255, 120 });
+		words->runAction(CCFadeOut::create(.8f));
+	}
+
+	flying->runAction(CCRotateBy::create(.3f, 360));
+	flying->runAction(CCSequence::create(
+		CCEaseIn::create(CCMoveTo::create(.3f, target), 2),
+		CallFuncExt::create([this, hit, target, flying] {
+			flying->setVisible(false);
+			if (hit.blocked) {
+				playSound("playSound_01.ogg");
+				auto shield = shieldPicture(56);
+				shield->setPosition(target);
+				m_content->addChild(shield, 11);
+				shield->runAction(CCSequence::create(CCDelayTime::create(.2f), CCScaleTo::create(.25f, 0), CCHide::create(), nullptr));
+				auto words = addText(m_content, "Blocked!", "bigFont.fnt", target + CCPoint { 0, 38 }, 120, .7f);
+				words->setZOrder(12);
+				words->setColor({ 150, 205, 255 });
+				words->runAction(CCFadeOut::create(.5f));
+				return;
 			}
-			this->refreshSoon();
+			playSound(hit.left > 0 ? "playSound_01.ogg" : "explode_11.ogg");
+			this->showDamage(hit, hit.boosted ? ccColor3B { 255, 200, 40 } : ccColor3B { 255, 90, 70 });
 		}),
 		nullptr
 	));
 }
 
-// The fighter flies into the monster.
-void BattleLayer::showHit(int slot, int monster, rules::Turn turn) {
-	auto thing = battle::fighter(slot);
-	if (!thing) return;
-	auto target = monsterPosition(monster, m_monsters.size());
-	auto flying = packs::itemIcon(*thing, 40);
-	flying->setPosition(fighterPosition(slot));
-	m_content->addChild(flying, 10);
+// The monster shakes or disappears, and a number floats up.
+void BattleLayer::showDamage(rules::Hit hit, ccColor3B color) {
+	auto target = monsterPosition(hit.monster, m_monsters.size());
+	this->showHealth(hit.monster, hit.left);
+	auto words = fmt::format("-{}{}", battle::bigText(hit.damage), hit.boosted ? "!" : "");
+	auto number = addText(m_content, words, "bigFont.fnt", target + CCPoint { 0, 30 }, 120, hit.boosted ? 1.f : .8f);
+	number->setZOrder(11);
+	number->setColor(color);
+	number->runAction(CCMoveBy::create(.5f, { 0, 28 }));
+	number->runAction(CCFadeOut::create(.5f));
 
-	flying->runAction(CCRotateBy::create(.3f, 360));
-	flying->runAction(CCSequence::create(
-		CCEaseIn::create(CCMoveTo::create(.3f, target), 2),
-		CallFuncExt::create([this, monster, turn, target, flying] {
-			flying->setVisible(false);
-			this->showHealth(monster, turn.left);
-			playSound(turn.left > 0 ? "playSound_01.ogg" : "explode_11.ogg");
-
-			auto number = addText(
-				m_content, fmt::format("-{}", battle::bigText(turn.damage)), "bigFont.fnt", target + CCPoint { 0, 30 }, 120, .8f
-			);
-			number->setZOrder(11);
-			number->setColor({ 255, 90, 70 });
-			number->runAction(CCMoveBy::create(.5f, { 0, 28 }));
-			number->runAction(CCFadeOut::create(.5f));
-
-			auto body = m_monsters[monster].body;
-			if (turn.left > 0) {
-				body->runAction(CCSequence::create(
-					CCMoveBy::create(.04f, { 7, 0 }), CCMoveBy::create(.08f, { -14, 0 }), CCMoveBy::create(.04f, { 7, 0 }), nullptr
-				));
-			}
-			else {
-				body->runAction(CCSequence::create(CCScaleTo::create(.2f, 0), CCHide::create(), nullptr));
-				auto wave = CCCircleWave::create(10, 80, .4f, false, true);
-				wave->setPosition(target);
-				m_content->addChild(wave, 9);
-			}
-		}),
-		nullptr
-	));
+	auto body = m_monsters[hit.monster].body;
+	if (hit.left > 0) {
+		body->runAction(CCSequence::create(
+			CCMoveBy::create(.04f, { 7, 0 }), CCMoveBy::create(.08f, { -14, 0 }), CCMoveBy::create(.04f, { 7, 0 }), nullptr
+		));
+		return;
+	}
+	body->runAction(CCSequence::create(CCScaleTo::create(.2f, 0), CCHide::create(), nullptr));
+	auto wave = CCCircleWave::create(10, 80, .4f, false, true);
+	wave->setPosition(target);
+	m_content->addChild(wave, 9);
 }

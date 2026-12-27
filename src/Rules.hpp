@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <functional>
 #include <vector>
 
 // The rules of the monster battle. No pictures in here, just numbers.
@@ -9,6 +10,23 @@ namespace rules {
 	constexpr int SCORE_PER_LEVEL = 10;
 	constexpr int LEVELS_PER_BUFF = 5;
 	constexpr int TEAM_SIZE = 3;
+	constexpr int MAX_TEAM = TEAM_SIZE + 1; // with the Yellow Gem
+
+	// TRY THIS: change what the gems and shields do!
+	constexpr int LEVELS_PER_GEM = 25;
+	constexpr int GEM_SPOTS = 2;          // how many you can equip
+	constexpr double RED_TIMES = 1.5;     // every other attack
+	constexpr double BLUE_PART = .1;      // how much of the turn's damage hits everyone
+	constexpr double GREEN_CHANCE = .25;  // to attack again
+	constexpr int SHIELDS_AFTER = 25;     // monsters can have shields after this level
+	constexpr double SHIELD_CHANCE = .1;
+	constexpr double BLOCK_CHANCE = .25;
+
+	enum class Gem { Red, Blue, Green, Yellow };
+	constexpr std::array GEMS = { Gem::Red, Gem::Blue, Gem::Green, Gem::Yellow };
+
+	// A random number from 0 to 1. The tests swap this for their own numbers.
+	extern std::function<double()> roll;
 
 	// TRY THIS: change how fast things get stronger in the dojo!
 	constexpr double DOJO_LEVEL = .1; // so x1 goes to x1.1, then x1.2, then x1.3
@@ -27,22 +45,40 @@ namespace rules {
 	struct Battle {
 		int level = 1;
 		std::vector<double> health; // what each monster has left
-		std::array<int, TEAM_SIZE> attacks {}; // how many times each fighter can attack
+		std::vector<bool> shields;  // which monsters have a shield
+		std::array<int, MAX_TEAM> attacks {}; // how many times each fighter can attack
 		int attackBuffs = 0;
 		int scoreBuffs = 0;
 		int healthBuffs = 0;
 		bool choosing = false;      // true when you need to pick a buff
+		std::vector<Gem> gems;      // the ones you have
+		std::vector<Gem> equipped;
+		int attackNumber = 0;       // for the Red Gem
+		double turnDamage = 0;      // for the Blue Gem
+		int turnAttacks = 0;
 
 		std::vector<double> fullHealth() const;
 		double attackTimes() const; // like 1.25, from the attack buffs
 		double reward() const;      // Pack Score for beating this level
 		bool isBoss() const { return level % 10 == 0; }
+		bool has(Gem gem) const;     // true if it's equipped
+		bool owns(Gem gem) const;
+		bool choosingGem() const;    // true when you need to pick a gem
+		bool nextIsBoosted() const;  // true if the Red Gem works on the next attack
+		int teamSize() const { return has(Gem::Yellow) ? MAX_TEAM : TEAM_SIZE; }
+	};
+
+	struct Hit {
+		int monster = 0;
+		double damage = 0;
+		double left = 0;      // the monster's HP after the hit
+		bool blocked = false; // by a shield
+		bool boosted = false; // by the Red Gem
 	};
 
 	struct Turn {
-		bool hit = false; // false if that attack isn't allowed
-		double damage = 0;
-		double left = 0;  // the monster's HP after the hit
+		std::vector<Hit> hits;  // empty if that attack isn't allowed, and 2 if the Green Gem worked
+		std::vector<Hit> blast; // what the Blue Gem did at the end of the turn
 		bool won = false;
 		double reward = 0;
 	};
@@ -50,8 +86,11 @@ namespace rules {
 	// Brings out the monsters for this level.
 	void start(Battle& battle);
 
-	// One fighter attacks one monster.
-	Turn attack(Battle& battle, int fighter, int monster, double damage);
+	// One fighter attacks one monster. A turn is over when there's been 1 attack for each fighter on your team.
+	Turn attack(Battle& battle, int fighter, int monster, double damage, int teamCount);
 
 	bool pick(Battle& battle, Buff buff);
+	bool pickGem(Battle& battle, Gem gem); // equips it too, if there's room
+	bool equip(Battle& battle, Gem gem);
+	void unequip(Battle& battle, Gem gem);
 }

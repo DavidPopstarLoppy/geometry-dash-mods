@@ -574,7 +574,7 @@ void ChoosePopup::picked(packs::Thing thing) {
 }
 
 void ChoosePopup::trainedPicked(int id) {
-	for (int slot = 0; slot < rules::TEAM_SIZE; slot++) {
+	for (int slot = 0; slot < battle::teamSize(); slot++) {
 		if (slot == m_slot || battle::trainedFighter(slot) != id) continue;
 		Notification::create("That one is already on your team!", NotificationIcon::Info)->show();
 		return;
