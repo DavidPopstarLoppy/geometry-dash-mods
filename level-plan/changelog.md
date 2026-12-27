@@ -1,3 +1,8 @@
+# v2.13.0
+
+- New GDmap button in the bottom left! It opens the GD Map, with every rated level. Beating a level unlocks the ones joined to it.
+- The GD Map is made by Turbulentt and comes from gdmap.xyz.
+
 # v2.12.0
 
 - Harder demons give more exp: Easy 10, Medium 12, Hard 15, Insane 20 and Extreme 25.
