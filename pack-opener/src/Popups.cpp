@@ -244,7 +244,7 @@ bool InfoPopup::init() {
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
 		{ "Sell things in your Collection", "+10 to +1875" },
-		{ "Each collectable you have (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) }
+		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) }
 	};
 
 	float y = 238;

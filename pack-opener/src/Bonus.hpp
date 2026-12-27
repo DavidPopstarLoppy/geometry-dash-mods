@@ -20,9 +20,9 @@ namespace bonus {
 	constexpr int PER_USER_COIN = 5;
 	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
 
-	constexpr double PER_COLLECTABLE = .05; // 20 collectables make it x2
+	constexpr double PER_COLLECTABLE = .05; // 20 different collectables make it x2
 
-	// How many times more Pack Score you get, from having lots of collectables.
+	// How many times more Pack Score you get, from having lots of different collectables. Copies don't count.
 	double collection();
 
 	// Gives you Pack Score with that bonus, and gives back how much you really got.

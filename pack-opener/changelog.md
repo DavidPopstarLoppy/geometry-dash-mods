@@ -1,3 +1,7 @@
+# v1.18.1
+
+- Copies don't count for the Collection bonus, only different collectables.
+
 # v1.18.0
 
 - Your Collection boosts the Pack Score you earn: +0.05x for each collectable you have, so 20 of them make it x2. Selling doesn't get the bonus.

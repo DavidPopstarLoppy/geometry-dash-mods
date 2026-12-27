@@ -39,8 +39,8 @@ std::optional<Trained> dojo::inSpot(int spot) {
 	return std::nullopt;
 }
 
-int dojo::count() {
-	return all().size();
+bool dojo::has(Thing thing) {
+	return std::ranges::any_of(all(), [&](auto& one) { return one.thing == thing; });
 }
 
 std::optional<Trained> dojo::find(int id) {
