@@ -190,7 +190,7 @@ void BattleLayer::refresh() {
 		label->setColor(color);
 		y += 14;
 	};
-	addBuff("Monster HP", std::pow(1 / rules::BUFF, now.healthBuffs), { 255, 150, 220 });
+	addBuff("Monster HP", now.healthTimes(), { 255, 150, 220 });
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
@@ -270,24 +270,30 @@ void BattleLayer::drawBuffs() {
 
 	for (int i = 0; i < 3; i++) {
 		auto& choice = choices[i];
+		bool isMax = choice.buff == rules::Buff::Health && battle::current().healthIsMax();
 		auto card = CCNode::create();
 		card->setContentSize({ 128, 100 });
 		card->setAnchorPoint({ .5f, .5f });
 		auto back = CCScale9Sprite::create("square02b_001.png");
 		back->setContentSize({ 128, 100 });
 		back->setPosition({ 64, 50 });
-		back->setColor(choice.color);
+		back->setColor(isMax ? ccColor3B { 80, 80, 80 } : choice.color);
 		card->addChild(back);
 		addText(card, choice.name, "goldFont.fnt", { 64, 74 }, 112, .7f);
 
 		auto about = CCLabelBMFont::create(
-			fmt::format(fmt::runtime(choice.about), packs::text(rules::BUFF)).c_str(), "bigFont.fnt", 500, kCCTextAlignmentCenter
+			(isMax ? fmt::format("MAX! Monster HP\nis already x{}", packs::text(rules::LOWEST_HEALTH))
+				: fmt::format(fmt::runtime(choice.about), packs::text(rules::BUFF))).c_str(), "bigFont.fnt", 500, kCCTextAlignmentCenter
 		);
 		about->limitLabelWidth(114, .4f, .1f);
 		about->setPosition({ 64, 35 });
 		card->addChild(about);
 
-		auto button = CCMenuItemExt::createSpriteExtra(card, [this, buff = choice.buff](auto) {
+		auto button = CCMenuItemExt::createSpriteExtra(card, [this, buff = choice.buff, isMax](auto) {
+			if (isMax) {
+				Notification::create("That one is maxed out! Pick another buff.", NotificationIcon::Info)->show();
+				return;
+			}
 			if (!rules::pick(battle::current(), buff)) return;
 			battle::save();
 			playSound("achievement_01.ogg");

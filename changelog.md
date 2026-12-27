@@ -1,3 +1,7 @@
+# v1.17.1
+
+- The Weaker buff can't make monster HP go below x0.25.
+
 # v1.17.0
 
 - Gems! Every 25 battle levels, you pick one: Red, Blue, Green or Yellow. Equip 2 of them in the bottom right of the battle.
