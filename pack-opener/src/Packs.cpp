@@ -265,37 +265,76 @@ static SimplePlayer* gamemodeIcon(IconType type) {
 	return icon;
 }
 
+// These shapes are drawn 100 big and then shrunk, so the edges stay smooth.
+static void drawShape(CCDrawNode* node, std::vector<CCPoint> points, ccColor3B color) {
+	auto fill = ccc4FFromccc3B(color);
+	node->drawPolygon(points.data(), points.size(), fill, 0, fill);
+}
+
+// A little white star with 4 points that twinkles.
+static CCNode* sparkle(float size, float wait) {
+	auto star = CCDrawNode::create();
+	drawShape(star, { { 50, 0 }, { 0, 11 }, { -50, 0 }, { 0, -11 } }, { 255, 255, 255 });
+	drawShape(star, { { 11, 0 }, { 0, 50 }, { -11, 0 }, { 0, -50 } }, { 255, 255, 255 });
+	float scale = size / 100;
+	star->setScale(scale);
+	star->runAction(CCRepeatForever::create(CCSequence::create(
+		CCDelayTime::create(wait),
+		CCEaseSineInOut::create(CCScaleTo::create(.35f, scale * .15f)),
+		CCEaseSineInOut::create(CCScaleTo::create(.35f, scale)),
+		CCDelayTime::create(1.2f - wait),
+		nullptr
+	)));
+	return star;
+}
+
+// A cut diamond, with a different blue on each side.
+static CCNode* diamondShape(float size) {
+	auto gem = CCDrawNode::create();
+	drawShape(gem, { { 50, -5 }, { 105, 66 }, { 80, 101 }, { 20, 101 }, { -5, 66 } }, { 225, 250, 255 }); // edge
+	drawShape(gem, { { 50, 1 }, { 32, 65 }, { 1, 65 } }, { 70, 175, 235 });
+	drawShape(gem, { { 50, 1 }, { 68, 65 }, { 32, 65 } }, { 40, 130, 205 });
+	drawShape(gem, { { 50, 1 }, { 99, 65 }, { 68, 65 } }, { 25, 95, 170 });
+	drawShape(gem, { { 1, 67 }, { 32, 67 }, { 22, 97 } }, { 150, 225, 255 });
+	drawShape(gem, { { 32, 67 }, { 50, 97 }, { 22, 97 } }, { 100, 200, 250 });
+	drawShape(gem, { { 32, 67 }, { 68, 67 }, { 50, 97 } }, { 60, 160, 225 });
+	drawShape(gem, { { 68, 67 }, { 78, 97 }, { 50, 97 } }, { 100, 200, 250 });
+	drawShape(gem, { { 68, 67 }, { 99, 67 }, { 78, 97 } }, { 45, 135, 205 });
+	gem->setScale(size / 100);
+	return gem;
+}
+
 CCNode* packs::itemIcon(Thing thing, float size) {
 	auto& chosen = get(thing);
 	if (thing.kind != Normal) {
-		// The same picture on a tile. Shiny is gold, Diamond is blue and Master is red.
-		// Shiny and Diamond ones are squashed too.
-		struct Look {
-			ccColor3B edge, tile;
-			float height;
-		};
-		static constexpr Look looks[] = {
-			{ { 255, 200, 40 }, { 60, 45, 20 }, .72f },
-			{ { 90, 235, 255 }, { 45, 25, 95 }, .5f },
-			{ { 255, 60, 60 }, { 90, 10, 35 }, .9f }
-		};
-		auto& look = looks[thing.kind - 1];
+		// Shiny is on a gold tile with sparkles, Diamond is on a diamond,
+		// and Master is on a dark purple tile.
 		auto box = CCNode::create();
 		box->setContentSize({ size, size });
 		box->setAnchorPoint({ .5f, .5f });
-		for (bool edge : { true, false }) {
+		bool isDiamond = thing.kind == Diamond;
+		if (isDiamond) box->addChild(diamondShape(size));
+		else for (bool edge : { true, false }) {
 			auto tile = CCScale9Sprite::create("square02b_001.png");
 			float width = edge ? size * 1.04f : size * .92f;
 			tile->setContentSize({ width / .4f, width / .4f });
 			tile->setScale(.4f);
 			tile->setPosition({ size / 2, size / 2 });
-			tile->setColor(edge ? look.edge : look.tile);
+			if (thing.kind == Master) tile->setColor(edge ? ccColor3B { 135, 60, 215 } : ccColor3B { 45, 12, 80 });
+			else tile->setColor(edge ? ccColor3B { 255, 200, 40 } : ccColor3B { 60, 45, 20 });
 			box->addChild(tile);
 		}
-		auto icon = itemIcon({ thing.pack, thing.item }, size * .8f);
-		icon->setScaleY(look.height);
-		icon->setPosition({ size / 2, size / 2 });
+		auto icon = itemIcon({ thing.pack, thing.item }, size * (isDiamond ? .56f : .74f));
+		icon->setPosition({ size / 2, size * (isDiamond ? .6f : .5f) });
 		box->addChild(icon);
+		if (thing.kind == Shiny) {
+			struct Spot { float x, y, size, wait; };
+			for (auto spot : { Spot { .86f, .84f, .42f, 0 }, Spot { .13f, .7f, .26f, .4f }, Spot { .78f, .14f, .3f, .8f } }) {
+				auto star = sparkle(size * spot.size, spot.wait);
+				star->setPosition({ size * spot.x, size * spot.y });
+				box->addChild(star);
+			}
+		}
 		return box;
 	}
 
