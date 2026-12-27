@@ -67,7 +67,7 @@ std::vector<int> Map::linesIn(const Box& box) const {
 	return found;
 }
 
-std::vector<State> gdmap::unlock(const Map& map, const std::vector<bool>& beaten) {
+std::vector<State> gdmap::unlock(const Map& map, const std::vector<bool>& beaten, const std::vector<bool>& skipped) {
 	std::vector<State> states(map.levels.size(), State::Locked);
 	if (map.levels.empty()) return states;
 	std::vector<int> waiting = { map.start };
@@ -75,8 +75,8 @@ std::vector<State> gdmap::unlock(const Map& map, const std::vector<bool>& beaten
 	while (!waiting.empty()) {
 		int now = waiting.back();
 		waiting.pop_back();
-		if (!beaten[now]) continue;
-		states[now] = State::Beaten;
+		if (!beaten[now] && !skipped[now]) continue;
+		states[now] = beaten[now] ? State::Beaten : State::Skipped;
 		for (int next : map.levels[now].joined) {
 			if (states[next] != State::Locked) continue;
 			states[next] = State::Open;

@@ -1,5 +1,6 @@
 #include "GdMap.hpp"
 #include "Plan.hpp"
+#include <matjson/std.hpp>
 #include <Geode/Geode.hpp>
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
@@ -138,6 +139,17 @@ Status gdmap::status() {
 
 const Map& gdmap::map() {
 	return s_map;
+}
+
+std::vector<int> gdmap::skips() {
+	return Mod::get()->getSavedValue<std::vector<int>>("gdmap-skips");
+}
+
+void gdmap::setSkipped(int levelID, bool skipped) {
+	auto all = skips();
+	std::erase(all, levelID);
+	if (skipped) all.push_back(levelID);
+	Mod::get()->setSavedValue("gdmap-skips", all);
 }
 
 int gdmap::expFor(const Level& level) {
