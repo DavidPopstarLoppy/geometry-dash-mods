@@ -1,3 +1,7 @@
+# v1.18.0
+
+- Your Collection boosts the Pack Score you earn: +0.05x for each collectable you have, so 20 of them make it x2. Selling doesn't get the bonus.
+
 # v1.17.2
 
 - The Red Gem boosts every other turn instead of every other attack.

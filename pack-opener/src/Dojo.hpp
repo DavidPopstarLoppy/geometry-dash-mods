@@ -14,6 +14,7 @@ namespace dojo {
 	};
 
 	std::optional<Trained> inSpot(int spot);
+	int count(); // all of them, in the dojo or not
 	std::optional<Trained> find(int id);
 
 	// The trained ones of something that aren't in the dojo, strongest first.

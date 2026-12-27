@@ -1,4 +1,5 @@
 #include "Bonus.hpp"
+#include "Dojo.hpp"
 #include "Packs.hpp"
 #include <matjson/std.hpp>
 
@@ -68,6 +69,22 @@ bool bonus::beatenBefore(GJGameLevel* level) {
 	// The game remembers this even if you delete the level and download it again.
 	if (level->m_levelType == GJLevelType::Main) return stats->hasCompletedMainLevel(level->m_levelID.value());
 	return stats->hasCompletedLevel(level);
+}
+
+double bonus::collection() {
+	int total = dojo::count();
+	for (int pack = 0; pack < static_cast<int>(packs::all().size()); pack++) {
+		for (int item = 0; item < static_cast<int>(packs::all()[pack].items.size()); item++) {
+			for (int kind = 0; kind < packs::KIND_COUNT; kind++) total += packs::owned({ pack, item, kind });
+		}
+	}
+	return 1 + total * PER_COLLECTABLE;
+}
+
+double bonus::earn(double amount) {
+	double before = packs::score();
+	packs::addScore(amount * collection());
+	return packs::score() - before;
 }
 
 bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
@@ -169,8 +186,10 @@ void bonus::countExtras() {
 	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
 	if (total <= 0) return;
 
-	packs::addScore(total);
+	double times = collection();
+	if (times > 1) reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
+	double got = earn(total);
 	Notification::create(
-		fmt::format("+{} Pack Score ({})", total, fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f
+		fmt::format("+{} Pack Score ({})", packs::text(got), fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f
 	)->show();
 }
