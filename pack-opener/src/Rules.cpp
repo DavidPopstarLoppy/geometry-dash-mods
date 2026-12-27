@@ -45,9 +45,13 @@ double rules::average(const std::vector<double>& times) {
 std::vector<double> Battle::fullHealth() const {
 	auto monsters = LEVELS[(level - 1) % LEVELS.size()];
 	// Every time the levels repeat, the monsters have 10 times more HP.
-	double times = std::pow(10, (level - 1) / static_cast<int>(LEVELS.size())) / std::pow(BUFF, healthBuffs);
+	double times = std::pow(10, (level - 1) / static_cast<int>(LEVELS.size())) * healthTimes();
 	for (auto& hp : monsters) hp = std::max(tidy(hp * times), .001);
 	return monsters;
+}
+
+double Battle::healthTimes() const {
+	return std::max(1 / std::pow(BUFF, healthBuffs), LOWEST_HEALTH);
 }
 
 double Battle::attackTimes() const {
@@ -168,6 +172,7 @@ void rules::unequip(Battle& battle, Gem gem) {
 
 bool rules::pick(Battle& battle, Buff buff) {
 	if (!battle.choosing) return false;
+	if (buff == Buff::Health && battle.healthIsMax()) return false; // it wouldn't do anything
 	if (buff == Buff::Attack) battle.attackBuffs++;
 	else if (buff == Buff::Score) battle.scoreBuffs++;
 	else battle.healthBuffs++;

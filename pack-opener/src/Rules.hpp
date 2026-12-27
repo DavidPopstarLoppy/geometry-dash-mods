@@ -7,6 +7,7 @@
 namespace rules {
 	// TRY THIS: change how strong the buffs are, or how much Pack Score a battle level gives!
 	constexpr double BUFF = 1.25;
+	constexpr double LOWEST_HEALTH = .25; // the Weaker buff can't go below this
 	constexpr int SCORE_PER_LEVEL = 10;
 	constexpr int LEVELS_PER_BUFF = 5;
 	constexpr int TEAM_SIZE = 3;
@@ -58,6 +59,8 @@ namespace rules {
 		int turnAttacks = 0;
 
 		std::vector<double> fullHealth() const;
+		double healthTimes() const; // like 0.8, from the health buffs
+		bool healthIsMax() const { return healthTimes() <= LOWEST_HEALTH; }
 		double attackTimes() const; // like 1.25, from the attack buffs
 		double reward() const;      // Pack Score for beating this level
 		bool isBoss() const { return level % 10 == 0; }
