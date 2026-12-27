@@ -76,8 +76,8 @@ bool Battle::choosingGem() const {
 	return !choosing && static_cast<int>(gems.size()) < earned;
 }
 
-bool Battle::nextIsBoosted() const {
-	return has(Gem::Red) && attackNumber % 2 == 1;
+bool Battle::isBoosted() const {
+	return has(Gem::Red) && turnNumber == 1;
 }
 
 void rules::start(Battle& battle) {
@@ -98,9 +98,8 @@ static void hurt(Battle& battle, int monster, double damage) {
 static rules::Hit strike(Battle& battle, int monster, double damage) {
 	rules::Hit hit;
 	hit.monster = monster;
-	hit.boosted = battle.nextIsBoosted();
+	hit.boosted = battle.isBoosted();
 	hit.blocked = battle.shields[monster] && rules::roll() < rules::BLOCK_CHANCE;
-	battle.attackNumber = (battle.attackNumber + 1) % 2;
 	if (!hit.blocked) hit.damage = tidy(damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1));
 	hurt(battle, monster, hit.damage);
 	hit.left = battle.health[monster];
@@ -138,6 +137,7 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		}
 		battle.turnDamage = 0;
 		battle.turnAttacks = 0;
+		battle.turnNumber = 1 - battle.turnNumber;
 	}
 
 	if (!allBeaten(battle)) return turn;

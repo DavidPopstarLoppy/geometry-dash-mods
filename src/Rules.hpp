@@ -16,7 +16,7 @@ namespace rules {
 	// TRY THIS: change what the gems and shields do!
 	constexpr int LEVELS_PER_GEM = 25;
 	constexpr int GEM_SPOTS = 2;          // how many you can equip
-	constexpr double RED_TIMES = 1.5;     // every other attack
+	constexpr double RED_TIMES = 1.5;     // every other turn
 	constexpr double BLUE_PART = .1;      // how much of the turn's damage hits everyone
 	constexpr double GREEN_CHANCE = .25;  // to attack again
 	constexpr int SHIELDS_AFTER = 25;     // monsters can have shields after this level
@@ -54,7 +54,7 @@ namespace rules {
 		bool choosing = false;      // true when you need to pick a buff
 		std::vector<Gem> gems;      // the ones you have
 		std::vector<Gem> equipped;
-		int attackNumber = 0;       // for the Red Gem
+		int turnNumber = 0;         // for the Red Gem: 0 is a normal turn, and 1 is a boosted turn
 		double turnDamage = 0;      // for the Blue Gem
 		int turnAttacks = 0;
 
@@ -67,7 +67,7 @@ namespace rules {
 		bool has(Gem gem) const;     // true if it's equipped
 		bool owns(Gem gem) const;
 		bool choosingGem() const;    // true when you need to pick a gem
-		bool nextIsBoosted() const;  // true if the Red Gem works on the next attack
+		bool isBoosted() const;      // true if the Red Gem works on this turn
 		int teamSize() const { return has(Gem::Yellow) ? MAX_TEAM : TEAM_SIZE; }
 	};
 
