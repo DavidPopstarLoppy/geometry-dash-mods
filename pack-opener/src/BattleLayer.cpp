@@ -135,7 +135,8 @@ void BattleLayer::refresh() {
 	auto prize = now.choosingGem() ? "You get to pick a special gem! It has its own power."
 		: now.choosing
 		? fmt::format("You beat level {}! This lasts forever.", now.level - 1)
-		: fmt::format("Win to get {} Pack Score", battle::bigText(now.reward() * bonus::collection()));
+		: fmt::format("Pack Score: +{} for each monster, +{} for winning",
+			battle::bigText(now.monsterReward() * bonus::collection()), battle::bigText(now.reward() * bonus::collection()));
 	addText(m_content, prize, "bigFont.fnt", { winSize.width / 2, winSize.height - 43 }, 280, .4f);
 
 	auto attacks = addText(
@@ -509,9 +510,11 @@ void BattleLayer::attack(int monster) {
 	auto later = [this](float wait, std::function<void()> next) {
 		this->runAction(CCSequence::create(CCDelayTime::create(wait), CallFuncExt::create(std::move(next)), nullptr));
 	};
+	// Wait a bit longer after beating a monster, so you can read what you got.
+	auto wait = [](const rules::Hit& hit) { return hit.score > 0 ? 1.25f : .85f; };
 	for (size_t i = 0; i < turn.hits.size(); i++) {
 		later(time, [this, slot, hit = turn.hits[i], again = i > 0] { this->showHit(slot, hit, again); });
-		time += .85f;
+		time += wait(turn.hits[i]);
 	}
 	if (!turn.blast.empty()) {
 		later(time, [this, blast = turn.blast] {
@@ -524,7 +527,9 @@ void BattleLayer::attack(int monster) {
 			playSound("explode_11.ogg");
 			for (auto& hit : blast) this->showDamage(hit, { 110, 175, 255 });
 		});
-		time += .85f;
+		float longest = 0;
+		for (auto& hit : turn.blast) longest = std::max(longest, wait(hit));
+		time += longest;
 	}
 	later(time, [this, turn, level] {
 		if (turn.won) {
@@ -597,6 +602,12 @@ void BattleLayer::showDamage(rules::Hit hit, ccColor3B color) {
 		return;
 	}
 	body->runAction(CCSequence::create(CCScaleTo::create(.2f, 0), CCHide::create(), nullptr));
+	if (hit.score > 0) {
+		auto prize = addText(m_content, fmt::format("+{} Pack Score", battle::bigText(hit.score)), "bigFont.fnt", target, 110, .5f);
+		prize->setZOrder(12);
+		prize->setColor({ 120, 255, 120 });
+		prize->runAction(CCSequence::create(CCDelayTime::create(.6f), CCFadeOut::create(.3f), nullptr));
+	}
 	auto wave = CCCircleWave::create(10, 80, .4f, false, true);
 	wave->setPosition(target);
 	m_content->addChild(wave, 9);

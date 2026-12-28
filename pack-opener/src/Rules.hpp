@@ -9,6 +9,7 @@ namespace rules {
 	constexpr double BUFF = 1.25;
 	constexpr double LOWEST_HEALTH = .25; // the Weaker buff can't go below this
 	constexpr int SCORE_PER_LEVEL = 10;
+	constexpr int MONSTER_PER_LEVEL = 1; // for each monster, so 36 on level 36
 	constexpr int LEVELS_PER_BUFF = 5;
 	constexpr int TEAM_SIZE = 3;
 	constexpr int MAX_TEAM = TEAM_SIZE + 1; // with the Yellow Gem
@@ -64,6 +65,7 @@ namespace rules {
 		bool healthIsMax() const { return healthTimes() <= LOWEST_HEALTH; }
 		double attackTimes() const; // like 1.25, from the attack buffs
 		double reward() const;      // Pack Score for beating this level
+		double monsterReward() const; // and for each monster
 		bool isBoss() const { return level % 10 == 0; }
 		bool has(Gem gem) const;     // true if it's equipped
 		bool owns(Gem gem) const;
@@ -78,6 +80,7 @@ namespace rules {
 		double left = 0;      // the monster's HP after the hit
 		bool blocked = false; // by a shield
 		bool boosted = false; // by the Red Gem
+		double score = 0;     // the Pack Score you get if this beat the monster
 	};
 
 	struct Turn {

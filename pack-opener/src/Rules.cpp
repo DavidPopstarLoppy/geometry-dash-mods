@@ -62,6 +62,10 @@ double Battle::reward() const {
 	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs));
 }
 
+double Battle::monsterReward() const {
+	return tidy(level * MONSTER_PER_LEVEL * std::pow(BUFF, scoreBuffs));
+}
+
 bool Battle::has(Gem gem) const {
 	return std::ranges::find(equipped, gem) != equipped.end();
 }
@@ -140,6 +144,10 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.turnDamage = 0;
 		battle.turnAttacks = 0;
 		battle.turnNumber = 1 - battle.turnNumber;
+	}
+
+	for (auto hits : { &turn.hits, &turn.blast }) {
+		for (auto& hit : *hits) if (hit.left <= 0) hit.score = battle.monsterReward();
 	}
 
 	if (!allBeaten(battle)) return turn;
