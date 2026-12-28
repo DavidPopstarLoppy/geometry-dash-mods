@@ -1,5 +1,4 @@
 #include "DeservedStars.hpp"
-#include "Guess.hpp"
 #include <arcticwoof.currency-reward-api/API.hpp>
 #include <capeling.garage-stats-menu/stats_api.hpp>
 #include <Geode/modify/CurrencyRewardLayer.hpp>
@@ -249,8 +248,7 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 	}
 };
 
-// Profiles: adds your rounded total next to your stars. Other people get a
-// guess, because the game doesn't say which levels they beat.
+// Your own profile: adds your rounded total next to your stars.
 class $modify(DSProfilePage, ProfilePage) {
 	static void onModify(auto& self) {
 		(void)self.setHookPriorityAfterPost("ProfilePage::loadPageFromUserInfo", "geode.node-ids");
@@ -258,7 +256,7 @@ class $modify(DSProfilePage, ProfilePage) {
 
 	void loadPageFromUserInfo(GJUserScore* score) {
 		ProfilePage::loadPageFromUserInfo(score);
-		if (!score) return;
+		if (!m_ownProfile) return;
 
 		auto menu = m_mainLayer->getChildByID("stats-menu");
 		if (!menu) return;
@@ -267,33 +265,12 @@ class $modify(DSProfilePage, ProfilePage) {
 		menu->removeChildByID("deserved-stars-label"_spr);
 		menu->removeChildByID("deserved-stars-icon"_spr);
 
-		auto guessed = guess::stars({
-			score->m_stars, score->m_moons, score->m_demons,
-			score->m_demonInfo, score->m_starsInfo, score->m_platformerInfo
-		});
-		// This shows how close the guess is, since your real total is known.
-		if (m_ownProfile) log::info("The guess for you is {}, and you really have {}", ds::text(guessed.total()), ds::text(ds::total()));
-
-		auto words = m_ownProfile ? fmt::to_string(rounded(ds::total()))
-			: fmt::format("~{}", rounded(std::min(guessed.total(), 2e9)));
-		auto label = CCLabelBMFont::create(words.c_str(), "bigFont.fnt");
+		auto label = CCLabelBMFont::create(fmt::to_string(rounded(ds::total())).c_str(), "bigFont.fnt");
 		label->setScale(.6f);
 		label->setID("deserved-stars-label"_spr);
 		menu->addChild(label);
 
-		// Click the star on somebody else's profile to see where the guess comes from.
-		CCNode* star = ds::star(20.f);
-		if (!m_ownProfile && typeinfo_cast<CCMenu*>(menu)) {
-			star = CCMenuItemExt::createSpriteExtra(star, [guessed, name = score->m_userName](auto) {
-				FLAlertLayer::create("Deserved Stars", fmt::format(
-					"<cg>{}</c> has about <cy>{} Deserved Stars</c>!\n"
-					"Levels: <cy>{}</c>   Demons: <cr>{}</c>\n"
-					"It's a <co>guess</c>, because the game only says how many levels they beat, not which ones.",
-					name, rounded(std::min(guessed.total(), 2e9)),
-					rounded(std::min(guessed.levels, 2e9)), rounded(std::min(guessed.demons, 2e9))
-				), "OK")->show();
-			});
-		}
+		auto star = ds::star(20.f);
 		star->setID("deserved-stars-icon"_spr);
 		menu->addChild(star);
 		menu->updateLayout();
