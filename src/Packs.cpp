@@ -199,15 +199,15 @@ bool packs::sell(Thing thing, int amount) {
 	return true;
 }
 
-bool packs::canFuse(Thing thing) {
-	return thing.kind < Master && owned(thing) >= FUSE_COUNT;
+int packs::mostFuses(Thing thing) {
+	return thing.kind < Master ? owned(thing) / FUSE_COUNT : 0;
 }
 
-std::optional<packs::Thing> packs::fuse(Thing thing) {
-	if (!canFuse(thing)) return std::nullopt;
+std::optional<packs::Thing> packs::fuse(Thing thing, int times) {
+	if (times < 1 || times > mostFuses(thing)) return std::nullopt;
 	Thing result { thing.pack, thing.item, thing.kind + 1 };
-	give(thing, -FUSE_COUNT);
-	give(result, 1);
+	give(thing, -FUSE_COUNT * times);
+	give(result, times);
 	return result;
 }
 

@@ -541,22 +541,95 @@ void FusePopup::picked(packs::Thing thing) {
 		)->show();
 		return;
 	}
-	if (!dojo::resting(thing).empty()) {
-		FusePickPopup::create(thing, [self = Ref(this)] { self->showPageSoon(); })->show();
-		return;
+	auto done = [self = Ref(this)] { self->showPageSoon(); };
+	// If you don't have 3 normal ones, you need to use trained ones, so you have to pick.
+	if (packs::mostFuses(thing) < 1) FusePickPopup::create(thing, done)->show();
+	else FuseAskPopup::create(thing, done)->show();
+}
+
+FuseAskPopup* FuseAskPopup::create(packs::Thing thing, std::function<void()> fused) {
+	auto popup = new FuseAskPopup();
+	if (popup->init(thing, std::move(fused))) {
+		popup->autorelease();
+		return popup;
 	}
+	delete popup;
+	return nullptr;
+}
+
+bool FuseAskPopup::init(packs::Thing thing, std::function<void()> fused) {
+	if (!Popup::init(300, 210)) return false;
+	this->setTitle("Fuse?");
+	m_fused = std::move(fused);
 	packs::Thing result { thing.pack, thing.item, thing.kind + 1 };
-	createQuickPopup("Fuse?", fmt::format(
-		"Turn {} <cy>{}</c> into 1 <cg>{}</c>?\nIt sells for <cy>{}</c> Pack Score and has <cr>{}</c> attack.",
-		packs::FUSE_COUNT, name, packs::name(result), packs::text(packs::sellPrice(result)), packs::text(packs::damage(result))
-	), "Cancel", "Fuse", [self = Ref(this), thing](auto, bool yes) {
-		if (!yes) return;
-		auto made = packs::fuse(thing);
-		if (!made) return;
-		FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
-		Notification::create(fmt::format("You made 1 {}!", packs::name(*made)), packs::itemIcon(*made, 20), 2.5f)->show();
-		self->showPageSoon();
-	});
+
+	auto icon = packs::itemIcon(result, 50);
+	icon->setPosition({ 60, 135 });
+	m_mainLayer->addChild(icon);
+
+	auto addLine = [&](const std::string& words, CCPoint position, float width, ccColor3B color) {
+		auto label = CCLabelBMFont::create(words.c_str(), "bigFont.fnt");
+		label->limitLabelWidth(width, .4f, .1f);
+		label->setPosition(position);
+		label->setColor(color);
+		m_mainLayer->addChild(label);
+		return label;
+	};
+	auto addInfo = [&](const std::string& words, float y, ccColor3B color) {
+		addLine(words, { 105, y }, 180, color)->setAnchorPoint({ 0, .5f });
+	};
+	int owned = packs::owned(thing);
+	addInfo(packs::name(result), 160, packs::rarityColor(packs::get(thing).rarity));
+	addInfo(fmt::format("You have {} {}", owned, packs::name(thing)), 143, { 255, 255, 255 });
+	addInfo(fmt::format("Sells for {} Pack Score", packs::text(packs::sellPrice(result))), 126, { 120, 255, 120 });
+	addInfo(fmt::format("{} attack in battle", packs::text(packs::damage(result))), 109, { 255, 150, 130 });
+
+	// Fusing can use up the ones that are fighting for you.
+	int most = packs::mostFuses(thing);
+	bool hasTrained = !dojo::resting(thing).empty();
+	auto usesFighter = [&](int times) { return battle::spare(thing, -1) < times * packs::FUSE_COUNT; };
+	if (!hasTrained && usesFighter(1)) addLine("This uses a fighter on your team!", { 150, 87 }, 270, { 255, 170, 60 });
+	else if (usesFighter(most)) addLine("Fuse Max uses a fighter on your team!", { 150, 87 }, 270, { 255, 170, 60 });
+
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	auto addButton = [&](const char* name, const std::string& words, float x, auto clicked) {
+		auto sprite = ButtonSprite::create(name, "goldFont.fnt", "GJ_button_01.png", .8f);
+		sprite->setScale(std::min(1.f, 115 / sprite->getContentSize().width));
+		auto button = CCMenuItemExt::createSpriteExtra(sprite, clicked);
+		button->setPosition({ x, 57 });
+		menu->addChild(button);
+		addLine(words, { x, 30 }, 120, { 255, 255, 255 });
+	};
+	auto uses = [](int times) { return fmt::format("Uses {}, makes {}", times * packs::FUSE_COUNT, times); };
+
+	// With only 1 fuse left, Fuse Max would be the same as Fuse 1.
+	bool showMax = most > 1 || hasTrained;
+	float left = showMax ? 85 : 150;
+	if (hasTrained) {
+		addButton("Pick 3", "You choose which ones", left, [this, thing](auto) {
+			// Closing deletes this popup, so copy what to do next before that.
+			auto next = m_fused;
+			auto picked = thing;
+			this->onClose(nullptr);
+			FusePickPopup::create(picked, next)->show();
+		});
+	}
+	else addButton("Fuse 1", uses(1), left, [this, thing](auto) { this->fuse(thing, 1); });
+	if (showMax) addButton("Fuse Max", uses(most), 215, [this, thing, most](auto) { this->fuse(thing, most); });
+	return true;
+}
+
+void FuseAskPopup::fuse(packs::Thing thing, int times) {
+	auto made = packs::fuse(thing, times);
+	if (!made) return;
+	FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
+	Notification::create(
+		fmt::format("You made {} {}!", times, packs::name(*made)), packs::itemIcon(*made, 20), 2.5f
+	)->show();
+	m_fused();
+	this->onClose(nullptr);
 }
 
 ChoosePopup* ChoosePopup::create(int slot, std::function<void()> closed) {
