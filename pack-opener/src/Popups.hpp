@@ -92,6 +92,18 @@ protected:
 	void picked(packs::Thing thing) override;
 };
 
+// Asks if you want to fuse once, or as many times as you can.
+class FuseAskPopup : public geode::Popup {
+public:
+	static FuseAskPopup* create(packs::Thing thing, std::function<void()> fused);
+
+protected:
+	std::function<void()> m_fused;
+
+	bool init(packs::Thing thing, std::function<void()> fused);
+	void fuse(packs::Thing thing, int times);
+};
+
 // Picks who fights in one of the 3 spots on your team.
 class ChoosePopup : public ItemsPopup {
 public:

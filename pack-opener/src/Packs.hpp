@@ -73,8 +73,8 @@ namespace packs {
 	double sellPrice(Thing thing);
 	double damage(Thing thing);
 	bool sell(Thing thing, int amount);
-	bool canFuse(Thing thing);
-	std::optional<Thing> fuse(Thing thing); // gives back what you made
+	int mostFuses(Thing thing); // how many times you can fuse it
+	std::optional<Thing> fuse(Thing thing, int times = 1); // gives back what you made
 
 	// How many Deserved Stars a level you've beaten is worth.
 	double worth(int levelID);
