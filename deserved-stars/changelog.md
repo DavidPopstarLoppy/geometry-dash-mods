@@ -1,3 +1,7 @@
+# v1.4.0
+
+- Other people's profiles show about how many Deserved Stars they have, even if they don't have the mod. Click the star to see more.
+
 # v1.3.4
 
 - Your profile shows the rounded total too.
