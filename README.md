@@ -9,7 +9,6 @@ My mods for Geometry Dash, made with [Geode](https://geode-sdk.org). Claude help
 | [My Map Packs](my-map-packs) | Make your own map packs and earn Map Coins. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.my-map-packs.geode) |
 | [Level FARMing](level-farming) | Grow plants by beating levels, then sell them. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.level-farming.geode) |
 | [Pack Opener](pack-opener) | Earn Pack Score, open packs, and battle monsters with what you get. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.pack-opener.geode) |
-| [David's First Mod](davids-first-mod) | The very first one! | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.first-mod.geode) |
 
 ## How to install
 
