@@ -14,7 +14,8 @@ namespace rules {
 	constexpr int MAX_TEAM = TEAM_SIZE + 1; // with the Yellow Gem
 
 	// TRY THIS: change what the gems and shields do!
-	constexpr int LEVELS_PER_GEM = 25;
+	constexpr int FIRST_GEM = 25;        // levels to beat for the first gem
+	constexpr int LEVELS_PER_GEM = 15;   // and for each gem after that
 	constexpr int GEM_SPOTS = 2;          // how many you can equip
 	constexpr double RED_TIMES = 1.5;     // every other turn
 	constexpr double BLUE_PART = .25;     // how much of the turn's damage hits everyone

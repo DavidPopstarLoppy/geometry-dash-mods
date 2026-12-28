@@ -6,6 +6,6 @@ Choose the Difficulty Pack, Orb Pack or Gamemode Pack, and try to collect everyt
 
 Sell what you don't need, fuse 3 of the same thing into a Shiny one, 3 Shiny ones into a Diamond one, and 3 Diamond ones into a Master one, and pick a team of 3 to battle monsters. Your team attacks when you beat rated levels.
 
-Every 25 battle levels, you pick a gem with a special power. You can equip 2 at a time.
+After battle level 25, you pick a gem with a special power. Then you get another one every 15 levels. You can equip 2 at a time.
 
 Put 2 things in the Dojo to make them stronger. Each rated level you beat adds 0.1 to their multiplier, and demons add 0.2, up to 5 times stronger.

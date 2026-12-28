@@ -153,9 +153,9 @@ void BattleLayer::refresh() {
 			"<cr>Demon</c>: each fighter gets <cg>2 attacks</c>!\n"
 			"Autos and unrated levels don't give any.\n"
 			"If {} fighters are from the <cy>same pack</c>, everyone hits <cg>x{}</c> harder!\n"
-			"Every {} levels, you pick a <cp>gem</c>. A turn is 1 attack for each fighter.\n"
+			"You pick a <cp>gem</c> after level {}, then every {} levels. A turn is 1 attack for each fighter.\n"
 			"After level {}, monsters can have a <cb>shield</c> that blocks <cr>{}%</c> of attacks.",
-			rules::TEAM_SIZE, packs::text(battle::SAME_PACK), rules::LEVELS_PER_GEM,
+			rules::TEAM_SIZE, packs::text(battle::SAME_PACK), rules::FIRST_GEM, rules::LEVELS_PER_GEM,
 			rules::SHIELDS_AFTER, packs::text(rules::BLOCK_CHANCE * 100)
 		), "OK", nullptr, 360)->show();
 	});
