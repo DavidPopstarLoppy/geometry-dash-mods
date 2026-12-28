@@ -1,3 +1,7 @@
+# v1.20.2
+
+- More monsters have shields: 25% of them after level 25, instead of 10%.
+
 # v1.20.1
 
 - After your first gem, you get a new one every 15 battle levels instead of 25.

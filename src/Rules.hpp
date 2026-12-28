@@ -21,7 +21,7 @@ namespace rules {
 	constexpr double BLUE_PART = .25;     // how much of the turn's damage hits everyone
 	constexpr double GREEN_CHANCE = .25;  // to attack again
 	constexpr int SHIELDS_AFTER = 25;     // monsters can have shields after this level
-	constexpr double SHIELD_CHANCE = .1;
+	constexpr double SHIELD_CHANCE = .25;
 	constexpr double BLOCK_CHANCE = .25;
 
 	enum class Gem { Red, Blue, Green, Yellow };
