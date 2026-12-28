@@ -1,3 +1,7 @@
+# v1.20.3
+
+- 15% of monsters after level 25 have shields now, instead of 25%.
+
 # v1.20.2
 
 - More monsters have shields: 25% of them after level 25, instead of 10%.
