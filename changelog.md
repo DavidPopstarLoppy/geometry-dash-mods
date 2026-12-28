@@ -1,3 +1,7 @@
+# v1.4.1
+
+- Other people's profiles don't show Deserved Stars anymore. Yours still does!
+
 # v1.4.0
 
 - Other people's profiles show about how many Deserved Stars they have, even if they don't have the mod. Click the star to see more.
