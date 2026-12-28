@@ -186,6 +186,9 @@ rules::Turn battle::attack(int slot, int monster) {
 	if (!fighter(slot)) return {};
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
 	if (turn.hits.empty()) return turn;
+	for (auto hits : { &turn.hits, &turn.blast }) {
+		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earn(hit.score);
+	}
 	if (turn.won) turn.reward = bonus::earn(turn.reward);
 	save();
 	return turn;

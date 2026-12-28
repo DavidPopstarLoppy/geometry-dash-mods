@@ -242,6 +242,7 @@ bool InfoPopup::init() {
 		{ "Harvest a plant in Level FARMing", fmt::format("+{}", bonus::PER_CROP) },
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
+		{ "Beat a Battle monster", fmt::format("+{} x its level", rules::MONSTER_PER_LEVEL) },
 		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
 		{ "Sell things in your Collection", "+10 to +4687.5" },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) }
@@ -261,7 +262,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 12.8f;
+		y -= 12.1f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");

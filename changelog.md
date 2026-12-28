@@ -1,3 +1,7 @@
+# v1.21.0
+
+- Every monster you beat gives 1 Pack Score for each battle level, so 36 on level 36. Your Pack Score buffs and Collection bonus make it bigger! You still get the prize for winning the level too.
+
 # v1.20.3
 
 - 15% of monsters after level 25 have shields now, instead of 25%.
