@@ -70,7 +70,7 @@ bool GemsPopup::init() {
 	if (!Popup::init(380, 280)) return false;
 	this->setTitle("Gems");
 	auto help = CCLabelBMFont::create(
-		fmt::format("You can equip {}. Every {} battle levels, you pick a new one!", rules::GEM_SPOTS, rules::LEVELS_PER_GEM).c_str(),
+		fmt::format("You can equip {}. You get one after level {}, then every {} levels!", rules::GEM_SPOTS, rules::FIRST_GEM, rules::LEVELS_PER_GEM).c_str(),
 		"bigFont.fnt"
 	);
 	help->limitLabelWidth(340, .4f, .1f);

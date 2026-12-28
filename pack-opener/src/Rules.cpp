@@ -71,8 +71,10 @@ bool Battle::owns(Gem gem) const {
 }
 
 bool Battle::choosingGem() const {
-	// You get 1 for every 25 levels you've beaten, until you have them all.
-	int earned = std::min((level - 1) / LEVELS_PER_GEM, static_cast<int>(GEMS.size()));
+	// The first one is after level 25, then there's 1 every 15 levels until you have them all.
+	int beaten = level - 1;
+	int earned = beaten < FIRST_GEM ? 0 : 1 + (beaten - FIRST_GEM) / LEVELS_PER_GEM;
+	earned = std::min(earned, static_cast<int>(GEMS.size()));
 	return !choosing && static_cast<int>(gems.size()) < earned;
 }
 

@@ -1,3 +1,7 @@
+# v1.20.1
+
+- After your first gem, you get a new one every 15 battle levels instead of 25.
+
 # v1.20.0
 
 - New looks! Shiny ones have twinkling sparkles, Diamond ones sit on a real diamond, and Master ones are dark purple.
