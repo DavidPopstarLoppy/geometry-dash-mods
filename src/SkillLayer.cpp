@@ -131,6 +131,13 @@ bool SkillLayer::init() {
 	info->setPosition({ winSize.width - 22, winSize.height - 40 });
 	menu->addChild(info);
 
+	// The respec button, in the bottom right corner.
+	auto respecPicture = ButtonSprite::create("Respec Skill Tree", "goldFont.fnt", "GJ_button_06.png", .8f);
+	respecPicture->setScale(.55f);
+	auto respec = CCMenuItemExt::createSpriteExtra(respecPicture, [this](auto) { this->askRespec(); });
+	respec->setPosition({ winSize.width - respec->getScaledContentSize().width / 2 - 8, 20 });
+	menu->addChild(respec);
+
 	this->setTouchEnabled(true);
 	this->setMouseEnabled(true);
 	this->setKeypadEnabled(true);
@@ -262,6 +269,24 @@ void SkillLayer::update(float) {
 	m_ring->clear();
 	if (index == -1) return;
 	m_ring->drawCircle(point(SKILLS[index]), SKILL_SIZE / 2 + 5, { 0, 0, 0, 0 }, 1.5f, { 1, 1, 1, 1 }, 40);
+}
+
+void SkillLayer::askRespec() {
+	int used = 0;
+	for (int times : battle::current().skills) used += times;
+	if (used == 0) {
+		Notification::create("You haven't bought any skills yet!", NotificationIcon::Info)->show();
+		return;
+	}
+	auto points = fmt::format("{} Skill Point{}", used, used == 1 ? "" : "s");
+	createQuickPopup("Respec?", fmt::format(
+		"This <cr>takes away</c> all your skills, but you get your <cg>{}</c> back to use again.", points
+	), "Cancel", "Respec", [self = Ref(this), points](auto, bool yes) {
+		if (!yes || !rules::respec(battle::current())) return;
+		battle::save();
+		Notification::create(fmt::format("You got {} back!", points), NotificationIcon::Success)->show();
+		self->drawMap();
+	});
 }
 
 void SkillLayer::clickSkill(int index) {

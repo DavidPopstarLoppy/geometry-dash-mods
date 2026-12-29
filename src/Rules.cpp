@@ -211,13 +211,25 @@ bool rules::canBuy(const Battle& battle, Skill skill) {
 	return skill != Skill::Health || !battle.healthIsMax(); // it wouldn't do anything
 }
 
-bool rules::buy(Battle& battle, Skill skill) {
-	if (battle.skillPoints() < 1 || !canBuy(battle, skill)) return false;
+// The monsters that are already out change too.
+static void changeSkills(Battle& battle, const std::array<int, 3>& skills) {
 	double before = battle.healthTimes();
-	battle.skills[static_cast<int>(skill)]++;
-	// The monsters that are already out get weaker too.
+	battle.skills = skills;
 	double change = battle.healthTimes() / before;
 	for (auto& hp : battle.health) if (hp > 0) hp = std::max(tidy(hp * change), .001);
+}
+
+bool rules::buy(Battle& battle, Skill skill) {
+	if (battle.skillPoints() < 1 || !canBuy(battle, skill)) return false;
+	auto skills = battle.skills;
+	skills[static_cast<int>(skill)]++;
+	changeSkills(battle, skills);
+	return true;
+}
+
+bool rules::respec(Battle& battle) {
+	if (battle.skills == std::array<int, 3> {}) return false;
+	changeSkills(battle, {});
 	return true;
 }
 

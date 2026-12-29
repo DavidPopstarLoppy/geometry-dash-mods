@@ -1,3 +1,7 @@
+# v1.23.1
+
+- New Respec Skill Tree button: it takes away all your skills and gives you your points back.
+
 # v1.23.0
 
 - New: the Skill Tree! You get 1 Skill Point for every 10 battle levels. Use them for more damage, a bigger prize for winning, or weaker monsters.
