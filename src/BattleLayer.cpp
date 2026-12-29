@@ -3,6 +3,7 @@
 #include "Dojo.hpp"
 #include "GemsPopup.hpp"
 #include "Popups.hpp"
+#include "SkillLayer.hpp"
 #include <Geode/ui/General.hpp>
 
 using namespace geode::prelude;
@@ -103,6 +104,12 @@ bool BattleLayer::init() {
 	return true;
 }
 
+// Also runs when you come back from the Skill Tree.
+void BattleLayer::onEnter() {
+	CCLayer::onEnter();
+	this->refreshSoon();
+}
+
 void BattleLayer::keyBackClicked() {
 	CCDirector::get()->popSceneWithTransition(.5f, PopTransition::kPopTransitionFade);
 }
@@ -168,6 +175,7 @@ void BattleLayer::refresh() {
 	else this->drawMonsters();
 	this->drawTeam();
 	this->drawGemSpots();
+	this->drawSkillButton();
 
 	auto help = !battle::hasTeam() ? "Click a + to pick who fights!"
 		: choosing ? ""
@@ -194,6 +202,7 @@ void BattleLayer::refresh() {
 	};
 	addBuff("Monster HP", now.healthTimes(), { 255, 150, 220 });
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
+	addBuff("Win prize", now.prizeTimes(), { 255, 200, 80 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
 	if (now.isBoosted()) addBuff("This turn", rules::RED_TIMES, gemColor(rules::Gem::Red));
@@ -385,6 +394,22 @@ void BattleLayer::drawGemSpots() {
 	m_menu->addChild(button);
 }
 
+// The Skill Tree button, just above the gems.
+void BattleLayer::drawSkillButton() {
+	float x = CCDirector::get()->getWinSize().width - 39;
+	int points = battle::current().skillPoints();
+	auto picture = ButtonSprite::create("Skill Tree", "goldFont.fnt", points > 0 ? "GJ_button_01.png" : "GJ_button_04.png", .8f);
+	picture->setScale(68 / picture->getContentSize().width);
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
+		if (!m_busy) switchToScene(SkillLayer::create());
+	});
+	button->setPosition({ x, 97 });
+	m_menu->addChild(button);
+	if (points < 1) return;
+	auto label = addText(m_content, fmt::format("{} point{}!", points, points == 1 ? "" : "s"), "bigFont.fnt", { x, 114 }, 68, .35f);
+	label->setColor({ 120, 255, 120 });
+}
+
 void BattleLayer::drawTeam() {
 	float scale = teamScale();
 	for (int slot = 0; slot < battle::teamSize(); slot++) {
@@ -478,7 +503,7 @@ void BattleLayer::swapFighter(int slot) {
 void BattleLayer::askReset() {
 	if (m_busy) return;
 	createQuickPopup("Reset?",
-		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs, gems and saved attacks, but you <cg>keep</c> your fighters and Pack Score.",
+		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs, gems and saved attacks, but you <cg>keep</c> your fighters, Pack Score and Skill Tree.",
 		"Cancel", "Reset", [self = Ref(this)](auto, bool yes) {
 			if (!yes) return;
 			battle::reset();
@@ -539,6 +564,8 @@ void BattleLayer::attack(int monster) {
 			Notification::create(
 				fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
 			)->show();
+			if (turn.newPoint) Notification::create("You got a Skill Point! Use it in the Skill Tree.", NotificationIcon::Success, 2.5f)->show();
+			if (turn.newDouble) Notification::create("You get x2 Pack Score forever! (not for battles or selling)", NotificationIcon::Success, 3.f)->show();
 		}
 		this->refreshSoon();
 	});

@@ -46,6 +46,8 @@ namespace packs {
 	constexpr int FUSE_COUNT = 3;
 	constexpr double FUSE_TIMES = 2.5; // each fuse makes it sell for this much more, and hit this much harder
 
+	constexpr double MASTER_PRICE = 2; // Masters sell for this much more on top of that
+
 	// Things are saved as one number, and 0 means nothing.
 	int toCode(Thing thing);
 	std::optional<Thing> fromCode(int code);

@@ -51,19 +51,29 @@ std::vector<double> Battle::fullHealth() const {
 }
 
 double Battle::healthTimes() const {
-	return std::max(1 / std::pow(BUFF, healthBuffs), LOWEST_HEALTH);
+	return std::max(1 / std::pow(BUFF, healthBuffs) - skill(Skill::Health) * HEALTH_SKILL, LOWEST_HEALTH);
 }
 
 double Battle::attackTimes() const {
-	return std::pow(BUFF, attackBuffs);
+	return std::pow(BUFF, attackBuffs) * (1 + skill(Skill::Damage) * DAMAGE_SKILL);
 }
 
 double Battle::reward() const {
-	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs));
+	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs) * prizeTimes());
 }
 
 double Battle::monsterReward() const {
 	return tidy(level * MONSTER_PER_LEVEL * std::pow(BUFF, scoreBuffs));
+}
+
+int Battle::skillPoints() const {
+	int used = 0;
+	for (int times : skills) used += times;
+	return std::max(best / LEVELS_PER_POINT - used, 0);
+}
+
+double Battle::scoreTimes() const {
+	return std::pow(2, best / LEVELS_PER_DOUBLE);
 }
 
 bool Battle::has(Gem gem) const {
@@ -153,6 +163,11 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 	if (!allBeaten(battle)) return turn;
 	turn.won = true;
 	turn.reward = battle.reward();
+	if (battle.level > battle.best) {
+		battle.best = battle.level;
+		turn.newPoint = battle.best % LEVELS_PER_POINT == 0;
+		turn.newDouble = battle.best % LEVELS_PER_DOUBLE == 0;
+	}
 	battle.choosing = battle.level % LEVELS_PER_BUFF == 0;
 	battle.level++;
 	if (battle.choosing) { // they come out after you pick a buff
@@ -189,4 +204,27 @@ bool rules::pick(Battle& battle, Buff buff) {
 	battle.choosing = false;
 	start(battle);
 	return true;
+}
+
+bool rules::canBuy(const Battle& battle, Skill skill) {
+	if (battle.skill(skill) >= SKILL_MAX) return false;
+	return skill != Skill::Health || !battle.healthIsMax(); // it wouldn't do anything
+}
+
+bool rules::buy(Battle& battle, Skill skill) {
+	if (battle.skillPoints() < 1 || !canBuy(battle, skill)) return false;
+	double before = battle.healthTimes();
+	battle.skills[static_cast<int>(skill)]++;
+	// The monsters that are already out get weaker too.
+	double change = battle.healthTimes() / before;
+	for (auto& hp : battle.health) if (hp > 0) hp = std::max(tidy(hp * change), .001);
+	return true;
+}
+
+void rules::reset(Battle& battle) {
+	Battle fresh;
+	fresh.best = battle.best;
+	fresh.skills = battle.skills;
+	battle = fresh;
+	start(battle);
 }

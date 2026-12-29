@@ -25,6 +25,16 @@ namespace rules {
 	constexpr double SHIELD_CHANCE = .15;
 	constexpr double BLOCK_CHANCE = .25;
 
+	// TRY THIS: change what the Skill Tree does!
+	constexpr int LEVELS_PER_POINT = 10;    // battle levels for each Skill Point
+	constexpr int SKILL_MAX = 3;            // how many times you can buy each skill
+	constexpr double DAMAGE_SKILL = .1;     // +10% damage
+	constexpr double PRIZE_SKILL = .1;      // +10% Pack Score for winning a level
+	constexpr double HEALTH_SKILL = .05;    // taken off the Monster HP multiplier
+	constexpr int LEVELS_PER_DOUBLE = 50;   // battle levels to get x2 Pack Score forever
+
+	enum class Skill { Damage, Prize, Health };
+
 	enum class Gem { Red, Blue, Green, Yellow };
 	constexpr std::array GEMS = { Gem::Red, Gem::Blue, Gem::Green, Gem::Yellow };
 
@@ -59,6 +69,13 @@ namespace rules {
 		int turnNumber = 0;         // for the Red Gem: 0 is a normal turn, and 1 is a boosted turn
 		double turnDamage = 0;      // for the Blue Gem
 		int turnAttacks = 0;
+		int best = 0;               // the highest level you've ever beaten. A reset doesn't change this
+		std::array<int, 3> skills {}; // how many times you've bought each one
+
+		int skill(Skill which) const { return skills[static_cast<int>(which)]; }
+		int skillPoints() const;    // the ones you haven't used yet
+		double prizeTimes() const { return 1 + skill(Skill::Prize) * PRIZE_SKILL; }
+		double scoreTimes() const;  // x2 for every 50 levels, for all Pack Score that isn't from battles or selling
 
 		std::vector<double> fullHealth() const;
 		double healthTimes() const; // like 0.8, from the health buffs
@@ -88,6 +105,8 @@ namespace rules {
 		std::vector<Hit> blast; // what the Blue Gem did at the end of the turn
 		bool won = false;
 		double reward = 0;
+		bool newPoint = false;  // you got a Skill Point
+		bool newDouble = false; // you got x2 Pack Score
 	};
 
 	// Brings out the monsters for this level.
@@ -97,6 +116,9 @@ namespace rules {
 	Turn attack(Battle& battle, int fighter, int monster, double damage, int teamCount);
 
 	bool pick(Battle& battle, Buff buff);
+	bool canBuy(const Battle& battle, Skill skill); // false if it's maxed out. This doesn't check your points
+	bool buy(Battle& battle, Skill skill);
+	void reset(Battle& battle); // back to level 1, but you keep your skills
 	bool pickGem(Battle& battle, Gem gem); // equips it too, if there's room
 	bool equip(Battle& battle, Gem gem);
 	void unequip(Battle& battle, Gem gem);

@@ -136,8 +136,7 @@ class $modify(POPlayLayer, PlayLayer) {
 		Loader::get()->queueInMainThread([level = Ref(m_level), gauntlet] {
 			auto reward = bonus::forLevel(level, gauntlet);
 			if (reward.score <= 0) return;
-			double times = bonus::collection();
-			if (times > 1) reward.reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
+			for (auto& reason : bonus::timesReasons()) reward.reasons.push_back(reason);
 			double got = bonus::earn(reward.score);
 
 			auto message = fmt::format("+{} Pack Score", packs::text(got));

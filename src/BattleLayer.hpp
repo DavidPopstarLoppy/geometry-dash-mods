@@ -22,6 +22,7 @@ protected:
 	bool m_busy = false; // true while a fighter is attacking
 
 	bool init() override;
+	void onEnter() override;
 	void keyBackClicked() override;
 
 	void refresh();
@@ -30,6 +31,7 @@ protected:
 	void drawBuffs();
 	void drawGemChoices();
 	void drawGemSpots();
+	void drawSkillButton();
 	void drawTeam();
 	void showHealth(int monster, double hp);
 

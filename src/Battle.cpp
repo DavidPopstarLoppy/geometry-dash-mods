@@ -22,6 +22,11 @@ rules::Battle& battle::current() {
 		found.scoreBuffs = mod->getSavedValue<int>("battle-score-buffs");
 		found.healthBuffs = mod->getSavedValue<int>("battle-health-buffs");
 		found.choosing = mod->getSavedValue<bool>("battle-choosing");
+		// Before v1.23.0 this wasn't saved, so count the levels you've beaten since your last reset.
+		found.best = std::max(mod->getSavedValue<int>("battle-best"), found.level - 1);
+		for (size_t i = 0; i < found.skills.size(); i++) {
+			found.skills[i] = std::clamp(mod->getSavedValue<int>(fmt::format("battle-skill-{}", i)), 0, rules::SKILL_MAX);
+		}
 		found.health = mod->getSavedValue<std::vector<double>>("battle-health");
 		auto isGem = [](int number) { return number >= 0 && number < static_cast<int>(rules::GEMS.size()); };
 		for (int number : mod->getSavedValue<std::vector<int>>("battle-gems")) {
@@ -53,6 +58,8 @@ void battle::save() {
 	mod->setSavedValue("battle-score-buffs", now.scoreBuffs);
 	mod->setSavedValue("battle-health-buffs", now.healthBuffs);
 	mod->setSavedValue("battle-choosing", now.choosing);
+	mod->setSavedValue("battle-best", now.best);
+	for (size_t i = 0; i < now.skills.size(); i++) mod->setSavedValue(fmt::format("battle-skill-{}", i), now.skills[i]);
 	mod->setSavedValue("battle-health", now.health);
 	auto numbers = [](const auto& list) {
 		std::vector<int> result;
@@ -187,9 +194,9 @@ rules::Turn battle::attack(int slot, int monster) {
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
 	if (turn.hits.empty()) return turn;
 	for (auto hits : { &turn.hits, &turn.blast }) {
-		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earn(hit.score);
+		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score);
 	}
-	if (turn.won) turn.reward = bonus::earn(turn.reward);
+	if (turn.won) turn.reward = bonus::earnFromBattle(turn.reward);
 	save();
 	return turn;
 }
@@ -201,8 +208,7 @@ void battle::addAttacks(int amount) {
 
 void battle::reset() {
 	// The fighters are saved somewhere else, so they don't change.
-	current() = {};
-	rules::start(current());
+	rules::reset(current());
 	save();
 }
 
