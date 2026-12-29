@@ -118,6 +118,7 @@ namespace rules {
 	bool pick(Battle& battle, Buff buff);
 	bool canBuy(const Battle& battle, Skill skill); // false if it's maxed out. This doesn't check your points
 	bool buy(Battle& battle, Skill skill);
+	bool respec(Battle& battle); // takes away all your skills, but gives the points back
 	void reset(Battle& battle); // back to level 1, but you keep your skills
 	bool pickGem(Battle& battle, Gem gem); // equips it too, if there's room
 	bool equip(Battle& battle, Gem gem);

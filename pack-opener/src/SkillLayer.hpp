@@ -34,5 +34,6 @@ protected:
 	void drawMap();
 	void letGo();
 	void clickSkill(int index);
+	void askRespec();
 	int skillUnderMouse();
 };
