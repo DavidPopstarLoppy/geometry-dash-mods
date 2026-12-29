@@ -1,4 +1,5 @@
 #include "Bonus.hpp"
+#include "Battle.hpp"
 #include "Dojo.hpp"
 #include "Packs.hpp"
 #include <matjson/std.hpp>
@@ -84,11 +85,25 @@ double bonus::collection() {
 	return 1 + total * PER_COLLECTABLE;
 }
 
-double bonus::earn(double amount) {
+double bonus::times() {
+	return collection() * battle::current().scoreTimes();
+}
+
+std::vector<std::string> bonus::timesReasons() {
+	std::vector<std::string> reasons;
+	if (double times = collection(); times > 1) reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
+	if (double times = battle::current().scoreTimes(); times > 1) reasons.push_back(fmt::format("Battle x{}", packs::text(times)));
+	return reasons;
+}
+
+static double add(double amount) {
 	double before = packs::score();
-	packs::addScore(amount * collection());
+	packs::addScore(amount);
 	return packs::score() - before;
 }
+
+double bonus::earn(double amount) { return add(amount * times()); }
+double bonus::earnFromBattle(double amount) { return add(amount * collection()); }
 
 bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	Reward reward;
@@ -189,8 +204,7 @@ void bonus::countExtras() {
 	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
 	if (total <= 0) return;
 
-	double times = collection();
-	if (times > 1) reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
+	for (auto& reason : timesReasons()) reasons.push_back(reason);
 	double got = earn(total);
 	Notification::create(
 		fmt::format("+{} Pack Score ({})", packs::text(got), fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f

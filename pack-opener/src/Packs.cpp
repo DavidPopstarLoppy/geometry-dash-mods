@@ -175,7 +175,7 @@ double packs::sellPrice(Thing thing) {
 		case Mythic: price = 175; break;
 		case Secret: price = 300; break;
 	}
-	return price * std::pow(FUSE_TIMES, thing.kind);
+	return price * std::pow(FUSE_TIMES, thing.kind) * (thing.kind == Master ? MASTER_PRICE : 1);
 }
 
 double packs::damage(Thing thing) {

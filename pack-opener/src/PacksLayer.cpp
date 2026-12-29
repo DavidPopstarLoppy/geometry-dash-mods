@@ -103,13 +103,15 @@ void PacksLayer::refresh() {
 	m_content->addChild(question);
 
 	// How much your collection helps, in the top right.
-	auto times = CCLabelBMFont::create(fmt::format("Bonus: x{}", packs::text(bonus::collection())).c_str(), "bigFont.fnt");
+	auto times = CCLabelBMFont::create(fmt::format("Bonus: x{}", packs::text(bonus::times())).c_str(), "bigFont.fnt");
 	times->setAnchorPoint({ 1, .5f });
 	times->limitLabelWidth(110, .45f, .1f);
 	times->setPosition({ winSize.width - 10, winSize.height - 18 });
 	times->setColor({ 255, 230, 110 });
 	m_content->addChild(times);
-	auto why = CCLabelBMFont::create("from your Collection", "bigFont.fnt");
+	auto why = CCLabelBMFont::create(
+		battle::current().scoreTimes() > 1 ? fmt::format("{}", fmt::join(bonus::timesReasons(), ", ")).c_str() : "from your Collection", "bigFont.fnt"
+	);
 	why->setAnchorPoint({ 1, .5f });
 	why->limitLabelWidth(110, .3f, .1f);
 	why->setPosition({ winSize.width - 10, winSize.height - 32 });

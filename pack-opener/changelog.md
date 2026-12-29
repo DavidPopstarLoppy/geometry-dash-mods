@@ -1,3 +1,10 @@
+# v1.23.0
+
+- New: the Skill Tree! You get 1 Skill Point for every 10 battle levels. Use them for more damage, a bigger prize for winning, or weaker monsters.
+- Every 50 battle levels, you get x2 Pack Score forever. It works on everything except battles and selling.
+- Masters sell for twice as much.
+- Resetting your battle doesn't take away your Skill Tree or your x2.
+
 # v1.22.0
 
 - New: Fuse Max! Click something in the Fuse menu to fuse it once, or as many times as you can.
