@@ -27,13 +27,21 @@ namespace rules {
 
 	// TRY THIS: change what the Skill Tree does!
 	constexpr int LEVELS_PER_POINT = 10;    // battle levels for each Skill Point
-	constexpr int SKILL_MAX = 3;            // how many times you can buy each skill
+	constexpr int SKILL_MAX = 3;            // how many times you can buy the first 3 skills
 	constexpr double DAMAGE_SKILL = .1;     // +10% damage
 	constexpr double PRIZE_SKILL = .1;      // +10% Pack Score for winning a level
 	constexpr double HEALTH_SKILL = .05;    // taken off the Monster HP multiplier
 	constexpr int LEVELS_PER_DOUBLE = 50;   // battle levels to get x2 Pack Score forever
 
-	enum class Skill { Damage, Prize, Health };
+	constexpr double CRITICAL_CHANCE = .1;
+	constexpr double CRITICAL_TIMES = 2.5;
+	constexpr double OTHER_SCORE_SKILL = 2; // times more Pack Score from things that aren't battles or selling
+	constexpr double SHIELD_SKILL = .075;   // taken off the chance of a shield
+
+	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields };
+	constexpr int SKILL_COUNT = 6;
+	using Skills = std::array<int, SKILL_COUNT>; // how many times you've bought each one
+	int skillMax(Skill skill); // how many times you can buy it
 
 	enum class Gem { Red, Blue, Green, Yellow };
 	constexpr std::array GEMS = { Gem::Red, Gem::Blue, Gem::Green, Gem::Yellow };
@@ -70,12 +78,16 @@ namespace rules {
 		double turnDamage = 0;      // for the Blue Gem
 		int turnAttacks = 0;
 		int best = 0;               // the highest level you've ever beaten. A reset doesn't change this
-		std::array<int, 3> skills {}; // how many times you've bought each one
+		Skills skills {};
 
 		int skill(Skill which) const { return skills[static_cast<int>(which)]; }
 		int skillPoints() const;    // the ones you haven't used yet
 		double prizeTimes() const { return 1 + skill(Skill::Prize) * PRIZE_SKILL; }
-		double scoreTimes() const;  // x2 for every 50 levels, for all Pack Score that isn't from battles or selling
+		// These are for all Pack Score that isn't from battles or selling.
+		double levelTimes() const;  // x2 for every 50 levels
+		double otherTimes() const { return skill(Skill::OtherScore) ? OTHER_SCORE_SKILL : 1; }
+		double scoreTimes() const { return levelTimes() * otherTimes(); }
+		double shieldChance() const { return SHIELD_CHANCE - skill(Skill::Shields) * SHIELD_SKILL; }
 
 		std::vector<double> fullHealth() const;
 		double healthTimes() const; // like 0.8, from the health buffs
@@ -97,6 +109,7 @@ namespace rules {
 		double left = 0;      // the monster's HP after the hit
 		bool blocked = false; // by a shield
 		bool boosted = false; // by the Red Gem
+		bool critical = false;
 		double score = 0;     // the Pack Score you get if this beat the monster
 	};
 
@@ -116,6 +129,7 @@ namespace rules {
 	Turn attack(Battle& battle, int fighter, int monster, double damage, int teamCount);
 
 	bool pick(Battle& battle, Buff buff);
+	bool isUnlocked(const Battle& battle, Skill skill); // the outside ones need the one before them
 	bool canBuy(const Battle& battle, Skill skill); // false if it's maxed out. This doesn't check your points
 	bool buy(Battle& battle, Skill skill);
 	bool respec(Battle& battle); // takes away all your skills, but gives the points back

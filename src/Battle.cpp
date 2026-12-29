@@ -25,7 +25,7 @@ rules::Battle& battle::current() {
 		// Before v1.23.0 this wasn't saved, so count the levels you've beaten since your last reset.
 		found.best = std::max(mod->getSavedValue<int>("battle-best"), found.level - 1);
 		for (size_t i = 0; i < found.skills.size(); i++) {
-			found.skills[i] = std::clamp(mod->getSavedValue<int>(fmt::format("battle-skill-{}", i)), 0, rules::SKILL_MAX);
+			found.skills[i] = std::clamp(mod->getSavedValue<int>(fmt::format("battle-skill-{}", i)), 0, rules::skillMax(static_cast<rules::Skill>(i)));
 		}
 		found.health = mod->getSavedValue<std::vector<double>>("battle-health");
 		auto isGem = [](int number) { return number >= 0 && number < static_cast<int>(rules::GEMS.size()); };

@@ -72,7 +72,7 @@ int Battle::skillPoints() const {
 	return std::max(best / LEVELS_PER_POINT - used, 0);
 }
 
-double Battle::scoreTimes() const {
+double Battle::levelTimes() const {
 	return std::pow(2, best / LEVELS_PER_DOUBLE);
 }
 
@@ -100,7 +100,7 @@ void rules::start(Battle& battle) {
 	battle.health = battle.fullHealth();
 	battle.shields.assign(battle.health.size(), false);
 	if (battle.level <= SHIELDS_AFTER) return;
-	for (size_t i = 0; i < battle.shields.size(); i++) battle.shields[i] = roll() < SHIELD_CHANCE;
+	for (size_t i = 0; i < battle.shields.size(); i++) battle.shields[i] = roll() < battle.shieldChance();
 }
 
 static bool allBeaten(const Battle& battle) {
@@ -116,7 +116,10 @@ static rules::Hit strike(Battle& battle, int monster, double damage) {
 	hit.monster = monster;
 	hit.boosted = battle.isBoosted();
 	hit.blocked = battle.shields[monster] && rules::roll() < rules::BLOCK_CHANCE;
-	if (!hit.blocked) hit.damage = tidy(damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1));
+	hit.critical = !hit.blocked && battle.skill(rules::Skill::Critical) && rules::roll() < rules::CRITICAL_CHANCE;
+	if (!hit.blocked) hit.damage = tidy(
+		damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1) * (hit.critical ? rules::CRITICAL_TIMES : 1)
+	);
 	hurt(battle, monster, hit.damage);
 	hit.left = battle.health[monster];
 	battle.turnDamage += hit.damage;
@@ -206,13 +209,30 @@ bool rules::pick(Battle& battle, Buff buff) {
 	return true;
 }
 
+int rules::skillMax(Skill skill) {
+	return static_cast<int>(skill) < 3 ? SKILL_MAX : 1;
+}
+
+bool rules::isUnlocked(const Battle& battle, Skill skill) {
+	auto has = [&](Skill before) {
+		// If Monster HP is already as low as it goes, you can't buy that skill, so it doesn't lock the next one.
+		return battle.skill(before) > 0 || !canBuy(battle, before);
+	};
+	switch (skill) {
+		case Skill::Critical: return has(Skill::Damage);
+		case Skill::OtherScore: return has(Skill::Health);
+		case Skill::Shields: return has(Skill::Prize);
+		default: return true;
+	}
+}
+
 bool rules::canBuy(const Battle& battle, Skill skill) {
-	if (battle.skill(skill) >= SKILL_MAX) return false;
+	if (battle.skill(skill) >= skillMax(skill)) return false;
 	return skill != Skill::Health || !battle.healthIsMax(); // it wouldn't do anything
 }
 
 // The monsters that are already out change too.
-static void changeSkills(Battle& battle, const std::array<int, 3>& skills) {
+static void changeSkills(Battle& battle, const rules::Skills& skills) {
 	double before = battle.healthTimes();
 	battle.skills = skills;
 	double change = battle.healthTimes() / before;
@@ -220,7 +240,7 @@ static void changeSkills(Battle& battle, const std::array<int, 3>& skills) {
 }
 
 bool rules::buy(Battle& battle, Skill skill) {
-	if (battle.skillPoints() < 1 || !canBuy(battle, skill)) return false;
+	if (battle.skillPoints() < 1 || !isUnlocked(battle, skill) || !canBuy(battle, skill)) return false;
 	auto skills = battle.skills;
 	skills[static_cast<int>(skill)]++;
 	changeSkills(battle, skills);
@@ -228,7 +248,7 @@ bool rules::buy(Battle& battle, Skill skill) {
 }
 
 bool rules::respec(Battle& battle) {
-	if (battle.skills == std::array<int, 3> {}) return false;
+	if (battle.skills == Skills {}) return false;
 	changeSkills(battle, {});
 	return true;
 }

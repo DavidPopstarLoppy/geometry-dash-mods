@@ -92,7 +92,8 @@ double bonus::times() {
 std::vector<std::string> bonus::timesReasons() {
 	std::vector<std::string> reasons;
 	if (double times = collection(); times > 1) reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
-	if (double times = battle::current().scoreTimes(); times > 1) reasons.push_back(fmt::format("Battle x{}", packs::text(times)));
+	if (double times = battle::current().levelTimes(); times > 1) reasons.push_back(fmt::format("Battle x{}", packs::text(times)));
+	if (double times = battle::current().otherTimes(); times > 1) reasons.push_back(fmt::format("Skill x{}", packs::text(times)));
 	return reasons;
 }
 
