@@ -25,10 +25,10 @@ namespace bonus {
 	// How many times more Pack Score you get, from having lots of different collectables. Copies don't count.
 	double collection();
 
-	// The Collection bonus together with the x2 you get for every 50 battle levels.
+	// The Collection bonus together with the x2 for every 50 battle levels, and the x2 from the Skill Tree.
 	double times();
 
-	// Explains that, like "Collection x2" and "Battle x2". Empty if there's no bonus.
+	// Explains that, like "Collection x2", "Battle x2" and "Skill x2". Empty if there's no bonus.
 	std::vector<std::string> timesReasons();
 
 	// Gives you Pack Score with both of those, and gives back how much you really got.

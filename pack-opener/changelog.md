@@ -1,3 +1,8 @@
+# v1.24.0
+
+- 3 new skills on the Skill Tree: Critical Hits, x2 Pack Score, and Fewer Shields. Buy the one next to it first to unlock it.
+- Fixed the heart picture on the Skill Tree.
+
 # v1.23.1
 
 - New Respec Skill Tree button: it takes away all your skills and gives you your points back.

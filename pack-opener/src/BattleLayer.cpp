@@ -604,6 +604,11 @@ void BattleLayer::showHit(int slot, rules::Hit hit, bool again) {
 				return;
 			}
 			playSound(hit.left > 0 ? "playSound_01.ogg" : "explode_11.ogg");
+			if (hit.critical) {
+				auto words = addText(m_content, "Critical!", "goldFont.fnt", target - CCPoint { 0, 24 }, 120, .8f);
+				words->setZOrder(12);
+				words->runAction(CCFadeOut::create(.5f));
+			}
 			this->showDamage(hit, hit.boosted ? ccColor3B { 255, 200, 40 } : ccColor3B { 255, 90, 70 });
 		}),
 		nullptr

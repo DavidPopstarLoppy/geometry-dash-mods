@@ -1,5 +1,6 @@
 #include "SkillLayer.hpp"
 #include "Battle.hpp"
+#include "GemsPopup.hpp"
 #include <Geode/ui/General.hpp>
 #include <array>
 #include <cmath>
@@ -13,6 +14,7 @@ static constexpr ccColor4F FINISHED = { .3f, 1, .25f, 1 };
 static constexpr ccColor4F STARTED = { 1, .8f, .2f, 1 };
 static constexpr ccColor4F EMPTY = { .45f, .48f, .6f, 1 };
 static constexpr ccColor4F LINE = { .85f, .87f, .95f, 1 };
+static constexpr ccColor4F LOCKED = { .27f, .29f, .38f, 1 };
 
 static constexpr float SKILL_SIZE = 44;
 
@@ -20,17 +22,23 @@ struct SkillInfo {
 	Skill skill;
 	const char* name;
 	const char* about;
-	float x, y;
+	float angle, distance; // from the middle
+	int before = -1;       // the one you need first
 };
-// These make a triangle.
-static const std::array<SkillInfo, 3> SKILLS = {{
-	{ Skill::Damage, "+10% Damage", "Your fighters do <cg>10%</c> more damage.", 0, 58 },
-	{ Skill::Prize, "+10% Win Prize", "You get <cg>10%</c> more Pack Score for beating a battle level.", 85, -48 },
-	{ Skill::Health, "-0.05 Monster HP", "Takes <cg>0.05</c> off the Monster HP multiplier. It can't go below <cy>x0.25</c>.", -85, -48 }
+// The first 3 make a triangle, and the others go straight out from its corners.
+static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
+	{ Skill::Damage, "+10% Damage", "Your fighters do <cg>10%</c> more damage.", 90, 75 },
+	{ Skill::Prize, "+10% Win Prize", "You get <cg>10%</c> more Pack Score for beating a battle level.", -30, 75 },
+	{ Skill::Health, "-0.05 Monster HP", "Takes <cg>0.05</c> off the Monster HP multiplier. It can't go below <cy>x0.25</c>.", 210, 75 },
+	{ Skill::Critical, "Critical Hits", "Every attack has a <cg>10%</c> chance to do <cg>2.5x</c> damage!", 90, 165, 0 },
+	{ Skill::OtherScore, "x2 Pack Score", "You get <cg>2x</c> more Pack Score from everything except battles and selling.", 210, 165, 2 },
+	{ Skill::Shields, "Fewer Shields", "New monsters have a <cg>7.5%</c> chance of a shield instead of <cr>15%</c>.", -30, 165, 1 }
+
 }};
 
 static CCPoint point(const SkillInfo& info) {
-	return { info.x, info.y };
+	float angle = CC_DEGREES_TO_RADIANS(info.angle);
+	return { std::cos(angle) * info.distance, std::sin(angle) * info.distance };
 }
 
 static bool isPopupOpen() {
@@ -42,14 +50,38 @@ static void addShape(CCDrawNode* node, std::vector<CCPoint> corners, ccColor4F c
 	node->drawPolygon(corners.data(), corners.size(), color, 0, color);
 }
 
+// The game's drawDot makes squares, so this is a real circle.
+static void addCircle(CCDrawNode* node, CCPoint middle, float radius, ccColor4F color) {
+	std::vector<CCPoint> corners;
+	for (int i = 0; i < 32; i++) {
+		float angle = i * 2 * M_PI / 32;
+		corners.push_back(middle + CCPoint { std::cos(angle), std::sin(angle) } * radius);
+	}
+	addShape(node, corners, color);
+}
+
 // The pictures are drawn 100 big and then shrunk, so the edges stay smooth.
 static CCNode* skillPicture(Skill skill) {
 	auto box = CCNode::create();
-	if (skill == Skill::Prize) {
+	auto addWords = [&](const char* words, CCPoint position, float scale) {
+		auto label = CCLabelBMFont::create(words, "bigFont.fnt");
+		label->setScale(scale);
+		label->setPosition(position);
+		box->addChild(label, 1);
+	};
+	if (skill == Skill::Prize || skill == Skill::OtherScore) {
 		auto picture = CCSprite::create("packs-icon.png"_spr);
 		auto size = picture->getContentSize();
 		picture->setScale(28 / std::max(size.width, size.height));
 		box->addChild(picture);
+		if (skill == Skill::OtherScore) addWords("x2", { 9, -9 }, .45f);
+		return box;
+	}
+	if (skill == Skill::Shields) {
+		auto shield = shieldPicture(28);
+		shield->setPosition({ 0, 0 });
+		box->addChild(shield);
+		addWords("-", { 0, 1 }, .6f);
 		return box;
 	}
 
@@ -64,12 +96,25 @@ static CCNode* skillPicture(Skill skill) {
 		addShape(shapes, { { -6, -48 }, { 6, -48 }, { 6, -24 }, { -6, -24 } }, { .6f, .35f, .15f, 1 });
 		shapes->setRotation(40);
 	}
+	else if (skill == Skill::Critical) {
+		// A burst.
+		ccColor4F yellow = { 1, .75f, .1f, 1 };
+		for (int i = 0; i < 10; i++) {
+			auto around = [&](float turn, float distance) {
+				float angle = (i + turn) * 2 * M_PI / 10;
+				return CCPoint { std::cos(angle) * distance, std::sin(angle) * distance };
+			};
+			addShape(shapes, { around(-.5f, 28), around(0, 52), around(.5f, 28) }, yellow);
+		}
+		addCircle(shapes, { 0, 0 }, 30, yellow);
+		addWords("!", { 0, 0 }, .55f);
+	}
 	else {
 		// A heart with a minus on it.
 		ccColor4F pink = { 1, .3f, .5f, 1 };
-		shapes->drawDot({ -21, 17 }, 24, pink);
-		shapes->drawDot({ 21, 17 }, 24, pink);
-		addShape(shapes, { { 0, -46 }, { 41, 4 }, { 20, 24 }, { -20, 24 }, { -41, 4 } }, pink);
+		addCircle(shapes, { -21, 17 }, 24, pink);
+		addCircle(shapes, { 21, 17 }, 24, pink);
+		addShape(shapes, { { 0, -46 }, { 40, 2 }, { 20, 18 }, { -20, 18 }, { -40, 2 } }, pink);
 		addShape(shapes, { { -20, 0 }, { 20, 0 }, { 20, 11 }, { -20, 11 } }, { 1, 1, 1, 1 });
 	}
 	return box;
@@ -91,7 +136,9 @@ bool SkillLayer::init() {
 	this->addChild(CCLayerColor::create(BACKGROUND), -2);
 
 	m_map = CCNode::create();
-	m_map->setPosition(winSize / 2);
+	// This fits the whole tree on the screen.
+	m_map->setScale(.78f);
+	m_map->setPosition({ winSize.width / 2, winSize.height / 2 - 36 });
 	this->addChild(m_map);
 
 	auto title = CCLabelBMFont::create("Skill Tree", "goldFont.fnt");
@@ -121,7 +168,7 @@ bool SkillLayer::init() {
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
 		FLAlertLayer::create(nullptr, "Skill Tree", fmt::format(
 			"You get <cg>1 Skill Point</c> for every <cy>{} battle levels</c> you beat.\n"
-			"Each skill costs <cg>1</c>, and you can buy it <cy>{} times</c>.\n"
+			"Each skill costs <cg>1</c>. You can buy the first 3 <cy>{} times</c>, and the outside ones <cy>once</c>.\n"
 			"Resetting your battle doesn't take your skills away, but you can't get the same points again.\n"
 			"Every <cy>{} battle levels</c> also gives you <cg>x2 Pack Score</c> forever, for everything except battles and selling.\n"
 			"Your highest level beaten: <cy>{}</c>",
@@ -168,27 +215,40 @@ void SkillLayer::drawMap() {
 	m_map->addChild(lines, 0);
 	m_ring = CCDrawNode::create();
 	m_map->addChild(m_ring, 1);
-	for (size_t i = 0; i < SKILLS.size(); i++) {
-		lines->drawSegment(point(SKILLS[i]), point(SKILLS[(i + 1) % SKILLS.size()]), .8f, LINE);
+	for (int i = 0; i < 3; i++) lines->drawSegment(point(SKILLS[i]), point(SKILLS[(i + 1) % 3]), .8f, LINE);
+	for (auto& info : SKILLS) {
+		if (info.before == -1) continue;
+		lines->drawSegment(point(SKILLS[info.before]), point(info), .8f, rules::isUnlocked(now, info.skill) ? LINE : LOCKED);
 	}
 
 	auto dark = ccColor4F { BACKGROUND.r / 255.f, BACKGROUND.g / 255.f, BACKGROUND.b / 255.f, 1 };
 	for (auto& info : SKILLS) {
 		int bought = now.skill(info.skill);
+		int most = rules::skillMax(info.skill);
+		bool unlocked = rules::isUnlocked(now, info.skill);
 		bool full = !rules::canBuy(now, info.skill);
 		// Green ring = maxed out, yellow ring = you have some of it.
-		lines->drawDot(point(info), SKILL_SIZE / 2 + 2.5f, full ? FINISHED : bought > 0 ? STARTED : EMPTY);
+		lines->drawDot(point(info), SKILL_SIZE / 2 + 2.5f, full ? FINISHED : bought > 0 ? STARTED : unlocked ? EMPTY : LOCKED);
 		lines->drawDot(point(info), SKILL_SIZE / 2, dark);
 
 		auto picture = skillPicture(info.skill);
 		picture->setPosition(point(info));
 		m_map->addChild(picture, 2);
 		m_pictures.push_back(picture);
+		if (!unlocked) {
+			auto shade = CCDrawNode::create();
+			shade->drawDot(point(info), SKILL_SIZE / 2, { dark.r, dark.g, dark.b, .6f });
+			m_map->addChild(shade, 3);
+			auto lock = CCSprite::createWithSpriteFrameName("GJLargeLock_001.png");
+			lock->setScale(24 / lock->getContentSize().height);
+			lock->setPosition(point(info));
+			m_map->addChild(lock, 4);
+		}
 
-		// The words go on the outside of the triangle, so they aren't on top of the lines.
-		float side = info.y > 0 ? 1 : -1;
+		// The words go under each one, except the very top one.
+		float side = info.skill == Skill::Critical ? 1 : -1;
 		auto count = CCLabelBMFont::create(
-			full && bought < rules::SKILL_MAX ? "MAX" : fmt::format("{}/{}", bought, rules::SKILL_MAX).c_str(), "bigFont.fnt"
+			full && bought < most ? "MAX" : fmt::format("{}/{}", bought, most).c_str(), "bigFont.fnt"
 		);
 		count->setScale(.4f);
 		count->setPosition(point(info) + CCPoint { 0, side * (SKILL_SIZE / 2 + 12) });
@@ -252,7 +312,7 @@ bool SkillLayer::scrollWheel(float y, float) {
 
 void SkillLayer::moveMap(CCPoint amount) {
 	// Stop you from getting lost.
-	float furthest = 130 * m_map->getScale();
+	float furthest = 200 * m_map->getScale();
 	auto middle = CCDirector::get()->getWinSize() / 2;
 	auto position = m_map->getPosition() + amount;
 	m_map->setPosition({
@@ -293,10 +353,16 @@ void SkillLayer::clickSkill(int index) {
 	auto& info = SKILLS[index];
 	auto& now = battle::current();
 	int bought = now.skill(info.skill);
-	auto about = fmt::format("{}\nYou have <cy>{}/{}</c>.", info.about, bought, rules::SKILL_MAX);
+	auto about = fmt::format("{}\nYou have <cy>{}/{}</c>.", info.about, bought, rules::skillMax(info.skill));
+
+	if (!rules::isUnlocked(now, info.skill)) {
+		about += fmt::format("\nIt's <cr>locked</c>! Buy <cy>{}</c> first.", SKILLS[info.before].name);
+		FLAlertLayer::create(info.name, about, "OK")->show();
+		return;
+	}
 
 	if (!rules::canBuy(now, info.skill)) {
-		about += bought >= rules::SKILL_MAX ? " It's <cg>maxed out</c>!" : " Monster HP is already as low as it can go!";
+		about += bought >= rules::skillMax(info.skill) ? " It's <cg>maxed out</c>!" : " Monster HP is already as low as it can go!";
 		FLAlertLayer::create(info.name, about, "OK")->show();
 		return;
 	}
