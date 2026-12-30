@@ -1,3 +1,7 @@
+# v1.6.0
+
+- Levels from the Rated Unrateds mod give Deserved Stars too, even ones you already beat. Autos and platformers still don't.
+
 # v1.5.0
 
 - Platformer levels don't give Deserved Stars anymore. You keep the ones you already got.

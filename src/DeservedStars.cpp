@@ -71,6 +71,47 @@ static int normalDemon(GJGameLevel* level) {
 	}
 }
 
+// A level from the Rated Unrateds mod.
+struct Rated {
+	int difficulty = 0; // 0 is Auto, 6 to 10 are the demons
+	int sparks = 0;
+	bool platformer = false;
+	int between = 0;    // the Demons In Between difficulty, if it has one
+};
+
+// This level's rating in Rated Unrateds, unless it isn't one or the game really rated it.
+static const Rated* findRated(GJGameLevel* level) {
+	static std::map<int, Rated> levels;
+	static int number = -1;
+	if (level->m_stars.value() > 0 || level->m_levelType == GJLevelType::Editor || level->m_levelType == GJLevelType::Main) return nullptr;
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.rated-unrateds");
+	if (!mod) return nullptr;
+
+	// The number changes when there's a new list.
+	if (int newest = mod->getSavedValue<int>("rated-number"); newest != number) {
+		number = newest;
+		levels.clear();
+		auto list = mod->getSavedValue<matjson::Value>("rated-levels");
+		if (list.isObject()) for (auto& [id, info] : list) {
+			auto numbers = info.as<std::vector<int>>().unwrapOrDefault();
+			if (numbers.size() < 4) continue;
+			levels[numFromString<int>(id).unwrapOr(0)] = { numbers[0], numbers[1], numbers[2] != 0, numbers[3] };
+		}
+	}
+	auto found = levels.find(level->m_levelID.value());
+	return found != levels.end() ? &found->second : nullptr;
+}
+
+// Rated Unrateds pay like real rated levels: demons use the list above, and other levels give
+// as many as their Sparks. Autos and platformers give nothing.
+static double worthOf(const Rated& rated) {
+	if (rated.difficulty <= 0 || rated.platformer) return 0;
+	if (rated.difficulty < 6) return rated.sparks;
+	constexpr std::array NORMAL_DEMONS = { 4, 7, 11, 15, 20 };
+	int demon = rated.between > 0 ? rated.between : NORMAL_DEMONS[std::min(rated.difficulty, 10) - 6];
+	return DEMON_STARS[std::clamp(demon, 1, 30)];
+}
+
 static bool isDemon(GJGameLevel* level) {
 	return level->m_stars.value() >= 10;
 }
@@ -150,11 +191,16 @@ static bool record(GJGameLevel* level) {
 double ds::worth(GJGameLevel* level) {
 	// Platformers don't give any. Ones you beat before v1.5.0 keep what they gave you.
 	if (!level || isAuto(level) || level->isPlatformer()) return 0;
+	if (auto rated = findRated(level)) return worthOf(*rated);
 	if (!isDemon(level)) return std::max(level->m_stars.value(), 0);
 
 	auto found = s_demons.find(level->m_levelID.value());
 	int difficulty = found != s_demons.end() ? found->second : normalDemon(level);
 	return DEMON_STARS[std::clamp(difficulty, 1, 30)];
+}
+
+bool ds::isRated(GJGameLevel* level) {
+	return level->m_stars.value() > 0 || findRated(level);
 }
 
 double ds::earnedFrom(GJGameLevel* level) {
