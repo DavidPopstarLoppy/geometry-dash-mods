@@ -24,6 +24,14 @@ static CCPoint underFace(CCNode* face) {
 	return face->getPosition() - CCPoint { 0, face->getContentSize().height * face->getScaleY() / 2 + 7 };
 }
 
+// The More Difficulties mod puts its own face (like Cruel) on top of the normal one, and makes the
+// normal one invisible. On a Rated Unrated, the owner's difficulty shows instead.
+static void coverFace(CCNode* parent, CCSprite* face, bool covered) {
+	auto other = parent->getChildByID("uproxide.more_difficulties/more-difficulties-spr");
+	if (other) other->setVisible(covered);
+	face->setOpacity(other && covered ? 0 : 255);
+}
+
 // ---------- The create menu ----------
 
 // Where something is on the screen, measured from inside another node.
@@ -110,6 +118,10 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		Ref<CCSpriteFrame> normalFace;
 	};
 
+	static void onModify(auto& self) {
+		(void)self.setHookPriorityAfterPost("LevelInfoLayer::init", "uproxide.more_difficulties");
+	}
+
 	bool init(GJGameLevel* level, bool challenge) {
 		if (!LevelInfoLayer::init(level, challenge)) return false;
 		this->showRating();
@@ -146,6 +158,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		auto rating = ratingOf(m_level);
 		if (!rating) return;
 		ratings::paintFace(m_difficultySprite, rating->difficulty, rating->glow, GJDifficultyName::Long);
+		coverFace(this, m_difficultySprite, false);
 		auto count = ratings::count(rating->sparks, rating->platformer, 13);
 		count->setID("rating"_spr);
 		auto spot = underFace(m_difficultySprite);
@@ -171,6 +184,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 			if (!ratingOf(self->m_level) && self->m_fields->normalFace) {
 				self->m_difficultySprite->setDisplayFrame(self->m_fields->normalFace);
 				self->m_difficultySprite->updateFeatureState(GJFeatureState::None);
+				coverFace(self, self->m_difficultySprite, true);
 			}
 			self->showRating();
 		})->show();
@@ -183,6 +197,14 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 class $modify(RULevelCell, LevelCell) {
 	static void onModify(auto& self) {
 		(void)self.setHookPriorityAfterPost("LevelCell::loadCustomLevelCell", "geode.node-ids");
+		(void)self.setHookPriorityAfterPost("LevelCell::loadFromLevel", "uproxide.more_difficulties");
+	}
+
+	void loadFromLevel(GJGameLevel* level) {
+		LevelCell::loadFromLevel(level);
+		auto box = ratingOf(level) ? m_mainLayer->getChildByID("difficulty-container") : nullptr;
+		auto face = box ? typeinfo_cast<CCSprite*>(box->getChildByID("difficulty-sprite")) : nullptr;
+		if (face) coverFace(box, face, false);
 	}
 
 	void loadCustomLevelCell() {
