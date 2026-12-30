@@ -120,20 +120,27 @@ class $modify(DSRewardLayer, CurrencyRewardLayer) {
 	}
 };
 // Beating a level: give out the Deserved Stars.
+static void giveStars(GJGameLevel* level) {
+	auto amount = ds::award(level);
+	// The level complete screen will show these.
+	if (amount > 0 && lineUpStars(amount)) s_lastReward = amount;
+}
+
 class $modify(DSStats, GameStatsManager) {
 	void completedLevel(GJGameLevel* level) {
 		GameStatsManager::completedLevel(level);
-
-		auto amount = ds::award(level);
-		if (amount <= 0) return;
-
-		// The level complete screen will show these.
-		if (lineUpStars(amount)) s_lastReward = amount;
+		giveStars(level);
 	}
 };
 
 // Dying with a new best: give out part of the stars.
 class $modify(DSPlayLayer, PlayLayer) {
+	// In case the game doesn't count an unrated level above. This can't pay twice.
+	void levelComplete() {
+		PlayLayer::levelComplete();
+		if (!m_isPracticeMode && !m_isTestMode) giveStars(m_level);
+	}
+
 	void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
 		auto amount = ds::award(m_level);
 		if (amount > 0) lineUpStars(amount);
@@ -218,7 +225,7 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 
 		auto amount = ds::worth(level);
 		auto menu = this->getChildByID("left-side-menu");
-		if (level->m_stars.value() <= 0 || !menu) return true;
+		if (!ds::isRated(level) || !menu) return true;
 
 		auto picture = CCNode::create();
 		picture->setContentSize({ 40.f, 46.f });
