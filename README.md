@@ -9,6 +9,7 @@ My mods for Geometry Dash, made with [Geode](https://geode-sdk.org). Claude help
 | [My Map Packs](my-map-packs) | Make your own map packs and earn Map Coins. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.my-map-packs.geode) |
 | [Level FARMing](level-farming) | Grow plants by beating levels, then sell them. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.level-farming.geode) |
 | [Pack Opener](pack-opener) | Earn Pack Score, open packs, and battle monsters with what you get. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.pack-opener.geode) |
+| [Rated Unrateds](rated-unrateds) | Unrated levels with my own ratings. Beat them to get Sparks and Bolts. | [Download](https://github.com/DavidPopstarLoppy/geometry-dash-mods/raw/main/downloads/davidpopstarloppy.rated-unrateds.geode) |
 
 ## How to install
 
@@ -24,6 +25,6 @@ You need Geometry Dash 2.2091 on a Windows computer.
    - Level FARMing and Pack Opener also need **Deserved Stars**, and everything it needs.
 5. Restart the game.
 
-To update a mod, download it again and replace the old file. Level Plan gets new levels by itself.
+To update a mod, download it again and replace the old file. Level Plan and Rated Unrateds get new levels by themselves.
 
 Each mod has a `changelog.md` that shows what changed in every version.
