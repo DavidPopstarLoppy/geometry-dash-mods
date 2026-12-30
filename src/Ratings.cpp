@@ -57,6 +57,9 @@ static std::optional<std::vector<Rating>> readLevels(const matjson::Value& level
 		rating.platformer = item["platformer"].asBool().unwrapOr(false);
 		rating.glow = item["glow"].asInt().unwrapOr(0); // lists from before v1.1.0 don't have this
 		if (rating.glow < 0 || rating.glow >= static_cast<int>(ratings::GLOWS.size())) rating.glow = 0;
+		// These are for faces from other mods (v1.2.0).
+		rating.more = item["more"].asInt().unwrapOr(0);
+		rating.between = item["between"].asInt().unwrapOr(0);
 		bool good = rating.id > 0 && rating.sparks > 0 && rating.sparks <= 100 && rating.difficulty >= 0
 			&& rating.difficulty < static_cast<int>(ratings::DIFFICULTIES.size());
 		if (!good) return std::nullopt;
@@ -109,7 +112,8 @@ static void save() {
 		levels.push(matjson::makeObject({
 			{ "id", rating.id }, { "name", rating.name }, { "creator", rating.creator },
 			{ "difficulty", rating.difficulty }, { "sparks", rating.sparks }, { "platformer", rating.platformer },
-			{ "glow", rating.glow }
+			{ "glow", rating.glow },
+			{ "more", rating.more }, { "between", rating.between }
 		}));
 	}
 	Mod::get()->setSavedValue("ratings", levels);
@@ -126,11 +130,14 @@ const Rating* ratings::find(int levelID) {
 	return nullptr;
 }
 
-void ratings::rate(GJGameLevel* level, int difficulty, int sparks, int glow) {
+void ratings::rate(GJGameLevel* level, const Look& look, int sparks) {
 	if (!canRate() || !level) return;
-	Rating rating {
-		level->m_levelID.value(), level->m_levelName, level->m_creatorName, difficulty, sparks, level->isPlatformer(), glow
-	};
+	Rating rating { look };
+	rating.id = level->m_levelID.value();
+	rating.name = level->m_levelName;
+	rating.creator = level->m_creatorName;
+	rating.sparks = sparks;
+	rating.platformer = level->isPlatformer();
 	auto& levels = list().levels;
 	auto old = std::ranges::find(levels, rating.id, &Rating::id);
 	if (old != levels.end()) *old = rating;
@@ -162,11 +169,6 @@ int ratings::total(bool bolts) {
 
 std::string ratings::text(int amount, bool bolts) {
 	return fmt::format("{} {}{}", amount, bolts ? "Bolt" : "Spark", amount == 1 ? "" : "s");
-}
-
-void ratings::paintFace(GJDifficultySprite* face, int difficulty, int glow, GJDifficultyName words) {
-	face->updateDifficultyFrame(DIFFICULTIES[difficulty].face, words);
-	face->updateFeatureState(static_cast<GJFeatureState>(glow));
 }
 
 CCSprite* ratings::icon(bool bolts, float size) {

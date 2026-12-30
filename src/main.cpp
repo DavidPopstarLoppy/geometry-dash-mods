@@ -1,3 +1,4 @@
+#include "Faces.hpp"
 #include "RatePopup.hpp"
 #include "RatedLayer.hpp"
 #include "Ratings.hpp"
@@ -22,14 +23,6 @@ static const ratings::Rating* ratingOf(GJGameLevel* level) {
 // Where the number goes under a difficulty face.
 static CCPoint underFace(CCNode* face) {
 	return face->getPosition() - CCPoint { 0, face->getContentSize().height * face->getScaleY() / 2 + 7 };
-}
-
-// The More Difficulties mod puts its own face (like Cruel) on top of the normal one, and makes the
-// normal one invisible. On a Rated Unrated, the owner's difficulty shows instead.
-static void coverFace(CCNode* parent, CCSprite* face, bool covered) {
-	auto other = parent->getChildByID("uproxide.more_difficulties/more-difficulties-spr");
-	if (other) other->setVisible(covered);
-	face->setOpacity(other && covered ? 0 : 255);
 }
 
 // ---------- The create menu ----------
@@ -157,8 +150,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 
 		auto rating = ratingOf(m_level);
 		if (!rating) return;
-		ratings::paintFace(m_difficultySprite, rating->difficulty, rating->glow, GJDifficultyName::Long);
-		coverFace(this, m_difficultySprite, false);
+		faces::dress(this, m_difficultySprite, *rating, GJDifficultyName::Long);
 		auto count = ratings::count(rating->sparks, rating->platformer, 13);
 		count->setID("rating"_spr);
 		auto spot = underFace(m_difficultySprite);
@@ -183,8 +175,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		RatePopup::create(m_level, [self = Ref(this)] {
 			if (!ratingOf(self->m_level) && self->m_fields->normalFace) {
 				self->m_difficultySprite->setDisplayFrame(self->m_fields->normalFace);
-				self->m_difficultySprite->updateFeatureState(GJFeatureState::None);
-				coverFace(self, self->m_difficultySprite, true);
+				faces::undress(self, self->m_difficultySprite);
 			}
 			self->showRating();
 		})->show();
@@ -204,7 +195,7 @@ class $modify(RULevelCell, LevelCell) {
 		LevelCell::loadFromLevel(level);
 		auto box = ratingOf(level) ? m_mainLayer->getChildByID("difficulty-container") : nullptr;
 		auto face = box ? typeinfo_cast<CCSprite*>(box->getChildByID("difficulty-sprite")) : nullptr;
-		if (face) coverFace(box, face, false);
+		if (face) faces::hideOthers(box, face);
 	}
 
 	void loadCustomLevelCell() {
@@ -214,8 +205,8 @@ class $modify(RULevelCell, LevelCell) {
 		auto face = box ? typeinfo_cast<GJDifficultySprite*>(box->getChildByID("difficulty-sprite")) : nullptr;
 		if (!face) return;
 
-		ratings::paintFace(face, rating->difficulty, rating->glow, GJDifficultyName::Short);
 		face->setPositionY(face->getPositionY() + 6);
+		faces::dress(box, face, *rating, GJDifficultyName::Short);
 		auto count = ratings::count(rating->sparks, rating->platformer, 12);
 		auto spot = underFace(face);
 		count->setPosition(spot);
