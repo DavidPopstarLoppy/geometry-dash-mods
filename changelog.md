@@ -1,3 +1,8 @@
+# v1.26.0
+
+- Every Spark and Bolt from the Rated Unrateds mod gives 2 Pack Score, even the ones you already have.
+- Beating a Rated Unrated lets your team attack and trains the Dojo, unless it's an auto. Demons attack twice.
+
 # v1.25.0
 
 - Boss levels (10, 20, 30...) give 1.5x more Pack Score, for beating the boss and for winning the level.

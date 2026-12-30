@@ -7,6 +7,7 @@
 namespace bonus {
 	// TRY THIS: change these numbers to change the bonuses!
 	constexpr int PER_DESERVED_STAR = 2;
+	constexpr int PER_SPARK = 2; // and for every Bolt, from the Rated Unrateds mod
 	constexpr int DAILY_TIMES = 2;
 	constexpr int WEEKLY_TIMES = 3;
 	constexpr int EVENT_TIMES = 4;
@@ -60,6 +61,7 @@ namespace bonus {
 	Reward forLevel(GJGameLevel* level, GJMapPack* gauntlet);
 
 	// How many times your battle team attacks for beating this level: 2 for demons, 0 for autos and unrated levels.
+	// Rated Unrateds count as rated.
 	int attacks(GJGameLevel* level);
 
 	// Gives Pack Score for coins, Mana Orbs, plants and farm sales that haven't been counted yet.

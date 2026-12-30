@@ -229,6 +229,7 @@ bool InfoPopup::init() {
 	// These use the real numbers, so this list is always right.
 	const std::pair<std::string, std::string> ways[] = {
 		{ "Beat a rated level", fmt::format("+{} per Deserved Star", bonus::PER_DESERVED_STAR) },
+		{ "Get a Spark or Bolt from a Rated Unrated", fmt::format("+{}", bonus::PER_SPARK) },
 		{ "Beat the daily level", fmt::format("{} times more", bonus::DAILY_TIMES) },
 		{ "Beat the weekly demon", fmt::format("{} times more", bonus::WEEKLY_TIMES) },
 		{ "Beat the event level", fmt::format("{} times more", bonus::EVENT_TIMES) },
@@ -263,7 +264,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 11.5f;
+		y -= 10.9f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");
