@@ -6,6 +6,15 @@
 
 using namespace geode::prelude;
 
+// A level's difficulty in the Rated Unrateds mod: 0 is Auto and 6 to 10 are the demons.
+// It's -1 if it isn't in there, or if the game really rated it.
+static int ratedUnrated(GJGameLevel* level) {
+	auto mod = Loader::get()->getLoadedMod("davidpopstarloppy.rated-unrateds");
+	if (!mod || level->m_stars.value() > 0) return -1;
+	const auto levels = mod->getSavedValue<matjson::Value>("rated-levels");
+	return levels[fmt::to_string(level->m_levelID.value())][0].asInt().unwrapOr(-1);
+}
+
 // Some main levels give 10 or more stars without being demons, so check those by ID:
 // Clubstep, Theory of Everything 2 and Deadlocked.
 static bool isDemon(GJGameLevel* level) {
@@ -13,7 +22,7 @@ static bool isDemon(GJGameLevel* level) {
 		int id = level->m_levelID.value();
 		return id == 14 || id == 18 || id == 20;
 	}
-	return level->m_stars.value() >= 10;
+	return level->m_stars.value() >= 10 || ratedUnrated(level) >= 6;
 }
 
 // Looks through the three paths in the Level Plan mod.
@@ -106,6 +115,27 @@ static double add(double amount) {
 double bonus::earn(double amount) { return add(amount * times()); }
 double bonus::earnFromBattle(double amount) { return add(amount * collection()); }
 
+// How many new things there are since last time. Remembers them, so they only count once.
+static int countNew(const char* key, int total) {
+	int fresh = total - Mod::get()->getSavedValue<int>(key);
+	if (fresh <= 0) return 0;
+	Mod::get()->setSavedValue(key, total);
+	return fresh;
+}
+
+// Reads a number that one of the other mods saved.
+static int savedIn(const char* modID, const char* key) {
+	auto mod = Loader::get()->getLoadedMod(modID);
+	return mod ? mod->getSavedValue<int>(key) : 0;
+}
+
+// Pack Score for new Sparks and Bolts from the Rated Unrateds mod.
+static int scoreFromSparks() {
+	constexpr auto RATED = "davidpopstarloppy.rated-unrateds";
+	return (countNew("sparks-counted", savedIn(RATED, "sparks-total"))
+		+ countNew("bolts-counted", savedIn(RATED, "bolts-total"))) * bonus::PER_SPARK;
+}
+
 bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 	Reward reward;
 	int id = level->m_levelID.value();
@@ -130,6 +160,7 @@ bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 		reward.score += amount;
 		reward.reasons.push_back(fmt::format("{} +{}", name, amount));
 	};
+	if (int sparks = scoreFromSparks(); sparks > 0) extra("Sparks/Bolts", sparks);
 	if (isDemon(level)) extra("Demon", DEMON_EXTRA);
 	if (level->m_levelType != GJLevelType::Main && isInLevelPlan(id)) extra("Level Plan", LEVEL_PLAN_EXTRA);
 	if (gauntlet && isFinished(gauntlet)) extra("Gauntlet", GAUNTLET_EXTRA);
@@ -140,23 +171,11 @@ int bonus::attacks(GJGameLevel* level) {
 	if (level->m_levelType != GJLevelType::Main) {
 		// Rated levels give stars or moons, and autos are the ones that give 1.
 		int stars = level->m_stars.value();
-		if (stars <= 1 || level->m_autoLevel) return 0;
+		// Rated Unrateds count too, if they aren't autos.
+		bool isRated = stars > 1 && !level->m_autoLevel;
+		if (!isRated && ratedUnrated(level) <= 0) return 0;
 	}
 	return isDemon(level) ? 2 : 1;
-}
-
-// How many new things there are since last time. Remembers them, so they only count once.
-static int countNew(const char* key, int total) {
-	int fresh = total - Mod::get()->getSavedValue<int>(key);
-	if (fresh <= 0) return 0;
-	Mod::get()->setSavedValue(key, total);
-	return fresh;
-}
-
-// Reads a number that one of the other mods saved.
-static int savedIn(const char* modID, const char* key) {
-	auto mod = Loader::get()->getLoadedMod(modID);
-	return mod ? mod->getSavedValue<int>(key) : 0;
 }
 
 // Pack Score for Mana Orbs. Leftover orbs wait until there's 100.
@@ -201,6 +220,7 @@ void bonus::countExtras() {
 	add("Mana Orbs", scoreFromOrbs());
 	add("Map Coins", countNew("map-coins-counted", savedIn("davidpopstarloppy.my-map-packs", "map-coins")) * PER_MAP_COIN);
 	add("User Coins", scoreFromUserCoins());
+	add("Sparks/Bolts", scoreFromSparks());
 	add("Farm sales", scoreFromSales());
 	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
 	if (total <= 0) return;
