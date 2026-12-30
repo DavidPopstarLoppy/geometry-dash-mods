@@ -1,0 +1,22 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "davidpopstarloppy.rated-unrateds",
+	"name": "Rated Unrateds",
+	"version": "v1.0.1",
+	"developer": "DavidPopstarLoppy",
+	"description": "Unrated levels, rated by DavidPopstarLoppy! Beat them to get Sparks and Bolts.",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		],
+		"files": [
+			"resources/ratings.json"
+		]
+	}
+}
