@@ -28,6 +28,8 @@ namespace ratings {
 		{ "Extreme Demon", 10, 25 }
 	}};
 	constexpr int FIRST_DEMON = 6;
+	// These are in the same order as the game's own list of glows.
+	constexpr std::array<const char*, 5> GLOWS = { "Rated", "Featured", "Epic", "Legendary", "Mythic" };
 	constexpr int MOST_SPARKS = 9; // for levels that aren't demons
 	constexpr int UPDATE_SECONDS = 300;
 
@@ -37,6 +39,7 @@ namespace ratings {
 		int difficulty = 0; // its place in DIFFICULTIES
 		int sparks = 0;     // or Bolts, if it's a platformer
 		bool platformer = false;
+		int glow = 0;       // its place in GLOWS
 	};
 
 	bool canRate(); // only the owner can
@@ -44,7 +47,7 @@ namespace ratings {
 	// The newest one is last.
 	const std::vector<Rating>& all();
 	const Rating* find(int levelID);
-	void rate(GJGameLevel* level, int difficulty, int sparks);
+	void rate(GJGameLevel* level, int difficulty, int sparks, int glow);
 	void unrate(int levelID);
 
 	bool isBeaten(int levelID);
@@ -52,6 +55,8 @@ namespace ratings {
 
 	// "1 Spark", "5 Bolts"
 	std::string text(int amount, bool bolts);
+	// Makes a difficulty face look like this rating.
+	void paintFace(GJDifficultySprite* face, int difficulty, int glow, GJDifficultyName words);
 	cocos2d::CCSprite* icon(bool bolts, float size);
 	// A number with a Spark or a Bolt next to it, in the middle of the node.
 	cocos2d::CCNode* count(int amount, bool bolts, float size);

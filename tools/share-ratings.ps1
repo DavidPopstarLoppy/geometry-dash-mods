@@ -13,7 +13,7 @@ if ($mine.PSObject.Properties.Name -notcontains 'ratings') { 'No changes.'; exit
 $levels = @(foreach ($level in $mine.ratings) {
 	[pscustomobject][ordered]@{
 		id = $level.id; name = $level.name; creator = $level.creator
-		difficulty = $level.difficulty; sparks = $level.sparks; platformer = $level.platformer
+		difficulty = $level.difficulty; sparks = $level.sparks; platformer = $level.platformer; glow = [int]$level.glow
 	}
 })
 $oldLevels = @($old.levels | Where-Object { $_ })
