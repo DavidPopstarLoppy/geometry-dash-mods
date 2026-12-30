@@ -5,11 +5,27 @@
 	},
 	"id": "davidpopstarloppy.rated-unrateds",
 	"name": "Rated Unrateds",
-	"version": "v1.2.0",
+	"version": "v1.3.0",
 	"developer": "DavidPopstarLoppy",
 	"description": "Unrated levels, rated by DavidPopstarLoppy! Beat them to get Sparks and Bolts.",
 	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
+		"geode.node-ids": ">=v1.23.3",
+		"capeling.garage-stats-menu": {
+			"version": ">=v2.0.3",
+			"required": false
+		},
+		"hiimjasmine00.user_data_api": {
+			"version": ">=v3.1.0",
+			"required": false
+		}
+	},
+	"settings": {
+		"share-totals": {
+			"name": "Show my Sparks and Bolts to others",
+			"description": "Lets other people see your Sparks and Bolts on your profile. This only works if you have the User Data API mod, which keeps them on its server.",
+			"type": "bool",
+			"default": true
+		}
 	},
 	"resources": {
 		"sprites": [

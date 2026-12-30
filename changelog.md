@@ -1,3 +1,9 @@
+# v1.3.0
+
+- The garage shows your Sparks and Bolts.
+- You can see other people's Sparks and Bolts on their profiles, if you both have the User Data API mod. There's a setting to turn off sharing yours.
+- Pack Opener and Deserved Stars can use Rated Unrateds now.
+
 # v1.2.0
 
 - Ratings can use the faces from the More Difficulties and Demons In Between mods. If you don't have those mods, you see the closest normal difficulty.

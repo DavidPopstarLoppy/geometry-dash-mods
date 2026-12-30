@@ -2,6 +2,8 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/web.hpp>
 #include <matjson/std.hpp>
+#define USER_DATA_API_EVENTS
+#include <hiimjasmine00.user_data_api/UserDataAPI.hpp>
 #include <optional>
 #include <string_view>
 
@@ -119,6 +121,7 @@ static void save() {
 	Mod::get()->setSavedValue("ratings", levels);
 	// Write it down now, so it can be shared while the game is still open.
 	if (Mod::get()->saveData().isErr()) log::warn("Couldn't save your ratings");
+	ratings::tellOthers();
 }
 
 const std::vector<Rating>& ratings::all() {
@@ -165,6 +168,31 @@ int ratings::total(bool bolts) {
 		if (rating.platformer == bolts && isBeaten(rating.id)) sum += rating.sparks;
 	}
 	return sum;
+}
+
+void ratings::tellOthers() {
+	// Level ID -> difficulty, Sparks, if it's a platformer, and the in between demon.
+	auto levels = matjson::Value::object();
+	for (auto& rating : all()) {
+		auto info = matjson::Value::array();
+		for (int number : { rating.difficulty, rating.sparks, rating.platformer ? 1 : 0, rating.between }) info.push(number);
+		levels.set(fmt::to_string(rating.id), info);
+	}
+	auto mod = Mod::get();
+	mod->setSavedValue("rated-levels", levels);
+	// This goes up every time, so the other mods know when to read the list again.
+	mod->setSavedValue("rated-number", mod->getSavedValue<int>("rated-number") + 1);
+	int sparks = total(false);
+	int bolts = total(true);
+	mod->setSavedValue("sparks-total", sparks);
+	mod->setSavedValue("bolts-total", bolts);
+
+	// Only send them when they changed.
+	static std::pair<int, int> sent { 0, 0 };
+	if (sent == std::pair(sparks, bolts) || !mod->getSettingValue<bool>("share-totals")) return;
+	if (!Loader::get()->isModLoaded("hiimjasmine00.user_data_api") || GJAccountManager::get()->m_accountID <= 0) return;
+	sent = { sparks, bolts };
+	user_data::upload(matjson::makeObject({ { "sparks", sparks }, { "bolts", bolts } }));
 }
 
 std::string ratings::text(int amount, bool bolts) {
@@ -215,6 +243,7 @@ void ratings::download() {
 		log::info("Got ratings number {}, with {} levels", newest->number, newest->levels.size());
 		if (file::writeStringSafe(downloadedFile(), text).isErr()) log::warn("Couldn't save the newest ratings");
 		list() = std::move(*newest);
+		tellOthers();
 		if (s_updated) s_updated();
 	});
 }

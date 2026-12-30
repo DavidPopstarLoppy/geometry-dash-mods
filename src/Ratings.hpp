@@ -59,6 +59,10 @@ namespace ratings {
 	bool isBeaten(int levelID);
 	int total(bool bolts);
 
+	// Writes down the ratings and your totals, so Pack Opener and Deserved Stars can read them.
+	// Also sends your totals to other players, if you have the User Data API mod.
+	void tellOthers();
+
 	// "1 Spark", "5 Bolts"
 	std::string text(int amount, bool bolts);
 	cocos2d::CCSprite* icon(bool bolts, float size);
