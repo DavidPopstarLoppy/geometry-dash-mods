@@ -145,7 +145,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 
 		auto rating = ratingOf(m_level);
 		if (!rating) return;
-		m_difficultySprite->updateDifficultyFrame(ratings::DIFFICULTIES[rating->difficulty].face, GJDifficultyName::Long);
+		ratings::paintFace(m_difficultySprite, rating->difficulty, rating->glow, GJDifficultyName::Long);
 		auto count = ratings::count(rating->sparks, rating->platformer, 13);
 		count->setID("rating"_spr);
 		auto spot = underFace(m_difficultySprite);
@@ -170,6 +170,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		RatePopup::create(m_level, [self = Ref(this)] {
 			if (!ratingOf(self->m_level) && self->m_fields->normalFace) {
 				self->m_difficultySprite->setDisplayFrame(self->m_fields->normalFace);
+				self->m_difficultySprite->updateFeatureState(GJFeatureState::None);
 			}
 			self->showRating();
 		})->show();
@@ -191,7 +192,7 @@ class $modify(RULevelCell, LevelCell) {
 		auto face = box ? typeinfo_cast<GJDifficultySprite*>(box->getChildByID("difficulty-sprite")) : nullptr;
 		if (!face) return;
 
-		face->updateDifficultyFrame(ratings::DIFFICULTIES[rating->difficulty].face, GJDifficultyName::Short);
+		ratings::paintFace(face, rating->difficulty, rating->glow, GJDifficultyName::Short);
 		face->setPositionY(face->getPositionY() + 6);
 		auto count = ratings::count(rating->sparks, rating->platformer, 12);
 		auto spot = underFace(face);

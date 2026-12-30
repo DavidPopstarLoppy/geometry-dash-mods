@@ -6,12 +6,13 @@ using namespace geode::prelude;
 static constexpr std::array LENGTHS = { "Tiny", "Short", "Medium", "Long", "XL", "Plat." };
 
 bool Filters::any() const {
-	return !difficulties.empty() || !lengths.empty() || uncompleted || completed || original || twoPlayer || coins || song > 0;
+	return !difficulties.empty() || !lengths.empty() || !glows.empty() || uncompleted || completed || original || twoPlayer || coins || song > 0;
 }
 
 bool Filters::matches(const ratings::Rating& rating, GJGameLevel* level) const {
 	if (!difficulties.empty() && !difficulties.contains(rating.difficulty)) return false;
 	if (!lengths.empty() && !lengths.contains(level->m_levelLength)) return false;
+	if (!glows.empty() && !glows.contains(rating.glow)) return false;
 	if (uncompleted && ratings::isBeaten(rating.id)) return false;
 	if (completed && !ratings::isBeaten(rating.id)) return false;
 	if (original && level->m_originalLevel.value() != 0) return false;
@@ -39,7 +40,7 @@ FiltersPopup* FiltersPopup::create(Filters& filters, std::function<void()> chang
 }
 
 bool FiltersPopup::init(Filters& filters, std::function<void()> changed) {
-	if (!Popup::init(400, 280)) return false;
+	if (!Popup::init(400, 300)) return false;
 	m_filters = &filters;
 	m_changed = std::move(changed);
 	this->setTitle("Filters");
@@ -83,7 +84,7 @@ void FiltersPopup::showPage() {
 			m_changed();
 			return on;
 		});
-		button->setPosition({ 200 + (spot - (across - 1) / 2.f) * 52, demon ? 174.f : 222.f });
+		button->setPosition({ 200 + (spot - (across - 1) / 2.f) * 52, demon ? 194.f : 242.f });
 		menu->addChild(button);
 	}
 
@@ -95,7 +96,7 @@ void FiltersPopup::showPage() {
 			m_changed();
 			return on;
 		});
-		button->setPosition({ 200 + (i - 2.5f) * 60, 132 });
+		button->setPosition({ 200 + (i - 2.5f) * 60, 154 });
 		menu->addChild(button);
 	}
 
@@ -115,17 +116,29 @@ void FiltersPopup::showPage() {
 		button->setPosition({ x, y });
 		menu->addChild(button);
 	};
-	addSwitch("Uncompleted", &Filters::uncompleted, &Filters::completed, 85, 102);
-	addSwitch("Completed", &Filters::completed, &Filters::uncompleted, 205, 102);
-	addSwitch("Original", &Filters::original, nullptr, 320, 102);
-	addSwitch("2-Player", &Filters::twoPlayer, nullptr, 85, 74);
-	addSwitch("Coins", &Filters::coins, nullptr, 180, 74);
+	addSwitch("Uncompleted", &Filters::uncompleted, &Filters::completed, 85, 127);
+	addSwitch("Completed", &Filters::completed, &Filters::uncompleted, 205, 127);
+	addSwitch("Original", &Filters::original, nullptr, 320, 127);
+	addSwitch("2-Player", &Filters::twoPlayer, nullptr, 85, 101);
+	addSwitch("Coins", &Filters::coins, nullptr, 180, 101);
+
+	for (int i = 1; i < static_cast<int>(ratings::GLOWS.size()); i++) {
+		auto label = CCLabelBMFont::create(ratings::GLOWS[i], "bigFont.fnt");
+		label->setScale(.45f);
+		auto button = choice(label, m_filters->glows.contains(i), [this, i] {
+			bool on = flip(m_filters->glows, i);
+			m_changed();
+			return on;
+		});
+		button->setPosition({ 200 + (i - 2.5f) * 92, 72 });
+		menu->addChild(button);
+	}
 
 	auto song = TextInput::create(130, "Custom song ID");
 	song->setCommonFilter(CommonFilter::Uint);
 	song->setMaxCharCount(9);
 	song->setScale(.8f);
-	song->setPosition({ 305, 72 });
+	song->setPosition({ 305, 100 });
 	if (m_filters->song > 0) song->setString(fmt::to_string(m_filters->song));
 	song->setCallback([this](const std::string& text) {
 		m_filters->song = numFromString<int>(text).unwrapOr(0);

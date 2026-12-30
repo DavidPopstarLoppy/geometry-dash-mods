@@ -7,6 +7,7 @@
 struct Filters {
 	std::set<int> difficulties; // places in ratings::DIFFICULTIES. Nothing chosen means all of them.
 	std::set<int> lengths;      // 0 is Tiny, and 5 is platformer
+	std::set<int> glows;        // places in ratings::GLOWS
 	bool uncompleted = false;
 	bool completed = false;
 	bool original = false;
