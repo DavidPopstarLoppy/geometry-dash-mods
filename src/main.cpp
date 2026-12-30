@@ -42,19 +42,19 @@ class $modify(RUCreatorLayer, CreatorLayer) {
 		auto top = CCNode::create();
 		top->setContentSize({ 80, 80 });
 		top->setAnchorPoint({ .5f, .5f });
-		auto spark = ratings::icon(false, 46);
-		spark->setPosition({ 27, 53 });
+		auto spark = ratings::icon(false, 43);
+		spark->setPosition({ 28, 57 });
 		top->addChild(spark);
-		auto bolt = ratings::icon(true, 44);
-		bolt->setPosition({ 58, 53 });
+		auto bolt = ratings::icon(true, 41);
+		bolt->setPosition({ 57, 57 });
 		top->addChild(bolt);
-		float y = 21;
+		float y = 27;
 		for (auto word : { "Rated", "Unrateds" }) {
 			auto label = CCLabelBMFont::create(word, "bigFont.fnt");
-			label->limitLabelWidth(76, .5f, .1f);
+			label->limitLabelWidth(72, .46f, .1f);
 			label->setPosition({ 40, y });
 			top->addChild(label);
-			y -= 15;
+			y -= 14;
 		}
 
 		auto menu = CCMenu::create();
@@ -74,6 +74,7 @@ class $modify(RUCreatorLayer, CreatorLayer) {
 	}
 
 	// Goes to the left of Featured, the same size and just as far away as the others.
+	// That makes the row longer, so the whole row moves over to stay in the middle.
 	void placeButton() {
 		auto menu = this->getChildByID("rated-unrateds-menu"_spr);
 		if (!menu) return;
@@ -88,8 +89,12 @@ class $modify(RUCreatorLayer, CreatorLayer) {
 		float scale = first.size.width / button->getContentSize().width;
 		button->setScale(scale);
 		button->m_baseScale = scale;
-		// Don't go off the edge of a narrow screen.
-		float x = std::max(first.getMidX() * 2 - second.getMidX(), first.size.width / 2 + 3);
+		float half = (lists->getPositionX() - featured->getPositionX()) / 2;
+		float row = featured->getPositionY();
+		for (auto other : CCArrayExt<CCNode*>(featured->getParent()->getChildren())) {
+			if (std::abs(other->getPositionY() - row) < 5) other->setPositionX(other->getPositionX() + half);
+		}
+		float x = first.getMidX() - (second.getMidX() - first.getMidX()) / 2;
 		menu->setPosition({ x, first.getMidY() });
 	}
 
