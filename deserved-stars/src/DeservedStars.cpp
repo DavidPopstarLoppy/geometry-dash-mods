@@ -108,7 +108,6 @@ static bool isBeaten(GJGameLevel* level) {
 // Your best percent on a level (100 if you beat it).
 static int bestPercent(GJGameLevel* level) {
 	if (isBeaten(level)) return 100;
-	if (level->isPlatformer()) return 0; // platformer levels don't have a percent
 	return std::clamp(level->m_normalPercent.value(), 0, 100);
 }
 
@@ -149,7 +148,8 @@ static bool record(GJGameLevel* level) {
 	return true;
 }
 double ds::worth(GJGameLevel* level) {
-	if (!level || isAuto(level)) return 0;
+	// Platformers don't give any. Ones you beat before v1.5.0 keep what they gave you.
+	if (!level || isAuto(level) || level->isPlatformer()) return 0;
 	if (!isDemon(level)) return std::max(level->m_stars.value(), 0);
 
 	auto found = s_demons.find(level->m_levelID.value());
