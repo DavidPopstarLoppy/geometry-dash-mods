@@ -3,6 +3,7 @@
 #include "RatedLayer.hpp"
 #include "Ratings.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
+#include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelCell.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
@@ -10,6 +11,10 @@
 #include <Geode/modify/ProfilePage.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include <Geode/utils/Keyboard.hpp>
+#include <capeling.garage-stats-menu/stats_api.hpp>
+#include <hiimjasmine00.user_data_api/Events.hpp>
+#define USER_DATA_API_EVENTS
+#include <hiimjasmine00.user_data_api/UserDataAPI.hpp>
 
 using namespace geode::prelude;
 
@@ -226,6 +231,7 @@ class $modify(RUPlayLayer, PlayLayer) {
 		auto rating = ratingOf(m_level);
 		bool isNew = rating && !ratings::isBeaten(rating->id);
 		PlayLayer::levelComplete();
+		if (isNew) ratings::tellOthers();
 
 		// Practice mode and start positions don't count.
 		if (!isNew || m_isPracticeMode || m_isTestMode) return;
@@ -237,7 +243,38 @@ class $modify(RUPlayLayer, PlayLayer) {
 	}
 };
 
-// Your own profile shows your totals.
+// ---------- The garage and profiles ----------
+
+// The garage's stats list can shorten big numbers (like 1.05K), so this swaps in the whole number.
+static void showWholeNumber(CCNode* icon, int number) {
+	auto row = icon->getParent();
+	if (!row) return;
+	for (auto child : CCArrayExt<CCNode*>(row->getChildren())) {
+		if (auto label = typeinfo_cast<Label*>(child)) {
+			label->setString(fmt::to_string(number).c_str());
+			row->updateLayout();
+			return;
+		}
+	}
+}
+
+// Garage: adds your totals to the list of stats in the top right.
+class $modify(RUGarageLayer, GJGarageLayer) {
+	bool init() {
+		for (bool bolts : { false, true }) {
+			int total = ratings::total(bolts);
+			stats_api::registerStatItem(bolts ? "bolts"_spr : "sparks"_spr, [bolts, total]() -> CCNode* {
+				auto icon = ratings::icon(bolts, 15);
+				Loader::get()->queueInMainThread([icon = Ref<CCNode>(icon), total] { showWholeNumber(icon, total); });
+				return icon;
+			}, total, .375f);
+		}
+		return GJGarageLayer::init();
+	}
+};
+
+// Everyone's profile shows their totals. Other people's come from the User Data API mod,
+// so both of you need to have it.
 class $modify(RUProfilePage, ProfilePage) {
 	static void onModify(auto& self) {
 		(void)self.setHookPriorityAfterPost("ProfilePage::loadPageFromUserInfo", "geode.node-ids");
@@ -245,7 +282,23 @@ class $modify(RUProfilePage, ProfilePage) {
 
 	void loadPageFromUserInfo(GJUserScore* score) {
 		ProfilePage::loadPageFromUserInfo(score);
-		auto menu = m_ownProfile ? m_mainLayer->getChildByID("stats-menu") : nullptr;
+		if (m_ownProfile) return this->showTotals(ratings::total(false), ratings::total(true));
+
+		this->showTotals(0, 0);
+		auto show = [this](GJUserScore* score) {
+			auto data = user_data::get(score);
+			if (data.isErr()) return;
+			auto totals = data.unwrap();
+			if (!totals.isObject()) return;
+			this->showTotals(totals["sparks"].asInt().unwrapOr(0), totals["bolts"].asInt().unwrapOr(0));
+		};
+		// If they're still downloading, wait for them. This stops by itself when you close the profile.
+		if (user_data::downloading(score)) this->addEventListener("totals"_spr, user_data::ProfileEvent(score->m_accountID), show);
+		else show(score);
+	}
+
+	void showTotals(int64_t sparks, int64_t boltCount) {
+		auto menu = m_mainLayer->getChildByID("stats-menu");
 		if (!menu) return;
 
 		for (bool bolts : { false, true }) {
@@ -254,7 +307,7 @@ class $modify(RUProfilePage, ProfilePage) {
 			// The page can load twice, so clear out the old ones first.
 			menu->removeChildByID(labelID);
 			menu->removeChildByID(iconID);
-			int total = ratings::total(bolts);
+			auto total = std::min<int64_t>(bolts ? boltCount : sparks, 9'999'999);
 			if (total <= 0) continue;
 			auto label = CCLabelBMFont::create(fmt::to_string(total).c_str(), "bigFont.fnt");
 			label->setScale(.6f);
@@ -277,6 +330,8 @@ public:
 
 class $modify(RUMenuLayer, MenuLayer) {
 	bool init() {
+		// Before the menu opens, because Pack Opener and Deserved Stars look at these when it does.
+		ratings::tellOthers();
 		if (!MenuLayer::init()) return false;
 		static UpdateTimer* timer = nullptr;
 		if (!timer) {
