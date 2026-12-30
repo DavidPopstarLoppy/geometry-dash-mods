@@ -59,11 +59,11 @@ double Battle::attackTimes() const {
 }
 
 double Battle::reward() const {
-	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs) * prizeTimes());
+	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs) * prizeTimes() * bossTimes());
 }
 
 double Battle::monsterReward() const {
-	return tidy(level * MONSTER_PER_LEVEL * std::pow(BUFF, scoreBuffs));
+	return tidy(level * MONSTER_PER_LEVEL * std::pow(BUFF, scoreBuffs) * bossTimes());
 }
 
 int Battle::skillPoints() const {

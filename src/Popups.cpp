@@ -243,7 +243,7 @@ bool InfoPopup::init() {
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Beat a Battle monster", fmt::format("+{} x its level", rules::MONSTER_PER_LEVEL) },
-		{ "Win a Battle level", fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
+		{ fmt::format("Win a Battle level (x{} for bosses)", rules::BOSS_SCORE), fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
 		{ "Sell things in your Collection", "+10 to +9375" },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) },
 		{ fmt::format("Every {} Battle levels (not for battles or selling)", rules::LEVELS_PER_DOUBLE), "x2 forever" }
