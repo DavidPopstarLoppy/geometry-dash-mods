@@ -1,3 +1,7 @@
+# v1.5.0
+
+- Platformer levels don't give Deserved Stars anymore. You keep the ones you already got.
+
 # v1.4.1
 
 - Other people's profiles don't show Deserved Stars anymore. Yours still does!

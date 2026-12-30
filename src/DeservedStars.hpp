@@ -3,7 +3,7 @@
 #include <string>
 
 namespace ds {
-	// How many Deserved Stars a level gives at 100% (0 if it isn't rated).
+	// How many Deserved Stars a level gives at 100% (0 if it isn't rated, or if it's a platformer).
 	double worth(GJGameLevel* level);
 
 	// How many Deserved Stars you have from a level so far.

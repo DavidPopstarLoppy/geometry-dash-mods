@@ -241,6 +241,10 @@ class $modify(DSLevelInfoLayer, LevelInfoLayer) {
 	}
 
 	void onLevelStars(CCObject*) {
+		if (m_level->isPlatformer()) {
+			FLAlertLayer::create("Deserved Stars", "<cy>Platformer levels</c> don't give any Deserved Stars.", "OK")->show();
+			return;
+		}
 		FLAlertLayer::create("Deserved Stars", fmt::format(
 			"This level gives <cy>{} Deserved Stars</c>.\nYou have <cg>{}</c> of them so far!",
 			ds::text(ds::worth(m_level)), ds::text(ds::earnedFrom(m_level))
