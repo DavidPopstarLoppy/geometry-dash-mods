@@ -1,3 +1,7 @@
+# v1.25.0
+
+- Boss levels (10, 20, 30...) give 1.5x more Pack Score, for beating the boss and for winning the level.
+
 # v1.24.0
 
 - 3 new skills on the Skill Tree: Critical Hits, x2 Pack Score, and Fewer Shields. Buy the one next to it first to unlock it.
