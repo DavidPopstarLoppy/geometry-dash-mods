@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Ratings can use the faces from the More Difficulties and Demons In Between mods. If you don't have those mods, you see the closest normal difficulty.
+
 # v1.1.1
 
 - Fixed the More Difficulties mod covering up a Rated Unrated's difficulty.

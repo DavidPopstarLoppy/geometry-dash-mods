@@ -1,4 +1,5 @@
 #pragma once
+#include "Faces.hpp"
 #include <Geode/ui/Popup.hpp>
 #include <array>
 #include <functional>
@@ -9,20 +10,28 @@ public:
 	static RatePopup* create(GJGameLevel* level, std::function<void()> changed);
 
 protected:
+	struct Face {
+		ratings::Look look;
+		cocos2d::CCNode* box;
+		GJDifficultySprite* sprite;
+	};
+
 	geode::Ref<GJGameLevel> m_level;
 	std::function<void()> m_changed;
-	std::array<GJDifficultySprite*, 11> m_faces {};
+	std::vector<Face> m_faces;
+	std::vector<std::pair<faces::Set, ButtonSprite*>> m_tabs;
 	std::array<cocos2d::CCLabelBMFont*, 5> m_glows {};
+	cocos2d::CCMenu* m_page = nullptr;
 	cocos2d::CCLabelBMFont* m_name = nullptr;
 	cocos2d::CCNode* m_count = nullptr;
 	CCMenuItemSpriteExtra* m_less = nullptr;
 	CCMenuItemSpriteExtra* m_more = nullptr;
-	int m_difficulty = -1;
+	ratings::Look m_look; // what's chosen so far
 	int m_sparks = 0;
-	int m_glow = 0;
 
 	bool init(GJGameLevel* level, std::function<void()> changed);
-	void choose(int difficulty);
+	void showSet(faces::Set set);
+	void choose(const ratings::Look& look);
 	void refresh();
 	void finish(bool rate);
 };
