@@ -1,3 +1,7 @@
+# v1.5.3
+
+- Info button next to the Layout button when rating a level.
+
 # v1.5.2
 
 - Layouts only show when the Layouts button is on. It works together with Recent, Likes and Downloads.
