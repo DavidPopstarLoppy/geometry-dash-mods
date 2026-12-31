@@ -1,3 +1,7 @@
+# v1.32.0
+
+- The button under each pack can buy 50 or 100 at a time now!
+
 # v1.31.0
 
 - You can equip 3 gems at a time!

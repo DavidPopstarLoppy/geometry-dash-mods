@@ -8,7 +8,7 @@
 using namespace geode::prelude;
 
 // TRY THIS: change how many packs the buy button can buy! 0 means as many as you can.
-static constexpr int BUY_CHOICES[] = { 1, 5, 10, 0 };
+static constexpr int BUY_CHOICES[] = { 1, 5, 10, 50, 100, 0 };
 
 PacksLayer* PacksLayer::create() {
 	auto layer = new PacksLayer();
