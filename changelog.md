@@ -1,3 +1,8 @@
+# v1.5.0
+
+- Rated Unrateds can be marked as Layouts.
+- New Layouts button in the Rated Unrateds menu that shows only those.
+
 # v1.4.1
 
 - Pack Opener can give you Pack Score for your Gold now.

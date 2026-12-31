@@ -21,6 +21,7 @@ protected:
 	std::vector<Face> m_faces;
 	std::vector<std::pair<faces::Set, ButtonSprite*>> m_tabs;
 	std::array<cocos2d::CCLabelBMFont*, 5> m_glows {};
+	ButtonSprite* m_layout = nullptr;
 	cocos2d::CCMenu* m_page = nullptr;
 	cocos2d::CCLabelBMFont* m_name = nullptr;
 	cocos2d::CCNode* m_count = nullptr;

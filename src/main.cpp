@@ -152,6 +152,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 	void showRating() {
 		if (!m_difficultySprite) return;
 		this->removeChildByID("rating"_spr);
+		this->removeChildByID("layout"_spr);
 		if (!m_fields->normalFace) m_fields->normalFace = m_difficultySprite->displayFrame();
 
 		auto rating = ratingOf(m_level);
@@ -162,6 +163,14 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		auto spot = underFace(m_difficultySprite);
 		count->setPosition(spot);
 		this->addChild(count, 5);
+		if (rating->layout) {
+			auto label = CCLabelBMFont::create("Layout", "goldFont.fnt");
+			label->setID("layout"_spr);
+			label->setScale(.45f);
+			float top = m_difficultySprite->getContentSize().height * m_difficultySprite->getScaleY() / 2;
+			label->setPosition(m_difficultySprite->getPosition() + CCPoint { 0, top + 8 });
+			this->addChild(label, 5);
+		}
 		int all = ratings::goldWorth(*rating);
 		if (all > 0) {
 			// How much of the gold you have, under the number.
