@@ -229,6 +229,15 @@ void RatedLayer::refresh() {
 		});
 		button->setPosition({ middle + (i - 1.5f) * 90, winSize.height - 69 });
 		menu->addChild(button);
+		if (!isLayouts) continue;
+		// Right next to the Layouts button.
+		auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+		infoPicture->setScale(.65f);
+		auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
+			FLAlertLayer::create("Layouts", "Feature based on how good the Gameplay is", "OK")->show();
+		});
+		info->setPosition(button->getPosition() + CCPoint { button->getScaledContentSize().width / 2 + 12, 0 });
+		menu->addChild(info);
 	}
 
 	auto filterPicture = ButtonSprite::create("Filters", "goldFont.fnt", s_filters.any() ? "GJ_button_02.png" : "GJ_button_04.png", .8f);
