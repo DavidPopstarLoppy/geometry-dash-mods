@@ -180,6 +180,7 @@ std::vector<GJGameLevel*> RatedLayer::found() {
 	auto& all = ratings::all();
 	for (auto rating = all.rbegin(); rating != all.rend(); ++rating) { // the newest first
 		if (tab == Tab::Layouts && !rating->layout) continue;
+		if (tab == Tab::Recent && rating->layout) continue; // they have their own tab
 		auto known = loaded().find(rating->id);
 		if (known == loaded().end() || !known->second.level) continue;
 		auto level = known->second.level.data();
