@@ -42,8 +42,10 @@ double rules::average(const std::vector<double>& times) {
 	return std::clamp(std::ceil(tidy(total / times.size() * 10)) / 10, 1., DOJO_MAX);
 }
 
-int rules::autoFuses(int amount, int startAt, int fuseCount) {
-	return amount >= std::max(startAt, fuseCount) ? amount / fuseCount : 0;
+int rules::autoFuses(int owned, int spare, int startAt, int keep, int fuseCount) {
+	if (spare < std::max(startAt, fuseCount)) return 0;
+	// Fighters on your team count as kept, because you still have them.
+	return std::max(std::min(spare, owned - std::max(keep, 0)), 0) / fuseCount;
 }
 
 std::vector<double> Battle::fullHealth() const {
