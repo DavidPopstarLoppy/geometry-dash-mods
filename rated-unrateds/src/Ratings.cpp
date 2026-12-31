@@ -211,7 +211,8 @@ int ratings::goldFrom(const Rating& rating) {
 	return goldAt(rating, bestPercent(rating.id));
 }
 
-int ratings::collectGold(const Rating& rating) {
+// Saves your best percent for a level, and says how much gold that's worth more than before.
+static int remember(const Rating& rating) {
 	int before = rememberedPercent(rating.id);
 	int now = bestPercent(rating.id);
 	if (now <= before) return 0;
@@ -226,6 +227,18 @@ int ratings::totalGold() {
 	int sum = 0;
 	for (auto& rating : all()) sum += goldFrom(rating);
 	return sum;
+}
+
+int ratings::collectGold(const Rating& rating) {
+	auto mod = Mod::get();
+	// "gold-ever" is all the Gold you ever got. Pack Opener reads it, and it never goes down.
+	if (!mod->hasSavedValue("gold-ever")) {
+		for (auto& other : all()) remember(other);
+		mod->setSavedValue("gold-ever", totalGold());
+	}
+	int gold = remember(rating);
+	if (gold > 0) mod->setSavedValue("gold-ever", mod->getSavedValue<int>("gold-ever") + gold);
+	return gold;
 }
 
 CCSprite* ratings::goldIcon(float size) {
