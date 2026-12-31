@@ -190,10 +190,10 @@ static void payRatedUnrateds() {
 		if (int attacks = normal + demons * 2; attacks > 0) {
 			battle::addAttacks(attacks);
 			log::info("Rated Unrateds gave {} attacks", attacks);
-			Notification::create(
+			packs::news(
 				fmt::format("Rated Unrateds: your team can attack {} more time{}!", attacks, attacks == 1 ? "" : "s"),
 				NotificationIcon::Info, 2.5f
-			)->show();
+			);
 		}
 	}
 	if (dojo::isTraining()) {
@@ -321,7 +321,7 @@ void bonus::countExtras() {
 	// This is for the EXP from levels you beat before EXP was added.
 	if (double prize = payExp(); prize > 0) {
 		log::info("Battle EXP gave {} Pack Score", prize);
-		Notification::create(fmt::format("Battle EXP: +{} Pack Score!", packs::text(prize)), NotificationIcon::Success, 3.f)->show();
+		packs::news(fmt::format("Battle EXP: +{} Pack Score!", packs::text(prize)), NotificationIcon::Success, 3.f);
 	}
 	int total = 0;
 	std::vector<std::string> reasons;
@@ -341,7 +341,7 @@ void bonus::countExtras() {
 
 	for (auto& reason : timesReasons()) reasons.push_back(reason);
 	double got = earn(total);
-	Notification::create(
+	packs::news(
 		fmt::format("+{} Pack Score ({})", packs::text(got), fmt::join(reasons, ", ")), NotificationIcon::Success, 2.5f
-	)->show();
+	);
 }

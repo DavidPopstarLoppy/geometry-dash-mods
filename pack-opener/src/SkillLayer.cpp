@@ -356,7 +356,7 @@ void SkillLayer::askRespec() {
 	), "Cancel", "Respec", [self = Ref(this), points](auto, bool yes) {
 		if (!yes || !rules::respec(battle::current())) return;
 		battle::save();
-		Notification::create(fmt::format("You got {} back!", points), NotificationIcon::Success)->show();
+		packs::news(fmt::format("You got {} back!", points), NotificationIcon::Success);
 		self->drawMap();
 	});
 }

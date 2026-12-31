@@ -60,6 +60,17 @@ namespace packs {
 
 	double score();
 	void addScore(double amount);
+
+	// The gear in the Packs menu turns these messages on and off.
+	bool newsOn();
+	void setNews(bool on);
+
+	// Tells you what you got, like "+10 Pack Score". Messages about why you can't do
+	// something don't use this, so buttons never look broken.
+	template <class Icon>
+	void news(const std::string& words, Icon icon, float time = 1.f) {
+		if (newsOn()) geode::Notification::create(words, icon, time)->show();
+	}
 	bool canOpen(int count = 1);
 
 	// Pays for a pack and gives you something from it. Gives back nothing if you can't.

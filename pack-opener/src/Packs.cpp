@@ -97,6 +97,14 @@ void packs::addScore(double amount) {
 	Mod::get()->setSavedValue("score", std::round((score() + amount) * 1000) / 1000);
 }
 
+bool packs::newsOn() {
+	return Mod::get()->getSavedValue<bool>("notifications", true);
+}
+
+void packs::setNews(bool on) {
+	Mod::get()->setSavedValue("notifications", on);
+}
+
 bool packs::canOpen(int count) {
 	return score() >= PACK_PRICE * count;
 }

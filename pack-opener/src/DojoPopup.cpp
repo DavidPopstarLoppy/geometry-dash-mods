@@ -387,9 +387,9 @@ void FusePickPopup::fuse() {
 	auto made = dojo::fuse(m_thing, ids);
 	if (!made) return;
 	FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
-	Notification::create(
+	packs::news(
 		fmt::format("You made 1 {} x{}!", packs::name(made->thing), packs::text(made->times)), packs::itemIcon(made->thing, 20), 2.5f
-	)->show();
+	);
 	// Closing deletes this popup, so copy what to do next before that.
 	auto fused = m_fused;
 	this->onClose(nullptr);
