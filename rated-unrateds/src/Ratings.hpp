@@ -39,6 +39,7 @@ namespace ratings {
 		int glow = 0;        // its place in GLOWS
 		int more = 0;        // a face from the More Difficulties mod: 4, 7 or 9
 		int between = 0;     // a face from the Demons In Between mod: 1 to 30
+		bool layout = false; // a level without decoration
 	};
 
 	struct Rating : Look {

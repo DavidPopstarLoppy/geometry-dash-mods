@@ -176,14 +176,15 @@ void RatedLayer::loadLevelsFailed(const char* key, int) { this->loadLevelsFailed
 std::vector<GJGameLevel*> RatedLayer::found() {
 	std::vector<GJGameLevel*> levels;
 	auto search = m_search->getString();
+	auto tab = static_cast<Tab>(s_tab);
 	auto& all = ratings::all();
 	for (auto rating = all.rbegin(); rating != all.rend(); ++rating) { // the newest first
+		if (tab == Tab::Layouts && !rating->layout) continue;
 		auto known = loaded().find(rating->id);
 		if (known == loaded().end() || !known->second.level) continue;
 		auto level = known->second.level.data();
 		if (matchesSearch(level, search) && s_filters.matches(*rating, level)) levels.push_back(level);
 	}
-	auto tab = static_cast<Tab>(s_tab);
 	if (tab == Tab::Likes) std::ranges::stable_sort(levels, std::greater {}, &GJGameLevel::m_likes);
 	if (tab == Tab::Downloads) std::ranges::stable_sort(levels, std::greater {}, &GJGameLevel::m_downloads);
 	return levels;
@@ -212,15 +213,15 @@ void RatedLayer::refresh() {
 	menu->setPosition({ 0, 0 });
 	m_content->addChild(menu, 2);
 
-	const char* tabs[] = { "Recent", "Likes", "Downloads" };
-	for (int i = 0; i < 3; i++) {
+	const char* tabs[] = { "Recent", "Likes", "Downloads", "Layouts" };
+	for (int i = 0; i < 4; i++) {
 		auto picture = ButtonSprite::create(tabs[i], 90, true, "bigFont.fnt", i == s_tab ? "GJ_button_01.png" : "GJ_button_05.png", 26, .5f);
 		picture->setScale(.85f);
 		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, i](auto) {
 			s_tab = i;
 			this->firstPage();
 		});
-		button->setPosition({ middle + (i - 1) * 100, winSize.height - 69 });
+		button->setPosition({ middle + (i - 1.5f) * 90, winSize.height - 69 });
 		menu->addChild(button);
 	}
 
@@ -254,6 +255,7 @@ void RatedLayer::refresh() {
 		const char* message = loading ? "Loading..."
 			: m_failed ? "Couldn't get the levels. Check your internet!"
 			: ratings::all().empty() ? "There are no Rated Unrateds yet!"
+			: s_tab == static_cast<int>(Tab::Layouts) && std::ranges::none_of(ratings::all(), &ratings::Rating::layout) ? "There are no layouts yet!"
 			: "No levels match that.";
 		auto label = CCLabelBMFont::create(message, "bigFont.fnt");
 		label->limitLabelWidth(LIST_WIDTH - 40, .55f, .1f);

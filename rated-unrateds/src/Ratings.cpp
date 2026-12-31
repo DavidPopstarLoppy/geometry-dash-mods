@@ -62,6 +62,7 @@ static std::optional<std::vector<Rating>> readLevels(const matjson::Value& level
 		// These are for faces from other mods (v1.2.0).
 		rating.more = item["more"].asInt().unwrapOr(0);
 		rating.between = item["between"].asInt().unwrapOr(0);
+		rating.layout = item["layout"].asBool().unwrapOr(false); // since v1.5.0
 		bool good = rating.id > 0 && rating.sparks > 0 && rating.sparks <= 100 && rating.difficulty >= 0
 			&& rating.difficulty < static_cast<int>(ratings::DIFFICULTIES.size());
 		if (!good) return std::nullopt;
@@ -115,7 +116,8 @@ static void save() {
 			{ "id", rating.id }, { "name", rating.name }, { "creator", rating.creator },
 			{ "difficulty", rating.difficulty }, { "sparks", rating.sparks }, { "platformer", rating.platformer },
 			{ "glow", rating.glow },
-			{ "more", rating.more }, { "between", rating.between }
+			{ "more", rating.more }, { "between", rating.between },
+			{ "layout", rating.layout }
 		}));
 	}
 	Mod::get()->setSavedValue("ratings", levels);

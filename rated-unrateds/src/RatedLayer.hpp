@@ -9,7 +9,7 @@ public:
 	static RatedLayer* create();
 
 protected:
-	enum class Tab { Recent, Likes, Downloads };
+	enum class Tab { Recent, Likes, Downloads, Layouts };
 
 	cocos2d::CCNode* m_content = nullptr;
 	cocos2d::CCNode* m_totals = nullptr;

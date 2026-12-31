@@ -68,6 +68,16 @@ bool RatePopup::init(GJGameLevel* level, std::function<void()> changed) {
 	m_less = addArrow(130, false);
 	m_more = addArrow(250, true);
 
+	// This is green when the level is a layout.
+	m_layout = ButtonSprite::create("Layout", "bigFont.fnt", "GJ_button_05.png", .8f);
+	m_layout->setScale(.55f);
+	auto layout = CCMenuItemExt::createSpriteExtra(m_layout, [this](auto) {
+		m_look.layout = !m_look.layout;
+		this->refresh();
+	});
+	layout->setPosition({ 325, 115 });
+	menu->addChild(layout);
+
 	// Just rated, Featured, Epic, Legendary or Mythic, in a row with even gaps.
 	float total = 0;
 	for (int i = 0; i < static_cast<int>(m_glows.size()); i++) {
@@ -153,9 +163,10 @@ void RatePopup::showSet(faces::Set set) {
 
 void RatePopup::choose(const ratings::Look& look) {
 	if (!isSame(m_look, look)) m_sparks = faces::sparks(look);
-	int glow = m_look.glow;
+	auto before = m_look;
 	m_look = look;
-	m_look.glow = glow;
+	m_look.glow = before.glow;
+	m_look.layout = before.layout;
 	this->refresh();
 }
 
@@ -173,6 +184,7 @@ void RatePopup::refresh() {
 	for (int i = 0; i < static_cast<int>(m_glows.size()); i++) {
 		m_glows[i]->setColor(i == m_look.glow ? ccColor3B { 255, 255, 255 } : ccColor3B { 110, 110, 110 });
 	}
+	m_layout->updateBGImage(m_look.layout ? "GJ_button_01.png" : "GJ_button_05.png");
 	if (m_count) m_count->removeFromParent();
 	m_count = nullptr;
 
