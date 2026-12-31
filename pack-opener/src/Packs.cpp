@@ -132,6 +132,9 @@ const char* packs::kindName(int kind) {
 		case Shiny: return "Shiny";
 		case Diamond: return "Diamond";
 		case Master: return "Master";
+		case Overlord: return "Overlord";
+		case Celestial: return "Celestial";
+		case Vanguard: return "Vanguard";
 		default: return "Normal";
 	}
 }
@@ -151,6 +154,9 @@ static const char* savedPrefix(int kind) {
 		case packs::Shiny: return "Compressed ";
 		case packs::Diamond: return "Ultra Compressed ";
 		case packs::Master: return "Master ";
+		case packs::Overlord: return "Overlord ";
+		case packs::Celestial: return "Celestial ";
+		case packs::Vanguard: return "Vanguard ";
 		default: return "";
 	}
 }
@@ -183,7 +189,7 @@ double packs::sellPrice(Thing thing) {
 		case Mythic: price = 175; break;
 		case Secret: price = 300; break;
 	}
-	return price * std::pow(FUSE_TIMES, thing.kind) * (thing.kind == Master ? MASTER_PRICE : 1);
+	return price * std::pow(FUSE_TIMES, thing.kind) * (thing.kind >= Master ? MASTER_PRICE : 1);
 }
 
 double packs::damage(Thing thing) {
@@ -208,7 +214,7 @@ bool packs::sell(Thing thing, int amount) {
 }
 
 int packs::mostFuses(Thing thing) {
-	return thing.kind < Master ? owned(thing) / FUSE_COUNT : 0;
+	return thing.kind < BEST_KIND ? owned(thing) / FUSE_COUNT : 0;
 }
 
 std::optional<packs::Thing> packs::fuse(Thing thing, int times) {
@@ -312,15 +318,91 @@ static CCNode* diamondShape(float size) {
 	return gem;
 }
 
+// A gold crown for the top of Overlord.
+static CCNode* crownShape(float size) {
+	auto crown = CCDrawNode::create();
+	for (bool edge : { true, false }) {
+		float more = edge ? 4 : 0; // the dark edge is a bit bigger
+		ccColor3B color = edge ? ccColor3B { 70, 30, 0 } : ccColor3B { 255, 205, 50 };
+		drawShape(crown, { { 20 - more, 82 - more }, { 80 + more, 82 - more }, { 80 + more, 92 + more }, { 20 - more, 92 + more } }, color);
+		drawShape(crown, { { 20 - more, 90 }, { 42 + more, 90 }, { 18 - more, 109 + more } }, color);
+		drawShape(crown, { { 34 - more, 90 }, { 66 + more, 90 }, { 50, 113 + more } }, color);
+		drawShape(crown, { { 58 - more, 90 }, { 80 + more, 90 }, { 82 + more, 109 + more } }, color);
+	}
+	crown->setScale(size / 100);
+	return crown;
+}
+
+// Rays of light that slowly spin behind Celestial.
+static CCNode* raysShape(float size) {
+	auto rays = CCDrawNode::create();
+	for (int i = 0; i < 12; i++) {
+		float angle = i * M_PI / 6;
+		float length = i % 2 ? 62 : 74;
+		drawShape(rays, {
+			ccp(std::cos(angle - .2f), std::sin(angle - .2f)) * 40,
+			ccp(std::cos(angle), std::sin(angle)) * length,
+			ccp(std::cos(angle + .2f), std::sin(angle + .2f)) * 40
+		}, i % 2 ? ccColor3B { 150, 215, 255 } : ccColor3B { 255, 240, 170 });
+	}
+	rays->setScale(size / 100);
+	rays->setPosition({ size / 2, size / 2 });
+	rays->runAction(CCRepeatForever::create(CCRotateBy::create(12, 360)));
+	return rays;
+}
+
+// Gold wings that stick out behind Vanguard.
+static CCNode* wingsShape(float size) {
+	auto wings = CCDrawNode::create();
+	for (bool right : { false, true }) {
+		for (int i = 0; i < 3; i++) {
+			float y = 24.f + i * 18;
+			auto x = [&](float from) { return right ? 100 - from : from; };
+			drawShape(wings, { { x(8), y }, { x(8), y + 20 }, { x(-10.f - i * 4), y + 32 } },
+				i % 2 ? ccColor3B { 255, 235, 150 } : ccColor3B { 255, 200, 60 });
+		}
+	}
+	wings->setScale(size / 100);
+	return wings;
+}
+
+// Slowly goes through every colour of the rainbow.
+static CCAction* rainbow() {
+	auto colors = CCArray::create();
+	for (auto color : { ccColor3B { 255, 70, 70 }, { 255, 170, 40 }, { 255, 240, 70 }, { 80, 240, 110 }, { 70, 190, 255 }, { 200, 100, 255 } }) {
+		colors->addObject(CCTintTo::create(.6f, color.r, color.g, color.b));
+	}
+	return CCRepeatForever::create(CCSequence::create(colors));
+}
+
+struct TileColors {
+	ccColor3B edge;
+	ccColor3B middle;
+};
+
+static TileColors tileColors(int kind) {
+	switch (kind) {
+		case packs::Master: return { { 135, 60, 215 }, { 45, 12, 80 } };
+		case packs::Overlord: return { { 230, 35, 45 }, { 60, 5, 12 } };
+		case packs::Celestial: return { { 170, 225, 255 }, { 16, 24, 85 } };
+		case packs::Vanguard: return { { 255, 70, 70 }, { 25, 25, 35 } };
+		default: return { { 255, 200, 40 }, { 60, 45, 20 } };
+	}
+}
+
 CCNode* packs::itemIcon(Thing thing, float size) {
 	auto& chosen = get(thing);
 	if (thing.kind != Normal) {
 		// Shiny is on a gold tile with sparkles, Diamond is on a diamond,
-		// and Master is on a dark purple tile.
+		// and Master is on a dark purple tile. Overlord is dark red with a crown, Celestial is dark blue
+		// with spinning rays and sparkles, and Vanguard has a rainbow edge, wings and sparkles.
 		auto box = CCNode::create();
 		box->setContentSize({ size, size });
 		box->setAnchorPoint({ .5f, .5f });
 		bool isDiamond = thing.kind == Diamond;
+		if (thing.kind == Celestial) box->addChild(raysShape(size));
+		if (thing.kind == Vanguard) box->addChild(wingsShape(size));
+		auto colors = tileColors(thing.kind);
 		if (isDiamond) box->addChild(diamondShape(size));
 		else for (bool edge : { true, false }) {
 			auto tile = CCScale9Sprite::create("square02b_001.png");
@@ -328,14 +410,15 @@ CCNode* packs::itemIcon(Thing thing, float size) {
 			tile->setContentSize({ width / .4f, width / .4f });
 			tile->setScale(.4f);
 			tile->setPosition({ size / 2, size / 2 });
-			if (thing.kind == Master) tile->setColor(edge ? ccColor3B { 135, 60, 215 } : ccColor3B { 45, 12, 80 });
-			else tile->setColor(edge ? ccColor3B { 255, 200, 40 } : ccColor3B { 60, 45, 20 });
+			tile->setColor(edge ? colors.edge : colors.middle);
+			if (edge && thing.kind == Vanguard) tile->runAction(rainbow());
 			box->addChild(tile);
 		}
 		auto icon = itemIcon({ thing.pack, thing.item }, size * (isDiamond ? .56f : .74f));
 		icon->setPosition({ size / 2, size * (isDiamond ? .6f : .5f) });
 		box->addChild(icon);
-		if (thing.kind == Shiny) {
+		if (thing.kind == Overlord) box->addChild(crownShape(size));
+		if (thing.kind == Shiny || thing.kind == Celestial || thing.kind == Vanguard) {
 			struct Spot { float x, y, size, wait; };
 			for (auto spot : { Spot { .86f, .84f, .42f, 0 }, Spot { .13f, .7f, .26f, .4f }, Spot { .78f, .14f, .3f, .8f } }) {
 				auto star = sparkle(size * spot.size, spot.wait);
