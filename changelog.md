@@ -1,3 +1,8 @@
+# v1.27.0
+
+- Every 100 Gold from the Rated Unrateds mod gives 1 Pack Score, even the Gold you already have.
+- Fixed new Sparks and Bolts not paying Pack Score after some ratings were taken off the list.
+
 # v1.26.0
 
 - Every Spark and Bolt from the Rated Unrateds mod gives 2 Pack Score, even the ones you already have.

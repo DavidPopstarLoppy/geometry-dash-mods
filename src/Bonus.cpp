@@ -129,11 +129,45 @@ static int savedIn(const char* modID, const char* key) {
 	return mod ? mod->getSavedValue<int>(key) : 0;
 }
 
-// Pack Score for new Sparks and Bolts from the Rated Unrateds mod.
+// Pack Score for new Sparks and Bolts from the Rated Unrateds mod. It remembers how many each
+// level paid, so changing the list of ratings never gets in the way of new ones.
 static int scoreFromSparks() {
 	constexpr auto RATED = "davidpopstarloppy.rated-unrateds";
-	return (countNew("sparks-counted", savedIn(RATED, "sparks-total"))
-		+ countNew("bolts-counted", savedIn(RATED, "bolts-total"))) * bonus::PER_SPARK;
+	auto rated = Loader::get()->getLoadedMod(RATED);
+	if (!rated) return 0;
+	const auto levels = rated->getSavedValue<matjson::Value>("rated-levels");
+	if (!levels.isObject()) return 0;
+
+	// The first time, this pays the old way (by your totals) and writes down what's paid.
+	bool first = !Mod::get()->hasSavedValue("sparks-paid");
+	auto paid = first ? matjson::Value::object() : Mod::get()->getSavedValue<matjson::Value>("sparks-paid");
+	int fresh = 0;
+	if (first) fresh = countNew("sparks-counted", savedIn(RATED, "sparks-total"))
+		+ countNew("bolts-counted", savedIn(RATED, "bolts-total"));
+
+	for (auto& info : levels) {
+		auto key = info.getKey().value_or("");
+		int id = numFromString<int>(key).unwrapOr(0);
+		if (id <= 0) continue;
+		auto saved = GameLevelManager::get()->getSavedLevel(id);
+		if (!GameStatsManager::get()->hasCompletedOnlineLevel(id) && !(saved && saved->m_normalPercent.value() >= 100)) continue;
+		int sparks = info[1].asInt().unwrapOr(0);
+		int before = std::as_const(paid)[key].asInt().unwrapOr(0);
+		if (sparks <= before) continue;
+		if (!first) fresh += sparks - before;
+		paid.set(key, sparks);
+	}
+	Mod::get()->setSavedValue("sparks-paid", paid);
+	return fresh * bonus::PER_SPARK;
+}
+
+// Pack Score for Gold from Rated Unrateds. Leftover Gold waits until there's enough.
+static int scoreFromGold() {
+	int total = savedIn("davidpopstarloppy.rated-unrateds", "gold-ever");
+	int counted = Mod::get()->getSavedValue<int>("gold-counted");
+	int score = std::max(total - counted, 0) / bonus::GOLD_PER_SCORE;
+	if (score > 0) Mod::get()->setSavedValue("gold-counted", counted + score * bonus::GOLD_PER_SCORE);
+	return score;
 }
 
 bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
@@ -161,6 +195,7 @@ bonus::Reward bonus::forLevel(GJGameLevel* level, GJMapPack* gauntlet) {
 		reward.reasons.push_back(fmt::format("{} +{}", name, amount));
 	};
 	if (int sparks = scoreFromSparks(); sparks > 0) extra("Sparks/Bolts", sparks);
+	if (int gold = scoreFromGold(); gold > 0) extra("Gold", gold);
 	if (isDemon(level)) extra("Demon", DEMON_EXTRA);
 	if (level->m_levelType != GJLevelType::Main && isInLevelPlan(id)) extra("Level Plan", LEVEL_PLAN_EXTRA);
 	if (gauntlet && isFinished(gauntlet)) extra("Gauntlet", GAUNTLET_EXTRA);
@@ -221,6 +256,7 @@ void bonus::countExtras() {
 	add("Map Coins", countNew("map-coins-counted", savedIn("davidpopstarloppy.my-map-packs", "map-coins")) * PER_MAP_COIN);
 	add("User Coins", scoreFromUserCoins());
 	add("Sparks/Bolts", scoreFromSparks());
+	add("Gold", scoreFromGold());
 	add("Farm sales", scoreFromSales());
 	add("Plants", countNew("crops-counted", savedIn("davidpopstarloppy.level-farming", "crops-grown")) * PER_CROP);
 	if (total <= 0) return;
