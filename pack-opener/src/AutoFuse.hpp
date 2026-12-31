@@ -11,11 +11,15 @@ namespace autofuse {
 	int startAt();
 	void setStartAt(int amount);
 
+	// It always leaves you with at least this many. 0 means it can use them all.
+	int keep();
+	void setKeep(int amount);
+
 	// Fuses everything it can. Fighters on your team and trained things are safe.
 	void run();
 }
 
-// Turns it on or off, and picks the number.
+// Turns it on or off, and picks the numbers.
 class AutoFusePopup : public geode::Popup {
 public:
 	static AutoFusePopup* create(std::function<void()> closed);

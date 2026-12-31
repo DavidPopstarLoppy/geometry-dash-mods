@@ -1,3 +1,7 @@
+# v1.36.0
+
+- The Auto-Fuser has a new number: how many to keep! Pick 1 and it always leaves you with at least 1 of everything, so you don't lose any Collection bonus.
+
 # v1.35.0
 
 - You can fuse 5 or 10 times at once now!
