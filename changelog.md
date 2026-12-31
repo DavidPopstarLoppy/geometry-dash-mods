@@ -1,3 +1,7 @@
+# v1.29.1
+
+- x2 Pack Score and Fewer Shields swapped places on the Skill Tree. You keep them if you already bought them.
+
 # v1.29.0
 
 - 3 new skills on the outside of the Skill Tree, and you can buy each one 3 times: +5% Critical Chance, Weakened Monsters, and +2x Monster Prize.

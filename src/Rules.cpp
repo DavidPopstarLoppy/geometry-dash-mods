@@ -227,13 +227,14 @@ bool rules::isUnlocked(const Battle& battle, Skill skill) {
 		// If Monster HP is already as low as it goes, you can't buy that skill, so it doesn't lock the next one.
 		return battle.skill(before) > 0 || !canBuy(battle, before);
 	};
+	if (battle.skill(skill) > 0) return true; // you already have it
 	switch (skill) {
 		case Skill::Critical: return has(Skill::Damage);
-		case Skill::OtherScore: return has(Skill::Health);
-		case Skill::Shields: return has(Skill::Prize);
+		case Skill::OtherScore: return has(Skill::Prize);
+		case Skill::Shields: return has(Skill::Health);
 		case Skill::MoreCritical: return has(Skill::Critical);
-		case Skill::Weakness: return has(Skill::OtherScore);
-		case Skill::MonsterPrize: return has(Skill::Shields);
+		case Skill::Weakness: return has(Skill::Shields);
+		case Skill::MonsterPrize: return has(Skill::OtherScore);
 		default: return true;
 	}
 }
