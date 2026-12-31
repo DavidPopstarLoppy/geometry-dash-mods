@@ -65,6 +65,9 @@ namespace bonus {
 	// Rated Unrateds count as rated.
 	int attacks(GJGameLevel* level);
 
+	// Call this after a level gave its attacks, so a Rated Unrated doesn't give them again on the menu.
+	void remember(GJGameLevel* level, bool trained);
+
 	// Gives Pack Score for coins, Mana Orbs, plants and farm sales that haven't been counted yet.
 	void countExtras();
 }

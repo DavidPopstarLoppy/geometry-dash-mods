@@ -29,6 +29,8 @@ namespace dojo {
 	std::optional<Trained> fuse(packs::Thing thing, const std::vector<int>& ids);
 	double damage(const Trained& trained);
 
-	// Call this when you beat a level.
-	void train(bool demon);
+	// True if someone is in the dojo and isn't at the max yet.
+	bool isTraining();
+	// Call this when you beat levels.
+	void train(int levels, int demons);
 }

@@ -1,3 +1,8 @@
+# v1.28.0
+
+- Rated Unrateds you beat before they were rated give attacks and Dojo training too. You get them on the main menu.
+- If your Dojo is empty, training from Rated Unrateds waits until you put someone in.
+
 # v1.27.0
 
 - Every 100 Gold from the Rated Unrateds mod gives 1 Pack Score, even the Gold you already have.

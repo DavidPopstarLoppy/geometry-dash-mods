@@ -143,11 +143,15 @@ double dojo::damage(const Trained& trained) {
 	return packs::damage(trained.thing) * trained.times;
 }
 
-void dojo::train(bool demon) {
+bool dojo::isTraining() {
+	return std::ranges::any_of(all(), [](auto& one) { return one.spot != -1 && one.times < rules::DOJO_MAX; });
+}
+
+void dojo::train(int levels, int demons) {
 	std::vector<std::string> news;
 	for (auto& one : all()) {
 		if (one.spot == -1 || one.times >= rules::DOJO_MAX) continue;
-		one.times = rules::train(one.times, demon);
+		for (int i = 0; i < levels + demons; i++) one.times = rules::train(one.times, i < demons);
 		news.push_back(fmt::format(
 			"{} x{}{}", packs::name(one.thing), packs::text(one.times), one.times >= rules::DOJO_MAX ? " MAX!" : ""
 		));
