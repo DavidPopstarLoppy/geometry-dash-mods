@@ -170,6 +170,70 @@ int ratings::total(bool bolts) {
 	return sum;
 }
 
+// ---------- Gold ----------
+
+// The same amounts as the game's mana orbs, from 0 stars to 10 stars.
+// TRY THIS: change how much Gold the levels give!
+static constexpr std::array<int, 11> GOLD = { 0, 0, 50, 75, 125, 175, 225, 275, 350, 425, 500 };
+
+// How much gold you get for reaching a percent.
+static int goldAt(const Rating& rating, int percent) {
+	int all = ratings::goldWorth(rating);
+	if (percent >= 100) return all;
+	// Platformers don't have a percent, so it's only for beating them.
+	if (rating.platformer) return 0;
+	// 80% of the gold comes on the way, and the last 20% is for beating it.
+	return all * std::max(percent, 0) * 4 / 500;
+}
+
+// Your best percent, the last time we looked. This remembers it even if you delete the level.
+static int rememberedPercent(int levelID) {
+	auto saved = Mod::get()->getSavedValue<matjson::Value>("gold-percent");
+	if (!saved.isObject()) return 0;
+	return std::as_const(saved)[fmt::to_string(levelID)].asInt().unwrapOr(0);
+}
+
+static int bestPercent(int levelID) {
+	int best = rememberedPercent(levelID);
+	if (ratings::isBeaten(levelID)) return 100;
+	auto level = GameLevelManager::get()->getSavedLevel(levelID);
+	return level ? std::max(best, level->m_normalPercent.value()) : best;
+}
+
+int ratings::goldWorth(const Rating& rating) {
+	if (rating.difficulty <= 0) return 0; // autos
+	// Demons count as 10 stars. Other levels have as many stars as they have Sparks.
+	int stars = rating.difficulty >= FIRST_DEMON ? 10 : std::clamp(rating.sparks, 0, 10);
+	return GOLD[stars];
+}
+
+int ratings::goldFrom(const Rating& rating) {
+	return goldAt(rating, bestPercent(rating.id));
+}
+
+int ratings::collectGold(const Rating& rating) {
+	int before = rememberedPercent(rating.id);
+	int now = bestPercent(rating.id);
+	if (now <= before) return 0;
+	auto saved = Mod::get()->getSavedValue<matjson::Value>("gold-percent");
+	if (!saved.isObject()) saved = matjson::Value::object();
+	saved.set(fmt::to_string(rating.id), now);
+	Mod::get()->setSavedValue("gold-percent", saved);
+	return goldAt(rating, now) - goldAt(rating, before);
+}
+
+int ratings::totalGold() {
+	int sum = 0;
+	for (auto& rating : all()) sum += goldFrom(rating);
+	return sum;
+}
+
+CCSprite* ratings::goldIcon(float size) {
+	auto sprite = CCSprite::create("gold.png"_spr);
+	sprite->setScale(size / sprite->getContentSize().height);
+	return sprite;
+}
+
 void ratings::tellOthers() {
 	// Level ID -> difficulty, Sparks, if it's a platformer, and the in between demon.
 	auto levels = matjson::Value::object();
@@ -182,6 +246,7 @@ void ratings::tellOthers() {
 	mod->setSavedValue("rated-levels", levels);
 	// This goes up every time, so the other mods know when to read the list again.
 	mod->setSavedValue("rated-number", mod->getSavedValue<int>("rated-number") + 1);
+	for (auto& rating : all()) collectGold(rating);
 	int sparks = total(false);
 	int bolts = total(true);
 	mod->setSavedValue("sparks-total", sparks);

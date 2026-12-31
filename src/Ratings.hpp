@@ -59,6 +59,14 @@ namespace ratings {
 	bool isBeaten(int levelID);
 	int total(bool bolts);
 
+	// Gold works like the game's mana orbs: you get some as your best percent goes up,
+	// and the rest when you beat the level. Autos don't give any.
+	int goldWorth(const Rating& rating);  // all the gold this level has
+	int goldFrom(const Rating& rating);   // how much of it you have
+	int collectGold(const Rating& rating); // saves your progress, and says how much gold is new
+	int totalGold();
+	cocos2d::CCSprite* goldIcon(float size);
+
 	// Writes down the ratings and your totals, so Pack Opener and Deserved Stars can read them.
 	// Also sends your totals to other players, if you have the User Data API mod.
 	void tellOthers();

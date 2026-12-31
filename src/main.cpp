@@ -3,6 +3,7 @@
 #include "RatedLayer.hpp"
 #include "Ratings.hpp"
 #include <Geode/modify/CreatorLayer.hpp>
+#include <Geode/modify/GJGameLevel.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelCell.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
@@ -161,8 +162,21 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		auto spot = underFace(m_difficultySprite);
 		count->setPosition(spot);
 		this->addChild(count, 5);
-		// The coins go under the number.
-		for (auto coin : CCArrayExt<CCNode*>(m_coins)) coin->setPositionY(std::min(coin->getPositionY(), spot.y - 15));
+		int all = ratings::goldWorth(*rating);
+		if (all > 0) {
+			// How much of the gold you have, under the number.
+			auto label = CCLabelBMFont::create(fmt::format("{}/{}", ratings::goldFrom(*rating), all).c_str(), "bigFont.fnt");
+			label->setScale(.3f);
+			auto icon = ratings::goldIcon(12);
+			float width = label->getScaledContentSize().width;
+			label->setPosition({ -7, -12 });
+			icon->setPosition({ -7 + width / 2 + 8, -12 });
+			count->addChild(label);
+			count->addChild(icon);
+		}
+		// The coins go under the numbers.
+		float lowest = spot.y - (all > 0 ? 27 : 15);
+		for (auto coin : CCArrayExt<CCNode*>(m_coins)) coin->setPositionY(std::min(coin->getPositionY(), lowest));
 	}
 
 	// The owner right clicks the difficulty to rate the level.
@@ -225,12 +239,29 @@ class $modify(RULevelCell, LevelCell) {
 
 // ---------- Beating levels ----------
 
+static void showNewGold(GJGameLevel* level) {
+	auto rating = ratingOf(level);
+	if (!rating) return;
+	int gold = ratings::collectGold(*rating);
+	if (gold <= 0) return;
+	Notification::create(fmt::format("+{} Gold!", gold), ratings::goldIcon(20), 2.f)->show();
+}
+
+// The game saves your percent when you crash or finish.
+class $modify(RUGameLevel, GJGameLevel) {
+	void savePercentage(int percent, bool isPracticeMode, int clicks, int attempts, bool isChkValid) {
+		GJGameLevel::savePercentage(percent, isPracticeMode, clicks, attempts, isChkValid);
+		showNewGold(this);
+	}
+};
+
 class $modify(RUPlayLayer, PlayLayer) {
 	void levelComplete() {
 		// Check first, because beating the level changes this.
 		auto rating = ratingOf(m_level);
 		bool isNew = rating && !ratings::isBeaten(rating->id);
 		PlayLayer::levelComplete();
+		showNewGold(m_level);
 		if (isNew) ratings::tellOthers();
 
 		// Practice mode and start positions don't count.
@@ -269,6 +300,12 @@ class $modify(RUGarageLayer, GJGarageLayer) {
 				return icon;
 			}, total, .375f);
 		}
+		int gold = ratings::totalGold();
+		stats_api::registerStatItem("gold"_spr, [gold]() -> CCNode* {
+			auto icon = ratings::goldIcon(15);
+			Loader::get()->queueInMainThread([icon = Ref<CCNode>(icon), gold] { showWholeNumber(icon, gold); });
+			return icon;
+		}, gold, .375f);
 		return GJGarageLayer::init();
 	}
 };

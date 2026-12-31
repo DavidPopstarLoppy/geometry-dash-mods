@@ -1,3 +1,8 @@
+# v1.4.0
+
+- Rated Unrateds give Gold now! It works like mana orbs: you get some as your best percent goes up, and the rest when you beat the level. Autos don't give any.
+- Your Gold is in the garage, and each level page shows how much of its Gold you have.
+
 # v1.3.0
 
 - The garage shows your Sparks and Bolts.

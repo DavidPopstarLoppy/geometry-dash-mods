@@ -4,6 +4,8 @@ Some great levels never get rated. This mod has a list of unrated levels that Da
 
 Beat a Rated Unrated to get **Sparks**, or **Bolts** if it's a platformer. Find them all with the Rated Unrateds button in the create menu. It has Recent, Likes and Downloads tabs, a search bar and filters.
 
+Rated Unrateds also give **Gold**, which works like mana orbs: some as your best percent goes up, and the rest when you beat the level (up to 500). Platformers give it when you beat them, and autos give none. It's in your garage.
+
 Demons give 10 (Easy), 12 (Medium), 15 (Hard), 20 (Insane) or 25 (Extreme).
 
 Your Sparks and Bolts are in the garage and on your profile. To see other people's (and let them see yours), you both need the **User Data API** mod, which keeps your totals on its server. You can turn that off in the settings.
