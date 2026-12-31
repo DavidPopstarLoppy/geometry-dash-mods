@@ -1,3 +1,8 @@
+# v1.34.0
+
+- 3 new kinds after Master! Fuse 3 Masters into an Overlord, 3 Overlords into a Celestial, and 3 Celestials into a Vanguard.
+- Each one hits 2.5 times harder and sells for 2.5 times more than the one before it, and they all count for your Collection bonus.
+
 # v1.33.0
 
 - New gear in the bottom left of the Packs menu! Click it to turn notifications on or off.

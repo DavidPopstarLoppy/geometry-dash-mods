@@ -31,8 +31,9 @@ namespace packs {
 	const std::array<Pack, 3>& all();
 
 	// Fusing 3 of the same thing makes the next kind.
-	enum Kind { Normal, Shiny, Diamond, Master };
-	constexpr int KIND_COUNT = 4;
+	enum Kind { Normal, Shiny, Diamond, Master, Overlord, Celestial, Vanguard };
+	constexpr int BEST_KIND = Vanguard; // this one can't be fused
+	constexpr int KIND_COUNT = BEST_KIND + 1;
 	const char* kindName(int kind); // for buttons
 	std::string kindPrefix(int kind); // goes before a name, like "Shiny "
 
@@ -46,7 +47,7 @@ namespace packs {
 	constexpr int FUSE_COUNT = 3;
 	constexpr double FUSE_TIMES = 2.5; // each fuse makes it sell for this much more, and hit this much harder
 
-	constexpr double MASTER_PRICE = 2; // Masters sell for this much more on top of that
+	constexpr double MASTER_PRICE = 2; // Masters and everything after them sell for this much more on top of that
 
 	// Things are saved as one number, and 0 means nothing.
 	int toCode(Thing thing);

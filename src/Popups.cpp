@@ -246,7 +246,7 @@ bool InfoPopup::init() {
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Beat a Battle monster", fmt::format("+{} x its level", rules::MONSTER_PER_LEVEL) },
 		{ fmt::format("Win a Battle level (x{} for bosses)", rules::BOSS_SCORE), fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
-		{ "Sell things in your Collection", "+10 to +9375" },
+		{ "Sell things in your Collection", fmt::format("+{} to +{}", packs::text(packs::sellPrice({ 0, 0 })), packs::text(packs::sellPrice({ 0, static_cast<int>(packs::all()[0].items.size()) - 1, packs::BEST_KIND }))) },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) },
 		{ fmt::format("Every {} Battle levels (not for battles or selling)", rules::LEVELS_PER_DOUBLE), "x2 forever" },
 		{ fmt::format("Every {} Battle EXP (not for selling)", rules::EXP_PER_SCORE), fmt::format("+{}x bonus", packs::text(rules::EXP_BONUS)) },
@@ -315,7 +315,7 @@ bool SettingsPopup::init() {
 }
 
 bool ItemsPopup::init(const char* title, const char* help, int kinds) {
-	if (!Popup::init(420, 270)) return false;
+	if (!Popup::init(420, 294)) return false;
 	this->setTitle(title);
 	m_kinds = kinds;
 
@@ -326,7 +326,7 @@ bool ItemsPopup::init(const char* title, const char* help, int kinds) {
 	m_mainLayer->addChild(m_items);
 	auto words = CCLabelBMFont::create(help, "bigFont.fnt");
 	words->limitLabelWidth(380, .35f, .1f);
-	words->setPosition({ 210, 229 });
+	words->setPosition({ 210, 253 });
 	m_mainLayer->addChild(words);
 
 	auto menu = CCMenu::create();
@@ -343,7 +343,7 @@ bool ItemsPopup::init(const char* title, const char* help, int kinds) {
 			m_number = start + (m_number - start + direction + size) % size;
 			this->showPageSoon();
 		});
-		button->setPosition({ direction == 1 ? 396.f : 24.f, 122 });
+		button->setPosition({ direction == 1 ? 396.f : 24.f, 146 });
 		menu->addChild(button);
 	}
 
@@ -405,7 +405,7 @@ void ItemsPopup::showPage() {
 	m_page->removeAllChildren();
 	m_items->removeAllChildren();
 
-	// The first 3 pages are the packs, then their Shiny versions, then Diamond, then Master.
+	// The first 3 pages are the packs, then their Shiny versions, then Diamond, and so on.
 	// The Trained button works with all of them.
 	int packCount = packs::all().size();
 	int kind = m_number / packCount;
@@ -423,7 +423,7 @@ void ItemsPopup::showPage() {
 		if (isTrained ? !trained.empty() : isFound) found++;
 		bool bright = isTrained ? !trained.empty() : isFound && this->canUse(thing);
 		auto color = packs::rarityColor(pack.items[i].rarity);
-		CCPoint position(80.f + i % 6 * 52, i < 6 ? 157.f : 72.f);
+		CCPoint position(80.f + i % 6 * 52, i < 6 ? 181.f : 96.f);
 
 		auto box = CCNode::create();
 		box->setContentSize({ 46, 46 });
@@ -481,21 +481,28 @@ void ItemsPopup::showPage() {
 	// A button for each kind. The one you're looking at is green.
 	// Trained turns on and off by itself, so you can see trained Shiny ones.
 	int buttonCount = m_kinds + (m_hasTrained ? 1 : 0);
-	float gap = std::min(120.f, 400.f / buttonCount);
-	auto buttonX = [&](int number) { return 210 + (number - (buttonCount - 1) / 2.f) * gap; };
+	// They're in 2 rows, because 1 row would make them tiny.
+	int firstRow = (buttonCount + 1) / 2;
+	constexpr float gap = 98;
+	auto buttonPosition = [&](int number) {
+		bool isFirst = number < firstRow;
+		int inRow = isFirst ? firstRow : buttonCount - firstRow;
+		int place = isFirst ? number : number - firstRow;
+		return CCPoint { 210 + (place - (inRow - 1) / 2.f) * gap, isFirst ? 43.f : 19.f };
+	};
 	for (int other = 0; other < buttonCount; other++) {
 		bool isOn = other == m_kinds ? isTrained : other == kind;
 		auto picture = ButtonSprite::create(
 			other == m_kinds ? "Trained" : packs::kindName(other), "goldFont.fnt", isOn ? "GJ_button_01.png" : "GJ_button_04.png", .8f
 		);
-		picture->setScale(std::min(.65f, (gap - 8) / picture->getContentSize().width));
+		picture->setScale(std::min(.6f, (gap - 8) / picture->getContentSize().width));
 		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, other, packCount](auto) {
 			// The same pack, but another kind.
 			if (other == m_kinds) m_trained = !m_trained;
 			else m_number = other * packCount + m_number % packCount;
 			this->showPageSoon();
 		});
-		button->setPosition({ buttonX(other), 19 });
+		button->setPosition(buttonPosition(other));
 		m_items->addChild(button);
 	}
 
@@ -503,7 +510,7 @@ void ItemsPopup::showPage() {
 		fmt::format("{}{}: {}/{}", (isTrained ? "Trained " : "") + packs::kindPrefix(kind), pack.name, found, count).c_str(), "goldFont.fnt"
 	);
 	title->setScale(.6f);
-	title->setPosition({ 210, 211 });
+	title->setPosition({ 210, 235 });
 	m_page->addChild(title);
 }
 
@@ -561,20 +568,20 @@ static int fusable(packs::Thing thing) {
 	return packs::owned(thing) + static_cast<int>(dojo::resting(thing).size());
 }
 
-// Master is the last kind, so those can't be fused.
+// Vanguard is the last kind, so those can't be fused.
 bool FusePopup::canUse(packs::Thing thing) {
-	return thing.kind < packs::Master && fusable(thing) >= packs::FUSE_COUNT;
+	return thing.kind < packs::BEST_KIND && fusable(thing) >= packs::FUSE_COUNT;
 }
 
 std::string FusePopup::corner(packs::Thing thing) {
-	if (thing.kind == packs::Master) return fmt::format("x{}", fusable(thing));
+	if (thing.kind == packs::BEST_KIND) return fmt::format("x{}", fusable(thing));
 	return fmt::format("{}/{}", fusable(thing), packs::FUSE_COUNT);
 }
 
 void FusePopup::picked(packs::Thing thing) {
 	auto name = packs::name(thing);
-	if (thing.kind == packs::Master) {
-		Notification::create("Master is the strongest! You can't fuse it.", NotificationIcon::Info)->show();
+	if (thing.kind == packs::BEST_KIND) {
+		Notification::create(fmt::format("{} is the strongest! You can't fuse it.", packs::kindName(packs::BEST_KIND)), NotificationIcon::Info)->show();
 		return;
 	}
 	if (!this->canUse(thing)) {
