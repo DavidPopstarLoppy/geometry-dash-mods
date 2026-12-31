@@ -158,5 +158,5 @@ void dojo::train(int levels, int demons) {
 	}
 	if (news.empty()) return;
 	save();
-	Notification::create(fmt::format("Dojo: {}", fmt::join(news, ", ")), NotificationIcon::Success, 2.5f)->show();
+	packs::news(fmt::format("Dojo: {}", fmt::join(news, ", ")), NotificationIcon::Success, 2.5f);
 }

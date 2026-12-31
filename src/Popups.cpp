@@ -277,6 +277,43 @@ bool InfoPopup::init() {
 	return true;
 }
 
+SettingsPopup* SettingsPopup::create() {
+	auto popup = new SettingsPopup();
+	if (popup->init()) {
+		popup->autorelease();
+		return popup;
+	}
+	delete popup;
+	return nullptr;
+}
+
+bool SettingsPopup::init() {
+	if (!Popup::init(280, 150)) return false;
+	this->setTitle("Packs Settings");
+
+	auto name = CCLabelBMFont::create("Notifications", "bigFont.fnt");
+	name->setAnchorPoint({ 0, .5f });
+	name->setScale(.6f);
+	name->setPosition({ 34, 82 });
+	m_mainLayer->addChild(name);
+
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	auto box = CCMenuItemExt::createTogglerWithStandardSprites(.9f, [](auto) { packs::setNews(!packs::newsOn()); });
+	box->toggle(packs::newsOn());
+	box->setPosition({ 228, 82 });
+	menu->addChild(box);
+
+	auto about = CCLabelBMFont::create(
+		"Messages like \"+10 Pack Score\".\nYou still get everything when they're off!", "bigFont.fnt", 500, kCCTextAlignmentCenter
+	);
+	about->limitLabelWidth(240, .35f, .1f);
+	about->setPosition({ 140, 38 });
+	m_mainLayer->addChild(about);
+	return true;
+}
+
 bool ItemsPopup::init(const char* title, const char* help, int kinds) {
 	if (!Popup::init(420, 270)) return false;
 	this->setTitle(title);
@@ -503,7 +540,7 @@ void CollectionPopup::trainedPicked(int id) {
 	), "Cancel", "Sell", [self = Ref(this), id, price](auto, bool yes) {
 		if (!yes || !dojo::sell(id)) return;
 		FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
-		Notification::create(fmt::format("+{} Pack Score!", packs::text(price)), NotificationIcon::Success)->show();
+		packs::news(fmt::format("+{} Pack Score!", packs::text(price)), NotificationIcon::Success);
 		self->showPageSoon();
 	});
 }
@@ -630,9 +667,9 @@ void FuseAskPopup::fuse(packs::Thing thing, int times) {
 	auto made = packs::fuse(thing, times);
 	if (!made) return;
 	FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
-	Notification::create(
+	packs::news(
 		fmt::format("You made {} {}!", times, packs::name(*made)), packs::itemIcon(*made, 20), 2.5f
-	)->show();
+	);
 	m_fused();
 	this->onClose(nullptr);
 }
@@ -724,9 +761,9 @@ bool SellPopup::init(packs::Thing thing, std::function<void()> sold) {
 		auto button = CCMenuItemExt::createSpriteExtra(sprite, [this, thing, amount](auto) {
 			if (!packs::sell(thing, amount)) return;
 			FMODAudioEngine::sharedEngine()->playEffect("gold02.ogg");
-			Notification::create(
+			packs::news(
 				fmt::format("+{} Pack Score!", packs::text(packs::sellPrice(thing) * amount)), NotificationIcon::Success
-			)->show();
+			);
 			m_sold();
 			this->onClose(nullptr);
 		});

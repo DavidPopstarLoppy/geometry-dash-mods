@@ -44,6 +44,15 @@ protected:
 	bool init();
 };
 
+// Opens from the gear, and turns the notifications on or off.
+class SettingsPopup : public geode::Popup {
+public:
+	static SettingsPopup* create();
+
+protected:
+	bool init();
+};
+
 // Pages full of things you've collected. The popups below decide what clicking one does.
 class ItemsPopup : public geode::Popup {
 protected:

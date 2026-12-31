@@ -67,6 +67,13 @@ bool PacksLayer::init() {
 		x += width + 10 * scale;
 	}
 
+	// The gear, in the bottom left.
+	auto gearPicture = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+	gearPicture->setScale(36 / gearPicture->getContentSize().width);
+	auto gear = CCMenuItemExt::createSpriteExtra(gearPicture, [](auto) { SettingsPopup::create()->show(); });
+	gear->setPosition({ 28, 27 });
+	menu->addChild(gear);
+
 	this->setKeypadEnabled(true);
 	this->setKeyboardEnabled(true);
 	return true;

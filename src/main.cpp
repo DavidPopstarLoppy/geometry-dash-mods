@@ -104,7 +104,7 @@ class $modify(POChallengesPage, ChallengesPage) {
 		log::info("Claimed a {} diamond quest: +{} Pack Score", diamonds, got);
 		auto icon = CCSprite::create("packs-icon.png"_spr);
 		icon->setScale(20 / icon->getContentSize().width);
-		Notification::create(fmt::format("+{} Pack Score ({} diamond quest)", got, diamonds), icon, 2.5f)->show();
+		packs::news(fmt::format("+{} Pack Score ({} diamond quest)", got, diamonds), icon, 2.5f);
 	}
 };
 
@@ -127,10 +127,10 @@ class $modify(POPlayLayer, PlayLayer) {
 			dojo::train(demon ? 0 : 1, demon ? 1 : 0);
 			bonus::remember(m_level, training);
 			log::info("Beat {}: {} attacks, dojo {}", m_level->m_levelID.value(), attacks, training ? "trained" : "empty");
-			if (battle::hasTeam()) Notification::create(
+			if (battle::hasTeam()) packs::news(
 				attacks > 1 ? fmt::format("Demon! Your team can attack {} times!", attacks) : "Your team can attack!",
 				NotificationIcon::Info, 2.f
-			)->show();
+			);
 		}
 
 		// Each level only gives Pack Score the first time.
@@ -149,7 +149,7 @@ class $modify(POPlayLayer, PlayLayer) {
 
 			auto icon = CCSprite::create("packs-icon.png"_spr);
 			icon->setScale(20 / icon->getContentSize().width);
-			Notification::create(message, icon, 3.f)->show();
+			packs::news(message, icon, 3.f);
 		});
 	}
 };

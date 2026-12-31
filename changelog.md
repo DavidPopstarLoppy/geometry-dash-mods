@@ -1,3 +1,7 @@
+# v1.33.0
+
+- New gear in the bottom left of the Packs menu! Click it to turn notifications on or off.
+
 # v1.32.0
 
 - The button under each pack can buy 50 or 100 at a time now!

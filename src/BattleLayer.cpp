@@ -356,11 +356,11 @@ void BattleLayer::drawGemChoices() {
 			if (!rules::pickGem(battle::current(), gem)) return;
 			battle::save();
 			playSound("achievement_01.ogg");
-			Notification::create(
+			packs::news(
 				battle::current().has(gem) ? fmt::format("You got the {}! It's equipped.", battle::gemName(gem))
 					: fmt::format("You got the {}! Equip it in the bottom right.", battle::gemName(gem)),
 				NotificationIcon::Success, 2.5f
-			)->show();
+			);
 			this->refreshSoon();
 		});
 		button->setScale(scale);
@@ -610,18 +610,18 @@ void BattleLayer::attack(int monster) {
 			playSound("achievement_01.ogg");
 			auto icon = CCSprite::create("packs-icon.png"_spr);
 			icon->setScale(20 / icon->getContentSize().width);
-			Notification::create(
+			packs::news(
 				fmt::format("You beat level {}! +{} Pack Score{}", level, battle::bigText(turn.reward),
 					turn.newExp > 0 ? fmt::format(", +{} EXP", turn.newExp) : ""), icon, 2.5f
-			)->show();
-			if (turn.expPrize > 0) Notification::create(
+			);
+			if (turn.expPrize > 0) packs::news(
 				fmt::format("Battle EXP prize! +{} Pack Score", battle::bigText(turn.expPrize)), NotificationIcon::Success, 2.5f
-			)->show();
-			if (turn.newPoints > 0) Notification::create(
+			);
+			if (turn.newPoints > 0) packs::news(
 				fmt::format("You got {} Skill Point{}! Use {} in the Skill Tree.", turn.newPoints, turn.newPoints == 1 ? "" : "s", turn.newPoints == 1 ? "it" : "them"),
 				NotificationIcon::Success, 2.5f
-			)->show();
-			if (turn.newDouble) Notification::create("You get x2 Pack Score forever! (not for battles or selling)", NotificationIcon::Success, 3.f)->show();
+			);
+			if (turn.newDouble) packs::news("You get x2 Pack Score forever! (not for battles or selling)", NotificationIcon::Success, 3.f);
 		}
 		this->refreshSoon();
 	});
