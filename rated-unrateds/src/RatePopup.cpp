@@ -75,8 +75,15 @@ bool RatePopup::init(GJGameLevel* level, std::function<void()> changed) {
 		m_look.layout = !m_look.layout;
 		this->refresh();
 	});
-	layout->setPosition({ 325, 115 });
+	layout->setPosition({ 312, 115 });
 	menu->addChild(layout);
+	auto infoPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	infoPicture->setScale(.6f);
+	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
+		FLAlertLayer::create("Layouts", "Feature based on how good the Gameplay is", "OK")->show();
+	});
+	info->setPosition({ 357, 115 });
+	menu->addChild(info);
 
 	// Just rated, Featured, Epic, Legendary or Mythic, in a row with even gaps.
 	float total = 0;
