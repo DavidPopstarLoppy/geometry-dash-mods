@@ -1,3 +1,7 @@
+# v1.5.4
+
+- The info button is next to the Layouts button in the menu now.
+
 # v1.5.3
 
 - Info button next to the Layout button when rating a level.
