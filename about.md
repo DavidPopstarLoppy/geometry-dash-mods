@@ -2,7 +2,7 @@
 
 Some great levels never get rated. This mod has a list of unrated levels that DavidPopstarLoppy rated!
 
-Beat a Rated Unrated to get **Sparks**, or **Bolts** if it's a platformer. Find them all with the Rated Unrateds button in the create menu. It has Recent, Likes, Downloads and Layouts tabs, a search bar and filters.
+Beat a Rated Unrated to get **Sparks**, or **Bolts** if it's a platformer. Find them all with the Rated Unrateds button in the create menu. It has Recent, Likes and Downloads tabs, a Layouts button, a search bar and filters.
 
 Rated Unrateds also give **Gold**, which works like mana orbs: some as your best percent goes up, and the rest when you beat the level (up to 500). Platformers give it when you beat them, and autos give none. It's in your garage.
 

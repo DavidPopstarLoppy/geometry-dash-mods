@@ -27,6 +27,7 @@ static bool isFresh(int id) {
 // These stay the way you left them until you close the game.
 static Filters s_filters;
 static int s_tab = 0;
+static bool s_layouts = false; // shows only layouts when it's on, and none of them when it's off
 
 RatedLayer* RatedLayer::create() {
 	auto layer = new RatedLayer();
@@ -179,8 +180,7 @@ std::vector<GJGameLevel*> RatedLayer::found() {
 	auto tab = static_cast<Tab>(s_tab);
 	auto& all = ratings::all();
 	for (auto rating = all.rbegin(); rating != all.rend(); ++rating) { // the newest first
-		if (tab == Tab::Layouts && !rating->layout) continue;
-		if (tab == Tab::Recent && rating->layout) continue; // they have their own tab
+		if (rating->layout != s_layouts) continue;
 		auto known = loaded().find(rating->id);
 		if (known == loaded().end() || !known->second.level) continue;
 		auto level = known->second.level.data();
@@ -216,10 +216,15 @@ void RatedLayer::refresh() {
 
 	const char* tabs[] = { "Recent", "Likes", "Downloads", "Layouts" };
 	for (int i = 0; i < 4; i++) {
-		auto picture = ButtonSprite::create(tabs[i], 90, true, "bigFont.fnt", i == s_tab ? "GJ_button_01.png" : "GJ_button_05.png", 26, .5f);
+		// Layouts turns on and off, and works together with the other three.
+		bool isLayouts = i == 3;
+		const char* color = isLayouts ? (s_layouts ? "GJ_button_02.png" : "GJ_button_05.png")
+			: i == s_tab ? "GJ_button_01.png" : "GJ_button_05.png";
+		auto picture = ButtonSprite::create(tabs[i], 90, true, "bigFont.fnt", color, 26, .5f);
 		picture->setScale(.85f);
-		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, i](auto) {
-			s_tab = i;
+		auto button = CCMenuItemExt::createSpriteExtra(picture, [this, i, isLayouts](auto) {
+			if (isLayouts) s_layouts = !s_layouts;
+			else s_tab = i;
 			this->firstPage();
 		});
 		button->setPosition({ middle + (i - 1.5f) * 90, winSize.height - 69 });
@@ -256,7 +261,7 @@ void RatedLayer::refresh() {
 		const char* message = loading ? "Loading..."
 			: m_failed ? "Couldn't get the levels. Check your internet!"
 			: ratings::all().empty() ? "There are no Rated Unrateds yet!"
-			: s_tab == static_cast<int>(Tab::Layouts) && std::ranges::none_of(ratings::all(), &ratings::Rating::layout) ? "There are no layouts yet!"
+			: s_layouts && std::ranges::none_of(ratings::all(), &ratings::Rating::layout) ? "There are no layouts yet!"
 			: "No levels match that.";
 		auto label = CCLabelBMFont::create(message, "bigFont.fnt");
 		label->limitLabelWidth(LIST_WIDTH - 40, .55f, .1f);

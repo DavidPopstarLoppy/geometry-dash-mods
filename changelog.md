@@ -1,3 +1,7 @@
+# v1.5.2
+
+- Layouts only show when the Layouts button is on. It works together with Recent, Likes and Downloads.
+
 # v1.5.1
 
 - Layouts don't show in Recent anymore.
