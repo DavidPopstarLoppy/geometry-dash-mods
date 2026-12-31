@@ -122,7 +122,11 @@ class $modify(POPlayLayer, PlayLayer) {
 		// Your battle team gets to attack.
 		if (int attacks = bonus::attacks(m_level); attacks > 0) {
 			battle::addAttacks(attacks);
-			dojo::train(attacks > 1); // demons give 2 attacks
+			bool training = dojo::isTraining();
+			bool demon = attacks > 1; // demons give 2 attacks
+			dojo::train(demon ? 0 : 1, demon ? 1 : 0);
+			bonus::remember(m_level, training);
+			log::info("Beat {}: {} attacks, dojo {}", m_level->m_levelID.value(), attacks, training ? "trained" : "empty");
 			if (battle::hasTeam()) Notification::create(
 				attacks > 1 ? fmt::format("Demon! Your team can attack {} times!", attacks) : "Your team can attack!",
 				NotificationIcon::Info, 2.f

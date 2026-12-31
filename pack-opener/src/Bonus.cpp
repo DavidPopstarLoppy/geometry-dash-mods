@@ -129,6 +129,69 @@ static int savedIn(const char* modID, const char* key) {
 	return mod ? mod->getSavedValue<int>(key) : 0;
 }
 
+static bool beatenOnline(int id) {
+	if (GameStatsManager::get()->hasCompletedOnlineLevel(id)) return true;
+	auto saved = GameLevelManager::get()->getSavedLevel(id);
+	return saved && saved->m_normalPercent.value() >= 100;
+}
+
+// Which Rated Unrateds already gave attacks, or trained the dojo.
+static matjson::Value paidLevels(const char* key) {
+	auto paid = Mod::get()->getSavedValue<matjson::Value>(key);
+	return paid.isObject() ? paid : matjson::Value::object();
+}
+
+void bonus::remember(GJGameLevel* level, bool trained) {
+	if (ratedUnrated(level) <= 0) return;
+	for (auto key : { "attacks-paid", "dojo-paid" }) {
+		if (!trained && std::string_view(key) == "dojo-paid") continue;
+		auto paid = paidLevels(key);
+		paid.set(fmt::to_string(level->m_levelID.value()), true);
+		Mod::get()->setSavedValue(key, paid);
+	}
+}
+
+// If you beat a level before it was rated, it gives its attacks and dojo training here instead.
+// The training waits until someone is in the dojo.
+static void payRatedUnrateds() {
+	auto rated = Loader::get()->getLoadedMod("davidpopstarloppy.rated-unrateds");
+	if (!rated) return;
+	const auto levels = rated->getSavedValue<matjson::Value>("rated-levels");
+	if (!levels.isObject()) return;
+
+	// Counts the levels that didn't pay yet, and remembers them.
+	auto countUnpaid = [&](const char* key) {
+		std::pair<int, int> found; // normal levels and demons
+		auto paid = paidLevels(key);
+		for (auto& info : levels) {
+			auto text = info.getKey().value_or("");
+			int id = numFromString<int>(text).unwrapOr(0);
+			int difficulty = info[0].asInt().unwrapOr(-1);
+			if (id <= 0 || difficulty <= 0 || paid.contains(text) || !beatenOnline(id)) continue;
+			(difficulty >= 6 ? found.second : found.first)++;
+			paid.set(text, true);
+		}
+		if (found.first + found.second > 0) Mod::get()->setSavedValue(key, paid);
+		return found;
+	};
+
+	if (battle::hasTeam()) {
+		auto [normal, demons] = countUnpaid("attacks-paid");
+		if (int attacks = normal + demons * 2; attacks > 0) {
+			battle::addAttacks(attacks);
+			log::info("Rated Unrateds gave {} attacks", attacks);
+			Notification::create(
+				fmt::format("Rated Unrateds: your team can attack {} more time{}!", attacks, attacks == 1 ? "" : "s"),
+				NotificationIcon::Info, 2.5f
+			)->show();
+		}
+	}
+	if (dojo::isTraining()) {
+		auto [normal, demons] = countUnpaid("dojo-paid");
+		if (normal + demons > 0) dojo::train(normal, demons);
+	}
+}
+
 // Pack Score for new Sparks and Bolts from the Rated Unrateds mod. It remembers how many each
 // level paid, so changing the list of ratings never gets in the way of new ones.
 static int scoreFromSparks() {
@@ -149,8 +212,7 @@ static int scoreFromSparks() {
 		auto key = info.getKey().value_or("");
 		int id = numFromString<int>(key).unwrapOr(0);
 		if (id <= 0) continue;
-		auto saved = GameLevelManager::get()->getSavedLevel(id);
-		if (!GameStatsManager::get()->hasCompletedOnlineLevel(id) && !(saved && saved->m_normalPercent.value() >= 100)) continue;
+		if (!beatenOnline(id)) continue;
 		int sparks = info[1].asInt().unwrapOr(0);
 		int before = std::as_const(paid)[key].asInt().unwrapOr(0);
 		if (sparks <= before) continue;
@@ -245,6 +307,7 @@ static int scoreFromSales() {
 }
 
 void bonus::countExtras() {
+	payRatedUnrateds();
 	int total = 0;
 	std::vector<std::string> reasons;
 	auto add = [&](const char* name, int score) {
