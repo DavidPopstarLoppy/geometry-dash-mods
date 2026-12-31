@@ -1,3 +1,7 @@
+# v1.4.1
+
+- Pack Opener can give you Pack Score for your Gold now.
+
 # v1.4.0
 
 - Rated Unrateds give Gold now! It works like mana orbs: you get some as your best percent goes up, and the rest when you beat the level. Autos don't give any.
