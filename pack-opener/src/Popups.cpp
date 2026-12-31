@@ -230,6 +230,7 @@ bool InfoPopup::init() {
 	const std::pair<std::string, std::string> ways[] = {
 		{ "Beat a rated level", fmt::format("+{} per Deserved Star", bonus::PER_DESERVED_STAR) },
 		{ "Get a Spark or Bolt from a Rated Unrated", fmt::format("+{}", bonus::PER_SPARK) },
+		{ fmt::format("Get {} Gold from Rated Unrateds", bonus::GOLD_PER_SCORE), "+1" },
 		{ "Beat the daily level", fmt::format("{} times more", bonus::DAILY_TIMES) },
 		{ "Beat the weekly demon", fmt::format("{} times more", bonus::WEEKLY_TIMES) },
 		{ "Beat the event level", fmt::format("{} times more", bonus::EVENT_TIMES) },
@@ -264,7 +265,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 10.9f;
+		y -= 10.4f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");

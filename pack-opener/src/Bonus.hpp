@@ -17,6 +17,7 @@ namespace bonus {
 	constexpr int GAUNTLET_EXTRA = 50;
 	constexpr int LEVEL_PLAN_EXTRA = 6;
 	constexpr int ORBS_PER_SCORE = 100; // Mana Orbs for 1 Pack Score
+	constexpr int GOLD_PER_SCORE = 100; // Gold from Rated Unrateds for 1 Pack Score
 	constexpr int PER_CROP = 3;
 	constexpr int PER_USER_COIN = 5;
 	constexpr int DOLLARS_PER_SCORE = 5; // dollars from selling plants for 1 Pack Score
