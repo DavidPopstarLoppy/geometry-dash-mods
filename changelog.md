@@ -1,3 +1,9 @@
+# v1.35.0
+
+- You can fuse 5 or 10 times at once now!
+- New: the Auto-Fuser! Your first Vanguard unlocks it. Pick a number, and when you have that many of something, it fuses as many as it can. It's in the top right of the Fuse menu.
+- The Auto-Fuser never uses fighters on your team, or things trained in the Dojo.
+
 # v1.34.0
 
 - 3 new kinds after Master! Fuse 3 Masters into an Overlord, 3 Overlords into a Celestial, and 3 Celestials into a Vanguard.

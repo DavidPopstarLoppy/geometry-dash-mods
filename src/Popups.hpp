@@ -96,12 +96,13 @@ public:
 	static FusePopup* create(std::function<void()> closed);
 
 protected:
+	void addAutoButton();
 	bool canUse(packs::Thing thing) override;
 	std::string corner(packs::Thing thing) override;
 	void picked(packs::Thing thing) override;
 };
 
-// Asks if you want to fuse once, or as many times as you can.
+// Asks if you want to fuse once, 5 times, 10 times, or as many times as you can.
 class FuseAskPopup : public geode::Popup {
 public:
 	static FuseAskPopup* create(packs::Thing thing, std::function<void()> fused);
