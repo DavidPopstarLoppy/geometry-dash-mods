@@ -98,11 +98,16 @@ double bonus::times() {
 	return collection() * battle::current().scoreTimes();
 }
 
+double bonus::battleTimes() {
+	return collection() * battle::current().expScore();
+}
+
 std::vector<std::string> bonus::timesReasons() {
 	std::vector<std::string> reasons;
 	if (double times = collection(); times > 1) reasons.push_back(fmt::format("Collection x{}", packs::text(times)));
 	if (double times = battle::current().levelTimes(); times > 1) reasons.push_back(fmt::format("Battle x{}", packs::text(times)));
 	if (double times = battle::current().otherTimes(); times > 1) reasons.push_back(fmt::format("Skill x{}", packs::text(times)));
+	if (double times = battle::current().expScore(); times > 1) reasons.push_back(fmt::format("EXP x{}", packs::text(times)));
 	return reasons;
 }
 
@@ -113,7 +118,7 @@ static double add(double amount) {
 }
 
 double bonus::earn(double amount) { return add(amount * times()); }
-double bonus::earnFromBattle(double amount) { return add(amount * collection()); }
+double bonus::earnFromBattle(double amount, double times) { return add(amount * times); }
 
 // How many new things there are since last time. Remembers them, so they only count once.
 static int countNew(const char* key, int total) {
@@ -121,6 +126,11 @@ static int countNew(const char* key, int total) {
 	if (fresh <= 0) return 0;
 	Mod::get()->setSavedValue(key, total);
 	return fresh;
+}
+
+double bonus::payExp() {
+	int prizes = countNew("exp-prizes", battle::current().exp / rules::EXP_PER_PRIZE);
+	return prizes > 0 ? add(prizes * rules::EXP_PRIZE) : 0;
 }
 
 // Reads a number that one of the other mods saved.
@@ -308,6 +318,11 @@ static int scoreFromSales() {
 
 void bonus::countExtras() {
 	payRatedUnrateds();
+	// This is for the EXP from levels you beat before EXP was added.
+	if (double prize = payExp(); prize > 0) {
+		log::info("Battle EXP gave {} Pack Score", prize);
+		Notification::create(fmt::format("Battle EXP: +{} Pack Score!", packs::text(prize)), NotificationIcon::Success, 3.f)->show();
+	}
 	int total = 0;
 	std::vector<std::string> reasons;
 	auto add = [&](const char* name, int score) {

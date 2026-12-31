@@ -1,3 +1,9 @@
+# v1.31.0
+
+- You can equip 3 gems at a time!
+- New: Battle EXP! Level 1 gives 1 EXP, level 2 gives 2, level 3 gives 3, and so on. Levels you already beat count too. Click your EXP in the battle to see what it does.
+- Every 3 EXP gives +0.01x attack, every 10 gives +0.01x Pack Score, every 25 gives +0.01x critical hit damage, and every 100 gives 1000 Pack Score.
+
 # v1.30.0
 
 - More Skill Points! Battle level 10 gives 1, 20 gives 2, 30 gives 3, and so on. You get the extra ones for levels you already beat too.

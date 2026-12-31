@@ -248,7 +248,9 @@ bool InfoPopup::init() {
 		{ fmt::format("Win a Battle level (x{} for bosses)", rules::BOSS_SCORE), fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
 		{ "Sell things in your Collection", "+10 to +9375" },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) },
-		{ fmt::format("Every {} Battle levels (not for battles or selling)", rules::LEVELS_PER_DOUBLE), "x2 forever" }
+		{ fmt::format("Every {} Battle levels (not for battles or selling)", rules::LEVELS_PER_DOUBLE), "x2 forever" },
+		{ fmt::format("Every {} Battle EXP (not for selling)", rules::EXP_PER_SCORE), fmt::format("+{}x bonus", packs::text(rules::EXP_BONUS)) },
+		{ fmt::format("Every {} Battle EXP", rules::EXP_PER_PRIZE), fmt::format("+{}", rules::EXP_PRIZE) }
 	};
 
 	float y = 238;
@@ -265,7 +267,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 10.4f;
+		y -= 9.5f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");

@@ -30,7 +30,7 @@ static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
 	{ Skill::Damage, "+10% Damage", "Your fighters do <cg>10%</c> more damage.", 90, 75 },
 	{ Skill::Prize, "+10% Win Prize", "You get <cg>10%</c> more Pack Score for beating a battle level.", -30, 75 },
 	{ Skill::Health, "-0.05 Monster HP", "Takes <cg>0.05</c> off the Monster HP multiplier. It can't go below <cy>x0.25</c>.", 210, 75 },
-	{ Skill::Critical, "Critical Hits", "Every attack has a <cg>10%</c> chance to do <cg>2.5x</c> damage!", 90, 165, 0 },
+	{ Skill::Critical, "Critical Hits", "Every attack has a <cg>10%</c> chance to do <cg>2.5x</c> damage, plus your EXP bonus!", 90, 165, 0 },
 	{ Skill::OtherScore, "x2 Pack Score", "You get <cg>2x</c> more Pack Score from everything except battles and selling.", -30, 165, 1 },
 	{ Skill::Shields, "Fewer Shields", "New monsters have a <cg>7.5%</c> chance of a shield instead of <cr>15%</c>.", 210, 165, 2 },
 	{ Skill::MoreCritical, "+5% Critical Chance", "Critical hits happen <cg>5%</c> more often.", 90, 255, 3 },

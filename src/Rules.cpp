@@ -55,7 +55,7 @@ double Battle::healthTimes() const {
 }
 
 double Battle::attackTimes() const {
-	return std::pow(BUFF, attackBuffs) * (1 + skill(Skill::Damage) * DAMAGE_SKILL);
+	return std::pow(BUFF, attackBuffs) * (1 + skill(Skill::Damage) * DAMAGE_SKILL) * expAttack();
 }
 
 double Battle::reward() const {
@@ -97,6 +97,10 @@ bool Battle::isBoosted() const {
 	return has(Gem::Red) && turnNumber == 1;
 }
 
+int rules::expForLevels(int levels) {
+	return levels * (levels + 1) / 2; // 1 + 2 + 3...
+}
+
 void rules::start(Battle& battle) {
 	battle.health = battle.fullHealth();
 	battle.shields.assign(battle.health.size(), false);
@@ -124,7 +128,7 @@ static rules::Hit strike(Battle& battle, int monster, double damage) {
 	hit.blocked = battle.shields[monster] && rules::roll() < rules::BLOCK_CHANCE - (weak ? rules::WEAK_SHIELD : 0);
 	hit.critical = !hit.blocked && battle.skill(rules::Skill::Critical) && rules::roll() < battle.criticalChance();
 	if (!hit.blocked) hit.damage = tidy(
-		damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1) * (hit.critical ? rules::CRITICAL_TIMES : 1)
+		damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1) * (hit.critical ? battle.criticalTimes() : 1)
 			* (weak ? rules::WEAK_TIMES : 1)
 	);
 	hurt(battle, monster, hit.damage);
@@ -176,6 +180,8 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 	turn.reward = battle.reward();
 	if (battle.level > battle.best) {
 		battle.best = battle.level;
+		turn.newExp = battle.level;
+		battle.exp += turn.newExp;
 		if (battle.best % LEVELS_PER_POINT == 0) turn.newPoints = battle.best / LEVELS_PER_POINT;
 		turn.newDouble = battle.best % LEVELS_PER_DOUBLE == 0;
 	}
@@ -270,6 +276,7 @@ bool rules::respec(Battle& battle) {
 void rules::reset(Battle& battle) {
 	Battle fresh;
 	fresh.best = battle.best;
+	fresh.exp = battle.exp;
 	fresh.skills = battle.skills;
 	battle = fresh;
 	start(battle);

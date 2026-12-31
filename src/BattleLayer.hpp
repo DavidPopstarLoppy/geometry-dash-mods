@@ -32,6 +32,7 @@ protected:
 	void drawGemChoices();
 	void drawGemSpots();
 	void drawSkillButton();
+	void drawExp();
 	void drawTeam();
 	void showHealth(int monster, double hp);
 

@@ -18,7 +18,7 @@ namespace rules {
 	// TRY THIS: change what the gems and shields do!
 	constexpr int FIRST_GEM = 25;        // levels to beat for the first gem
 	constexpr int LEVELS_PER_GEM = 15;   // and for each gem after that
-	constexpr int GEM_SPOTS = 2;          // how many you can equip
+	constexpr int GEM_SPOTS = 3;          // how many you can equip
 	constexpr double RED_TIMES = 1.5;     // every other turn
 	constexpr double BLUE_PART = .25;     // how much of the turn's damage hits everyone
 	constexpr double GREEN_CHANCE = .25;  // to attack again
@@ -44,6 +44,14 @@ namespace rules {
 	constexpr double WEAK_TIMES = 1.33;     // times more damage a weak monster takes
 	constexpr double WEAK_SHIELD = .05;     // taken off the chance that its shield blocks
 	constexpr int MONSTER_SKILL = 2;        // added to MONSTER_PER_LEVEL
+
+	// TRY THIS: change what Battle EXP does! Level 1 gives 1 EXP, level 2 gives 2, level 3 gives 3...
+	constexpr double EXP_BONUS = .01;     // how much each of the first three adds
+	constexpr int EXP_PER_ATTACK = 3;     // EXP for +0.01x attack
+	constexpr int EXP_PER_SCORE = 10;     // EXP for +0.01x Pack Score
+	constexpr int EXP_PER_CRITICAL = 25;  // EXP for +0.01x critical hit damage
+	constexpr int EXP_PER_PRIZE = 100;    // EXP for a big prize
+	constexpr int EXP_PRIZE = 1000;       // the Pack Score in it. No bonuses change this
 
 	// New ones go at the end, because they're saved by their number.
 	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize };
@@ -87,15 +95,19 @@ namespace rules {
 		double turnDamage = 0;      // for the Blue Gem
 		int turnAttacks = 0;
 		int best = 0;               // the highest level you've ever beaten. A reset doesn't change this
+		int exp = 0;                // Battle EXP. A reset doesn't change this either
 		Skills skills {};
 
 		int skill(Skill which) const { return skills[static_cast<int>(which)]; }
 		int skillPoints() const;    // the ones you haven't used yet
+		double expAttack() const { return 1 + exp / EXP_PER_ATTACK * EXP_BONUS; }
+		double expScore() const { return 1 + exp / EXP_PER_SCORE * EXP_BONUS; } // for all Pack Score, except from selling
+		double criticalTimes() const { return CRITICAL_TIMES + exp / EXP_PER_CRITICAL * EXP_BONUS; }
 		double prizeTimes() const { return 1 + skill(Skill::Prize) * PRIZE_SKILL; }
 		// These are for all Pack Score that isn't from battles or selling.
 		double levelTimes() const;  // x2 for every 50 levels
 		double otherTimes() const { return skill(Skill::OtherScore) ? OTHER_SCORE_SKILL : 1; }
-		double scoreTimes() const { return levelTimes() * otherTimes(); }
+		double scoreTimes() const { return levelTimes() * otherTimes() * expScore(); }
 		double shieldChance() const { return SHIELD_CHANCE - skill(Skill::Shields) * SHIELD_SKILL; }
 		double criticalChance() const { return skill(Skill::Critical) ? CRITICAL_CHANCE + skill(Skill::MoreCritical) * CRITICAL_SKILL : 0; }
 		double weakChance() const { return skill(Skill::Weakness) * WEAK_SKILL; }
@@ -104,7 +116,7 @@ namespace rules {
 		std::vector<double> fullHealth() const;
 		double healthTimes() const; // like 0.8, from the health buffs
 		bool healthIsMax() const { return healthTimes() <= LOWEST_HEALTH; }
-		double attackTimes() const; // like 1.25, from the attack buffs
+		double attackTimes() const; // like 1.25, from the attack buffs, skills and EXP
 		double bossTimes() const { return isBoss() ? BOSS_SCORE : 1; }
 		double reward() const;      // Pack Score for beating this level
 		double monsterReward() const; // and for each monster
@@ -132,8 +144,12 @@ namespace rules {
 		bool won = false;
 		double reward = 0;
 		int newPoints = 0;      // the Skill Points you got
+		int newExp = 0;
+		double expPrize = 0;    // Pack Score from getting 100 EXP
 		bool newDouble = false; // you got x2 Pack Score
 	};
+
+	int expForLevels(int levels); // all the EXP from beating levels 1 to this one
 
 	// Brings out the monsters for this level.
 	void start(Battle& battle);
