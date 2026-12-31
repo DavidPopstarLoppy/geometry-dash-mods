@@ -24,6 +24,8 @@ rules::Battle& battle::current() {
 		found.choosing = mod->getSavedValue<bool>("battle-choosing");
 		// Before v1.23.0 this wasn't saved, so count the levels you've beaten since your last reset.
 		found.best = std::max(mod->getSavedValue<int>("battle-best"), found.level - 1);
+		// Before v1.31.0 there wasn't any EXP, so count the levels you already beat.
+		found.exp = mod->getSavedValue<int>("battle-exp", rules::expForLevels(found.best));
 		for (size_t i = 0; i < found.skills.size(); i++) {
 			found.skills[i] = std::clamp(mod->getSavedValue<int>(fmt::format("battle-skill-{}", i)), 0, rules::skillMax(static_cast<rules::Skill>(i)));
 		}
@@ -61,6 +63,7 @@ void battle::save() {
 	mod->setSavedValue("battle-health-buffs", now.healthBuffs);
 	mod->setSavedValue("battle-choosing", now.choosing);
 	mod->setSavedValue("battle-best", now.best);
+	mod->setSavedValue("battle-exp", now.exp);
 	for (size_t i = 0; i < now.skills.size(); i++) mod->setSavedValue(fmt::format("battle-skill-{}", i), now.skills[i]);
 	mod->setSavedValue("battle-health", now.health);
 	auto numbers = [](const auto& list) {
@@ -194,12 +197,16 @@ int battle::allAttacks() {
 
 rules::Turn battle::attack(int slot, int monster) {
 	if (!fighter(slot)) return {};
+	double times = bonus::battleTimes(); // from before you win, so it matches the number on the screen
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
 	if (turn.hits.empty()) return turn;
 	for (auto hits : { &turn.hits, &turn.blast }) {
-		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score);
+		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score, times);
 	}
-	if (turn.won) turn.reward = bonus::earnFromBattle(turn.reward);
+	if (turn.won) {
+		turn.reward = bonus::earnFromBattle(turn.reward, times);
+		turn.expPrize = bonus::payExp();
+	}
 	save();
 	return turn;
 }

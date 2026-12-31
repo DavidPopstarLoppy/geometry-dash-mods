@@ -10,7 +10,7 @@ cocos2d::CCNode* shieldPicture(float size);
 cocos2d::CCNode* weakPicture(float size);
 cocos2d::ccColor3B gemColor(rules::Gem gem);
 
-// Where you choose which 2 gems you're using.
+// Where you choose which gems you're using.
 class GemsPopup : public geode::Popup {
 public:
 	static GemsPopup* create(std::function<void()> closed);

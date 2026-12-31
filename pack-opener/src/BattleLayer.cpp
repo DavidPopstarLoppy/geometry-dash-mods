@@ -143,7 +143,7 @@ void BattleLayer::refresh() {
 		: now.choosing
 		? fmt::format("You beat level {}! This lasts forever.", now.level - 1)
 		: fmt::format("Pack Score: +{} for each monster, +{} for winning",
-			battle::bigText(now.monsterReward() * bonus::collection()), battle::bigText(now.reward() * bonus::collection()));
+			battle::bigText(now.monsterReward() * bonus::battleTimes()), battle::bigText(now.reward() * bonus::battleTimes()));
 	addText(m_content, prize, "bigFont.fnt", { winSize.width / 2, winSize.height - 43 }, 280, .4f);
 
 	auto attacks = addText(
@@ -176,6 +176,7 @@ void BattleLayer::refresh() {
 	this->drawTeam();
 	this->drawGemSpots();
 	this->drawSkillButton();
+	this->drawExp();
 
 	auto help = !battle::hasTeam() ? "Click a + to pick who fights!"
 		: choosing ? ""
@@ -369,7 +370,7 @@ void BattleLayer::drawGemChoices() {
 	}
 }
 
-// The 2 gems you're using, in the bottom right. Click them to change them.
+// The gems you're using, in the bottom right. Click them to change them.
 void BattleLayer::drawGemSpots() {
 	auto& equipped = battle::current().equipped;
 	auto picture = CCNode::create();
@@ -377,19 +378,19 @@ void BattleLayer::drawGemSpots() {
 	picture->setAnchorPoint({ .5f, .5f });
 	addText(picture, "Gems", "goldFont.fnt", { 33, 39 }, 60, .45f);
 	for (int spot = 0; spot < rules::GEM_SPOTS; spot++) {
-		CCPoint position(17.f + spot * 32, 15);
+		CCPoint position(10.5f + spot * 22.5f, 18);
 		auto back = CCScale9Sprite::create("square02b_001.png");
-		back->setContentSize({ 30, 30 });
+		back->setContentSize({ 21, 21 });
 		back->setPosition(position);
 		back->setColor({ 0, 0, 0 });
 		back->setOpacity(130);
 		picture->addChild(back);
 		if (spot < static_cast<int>(equipped.size())) {
-			auto gem = gemPicture(equipped[spot], 20);
+			auto gem = gemPicture(equipped[spot], 15);
 			gem->setPosition(position);
 			picture->addChild(gem, 1);
 		}
-		else addText(picture, "+", "bigFont.fnt", position, 24, .5f);
+		else addText(picture, "+", "bigFont.fnt", position, 18, .4f);
 	}
 	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
 		if (m_busy) return;
@@ -413,6 +414,49 @@ void BattleLayer::drawSkillButton() {
 	if (points < 1) return;
 	auto label = addText(m_content, fmt::format("{} point{}!", points, points == 1 ? "" : "s"), "bigFont.fnt", { x, 114 }, 68, .35f);
 	label->setColor({ 120, 255, 120 });
+}
+
+// Your Battle EXP, under the back button. The bar shows how close the next big prize is.
+void BattleLayer::drawExp() {
+	auto& now = battle::current();
+	auto picture = CCNode::create();
+	picture->setContentSize({ 72, 28 });
+	picture->setAnchorPoint({ .5f, .5f });
+	auto back = CCScale9Sprite::create("square02b_001.png");
+	back->setContentSize({ 72, 28 });
+	back->setPosition({ 36, 14 });
+	back->setColor({ 0, 0, 0 });
+	back->setOpacity(130);
+	picture->addChild(back);
+	addText(picture, fmt::format("EXP: {}", battle::bigText(now.exp)), "goldFont.fnt", { 36, 18 }, 62, .45f);
+	auto empty = CCLayerColor::create({ 0, 0, 0, 150 }, 60, 4);
+	empty->setPosition({ 6, 5 });
+	picture->addChild(empty, 1);
+	auto bar = CCLayerColor::create({ 90, 200, 255, 255 }, 60.f * (now.exp % rules::EXP_PER_PRIZE) / rules::EXP_PER_PRIZE, 4);
+	bar->setPosition({ 6, 5 });
+	picture->addChild(bar, 2);
+
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [](auto) {
+		auto& now = battle::current();
+		auto more = [](double times) { return packs::text(times); };
+		FLAlertLayer::create(nullptr, "Battle EXP", fmt::format(
+			"Beat battle level 1 for <cg>1 EXP</c>, level 2 for <cg>2 EXP</c>, level 3 for <cg>3 EXP</c> and so on. Each level only counts once.\n"
+			"You have <cy>{} EXP</c>!\n"
+			"Every {}: <cb>+{}x Attack</c> (you have +{}x)\n"
+			"Every {}: <cy>+{}x Pack Score</c> (you have +{}x)\n"
+			"Every {}: <co>+{}x critical damage</c> ({})\n"
+			"Every {}: <cg>{} Pack Score</c> ({} more EXP to go)",
+			now.exp,
+			rules::EXP_PER_ATTACK, more(rules::EXP_BONUS), more(now.expAttack() - 1),
+			rules::EXP_PER_SCORE, more(rules::EXP_BONUS), more(now.expScore() - 1),
+			rules::EXP_PER_CRITICAL, more(rules::EXP_BONUS),
+			now.skill(rules::Skill::Critical) ? fmt::format("you have +{}x", more(now.criticalTimes() - rules::CRITICAL_TIMES))
+				: "needs the Critical Hits skill",
+			rules::EXP_PER_PRIZE, rules::EXP_PRIZE, rules::EXP_PER_PRIZE - now.exp % rules::EXP_PER_PRIZE
+		), "OK", nullptr, 380)->show();
+	});
+	button->setPosition({ 44, CCDirector::get()->getWinSize().height - 64 });
+	m_menu->addChild(button);
 }
 
 void BattleLayer::drawTeam() {
@@ -508,7 +552,7 @@ void BattleLayer::swapFighter(int slot) {
 void BattleLayer::askReset() {
 	if (m_busy) return;
 	createQuickPopup("Reset?",
-		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs, gems and saved attacks, but you <cg>keep</c> your fighters, Pack Score and Skill Tree.",
+		"Go back to <cy>level 1</c>? You <cr>lose</c> your buffs, gems and saved attacks, but you <cg>keep</c> your fighters, Pack Score, EXP and Skill Tree.",
 		"Cancel", "Reset", [self = Ref(this)](auto, bool yes) {
 			if (!yes) return;
 			battle::reset();
@@ -567,7 +611,11 @@ void BattleLayer::attack(int monster) {
 			auto icon = CCSprite::create("packs-icon.png"_spr);
 			icon->setScale(20 / icon->getContentSize().width);
 			Notification::create(
-				fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
+				fmt::format("You beat level {}! +{} Pack Score{}", level, battle::bigText(turn.reward),
+					turn.newExp > 0 ? fmt::format(", +{} EXP", turn.newExp) : ""), icon, 2.5f
+			)->show();
+			if (turn.expPrize > 0) Notification::create(
+				fmt::format("Battle EXP prize! +{} Pack Score", battle::bigText(turn.expPrize)), NotificationIcon::Success, 2.5f
 			)->show();
 			if (turn.newPoints > 0) Notification::create(
 				fmt::format("You got {} Skill Point{}! Use {} in the Skill Tree.", turn.newPoints, turn.newPoints == 1 ? "" : "s", turn.newPoints == 1 ? "it" : "them"),

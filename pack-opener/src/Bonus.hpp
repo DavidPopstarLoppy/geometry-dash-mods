@@ -27,16 +27,22 @@ namespace bonus {
 	// How many times more Pack Score you get, from having lots of different collectables. Copies don't count.
 	double collection();
 
-	// The Collection bonus together with the x2 for every 50 battle levels, and the x2 from the Skill Tree.
+	// The Collection bonus together with the x2 for every 50 battle levels, the x2 from the Skill Tree and your EXP.
 	double times();
+
+	// The Collection bonus together with your EXP. This one is for battles.
+	double battleTimes();
 
 	// Explains that, like "Collection x2", "Battle x2" and "Skill x2". Empty if there's no bonus.
 	std::vector<std::string> timesReasons();
 
-	// Gives you Pack Score with both of those, and gives back how much you really got.
+	// Gives you Pack Score with all of those, and gives back how much you really got.
 	// Selling doesn't use this, or you could open packs and sell everything forever.
 	double earn(double amount);
-	double earnFromBattle(double amount); // only uses the Collection bonus
+	double earnFromBattle(double amount, double times); // use battleTimes()
+
+	// Gives you 1000 Pack Score for every 100 EXP that didn't pay yet. No bonuses change it.
+	double payExp();
 
 	// Pack Score for a quest that gives this many diamonds.
 	constexpr int forQuest(int diamonds) {
