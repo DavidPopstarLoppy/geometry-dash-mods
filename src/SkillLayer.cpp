@@ -32,8 +32,10 @@ static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
 	{ Skill::Health, "-0.05 Monster HP", "Takes <cg>0.05</c> off the Monster HP multiplier. It can't go below <cy>x0.25</c>.", 210, 75 },
 	{ Skill::Critical, "Critical Hits", "Every attack has a <cg>10%</c> chance to do <cg>2.5x</c> damage!", 90, 165, 0 },
 	{ Skill::OtherScore, "x2 Pack Score", "You get <cg>2x</c> more Pack Score from everything except battles and selling.", 210, 165, 2 },
-	{ Skill::Shields, "Fewer Shields", "New monsters have a <cg>7.5%</c> chance of a shield instead of <cr>15%</c>.", -30, 165, 1 }
-
+	{ Skill::Shields, "Fewer Shields", "New monsters have a <cg>7.5%</c> chance of a shield instead of <cr>15%</c>.", -30, 165, 1 },
+	{ Skill::MoreCritical, "+5% Critical Chance", "Critical hits happen <cg>5%</c> more often.", 90, 255, 3 },
+	{ Skill::Weakness, "Weakened Monsters", "New monsters have a <cg>+10%</c> chance to be <cp>weak</c>. Weak monsters take <cg>33%</c> more damage, and their shields work <cg>5%</c> less often.", 210, 255, 4 },
+	{ Skill::MonsterPrize, "+2x Monster Prize", "Every monster you beat gives <cg>+2x its level</c> more Pack Score.", -30, 255, 5 }
 }};
 
 static CCPoint point(const SkillInfo& info) {
@@ -69,12 +71,19 @@ static CCNode* skillPicture(Skill skill) {
 		label->setPosition(position);
 		box->addChild(label, 1);
 	};
-	if (skill == Skill::Prize || skill == Skill::OtherScore) {
+	if (skill == Skill::Weakness) {
+		auto weak = weakPicture(28);
+		weak->setPosition({ 0, 0 });
+		box->addChild(weak);
+		return box;
+	}
+	if (skill == Skill::Prize || skill == Skill::OtherScore || skill == Skill::MonsterPrize) {
 		auto picture = CCSprite::create("packs-icon.png"_spr);
 		auto size = picture->getContentSize();
 		picture->setScale(28 / std::max(size.width, size.height));
 		box->addChild(picture);
 		if (skill == Skill::OtherScore) addWords("x2", { 9, -9 }, .45f);
+		if (skill == Skill::MonsterPrize) addWords("+2", { 9, -9 }, .45f);
 		return box;
 	}
 	if (skill == Skill::Shields) {
@@ -96,7 +105,7 @@ static CCNode* skillPicture(Skill skill) {
 		addShape(shapes, { { -6, -48 }, { 6, -48 }, { 6, -24 }, { -6, -24 } }, { .6f, .35f, .15f, 1 });
 		shapes->setRotation(40);
 	}
-	else if (skill == Skill::Critical) {
+	else if (skill == Skill::Critical || skill == Skill::MoreCritical) {
 		// A burst.
 		ccColor4F yellow = { 1, .75f, .1f, 1 };
 		for (int i = 0; i < 10; i++) {
@@ -107,7 +116,7 @@ static CCNode* skillPicture(Skill skill) {
 			addShape(shapes, { around(-.5f, 28), around(0, 52), around(.5f, 28) }, yellow);
 		}
 		addCircle(shapes, { 0, 0 }, 30, yellow);
-		addWords("!", { 0, 0 }, .55f);
+		addWords(skill == Skill::Critical ? "!" : "+", { 0, 0 }, .55f);
 	}
 	else {
 		// A heart with a minus on it.
@@ -137,8 +146,8 @@ bool SkillLayer::init() {
 
 	m_map = CCNode::create();
 	// This fits the whole tree on the screen.
-	m_map->setScale(.78f);
-	m_map->setPosition({ winSize.width / 2, winSize.height / 2 - 36 });
+	m_map->setScale(.58f);
+	m_map->setPosition({ winSize.width / 2, winSize.height / 2 - 40 });
 	this->addChild(m_map);
 
 	auto title = CCLabelBMFont::create("Skill Tree", "goldFont.fnt");
@@ -168,7 +177,7 @@ bool SkillLayer::init() {
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
 		FLAlertLayer::create(nullptr, "Skill Tree", fmt::format(
 			"You get <cg>1 Skill Point</c> for every <cy>{} battle levels</c> you beat.\n"
-			"Each skill costs <cg>1</c>. You can buy the first 3 <cy>{} times</c>, and the outside ones <cy>once</c>.\n"
+			"Each skill costs <cg>1</c>. You can buy the inside and outside ones <cy>{} times</c>, and the middle ones <cy>once</c>.\n"
 			"Resetting your battle doesn't take your skills away, but you can't get the same points again.\n"
 			"Every <cy>{} battle levels</c> also gives you <cg>x2 Pack Score</c> forever, for everything except battles and selling.\n"
 			"Your highest level beaten: <cy>{}</c>",
@@ -245,18 +254,21 @@ void SkillLayer::drawMap() {
 			m_map->addChild(lock, 4);
 		}
 
-		// The words go under each one, except the very top one.
-		float side = info.skill == Skill::Critical ? 1 : -1;
+		// The words go under each one, or next to it if there's a line going up.
+		bool beside = info.skill == Skill::Critical || info.skill == Skill::MoreCritical;
+		float edge = SKILL_SIZE / 2;
 		auto count = CCLabelBMFont::create(
 			full && bought < most ? "MAX" : fmt::format("{}/{}", bought, most).c_str(), "bigFont.fnt"
 		);
 		count->setScale(.4f);
-		count->setPosition(point(info) + CCPoint { 0, side * (SKILL_SIZE / 2 + 12) });
+		if (beside) count->setAnchorPoint({ 0, .5f });
+		count->setPosition(point(info) + (beside ? CCPoint { edge + 8, 8 } : CCPoint { 0, -edge - 12 }));
 		if (full) count->setColor({ 120, 255, 120 });
 		m_map->addChild(count, 2);
 		auto name = CCLabelBMFont::create(info.name, "bigFont.fnt");
 		name->setScale(.32f);
-		name->setPosition(point(info) + CCPoint { 0, side * (SKILL_SIZE / 2 + 25) });
+		if (beside) name->setAnchorPoint({ 0, .5f });
+		name->setPosition(point(info) + (beside ? CCPoint { edge + 8, -7 } : CCPoint { 0, -edge - 25 }));
 		m_map->addChild(name, 2);
 	}
 }
@@ -312,7 +324,7 @@ bool SkillLayer::scrollWheel(float y, float) {
 
 void SkillLayer::moveMap(CCPoint amount) {
 	// Stop you from getting lost.
-	float furthest = 200 * m_map->getScale();
+	float furthest = 290 * m_map->getScale();
 	auto middle = CCDirector::get()->getWinSize() / 2;
 	auto position = m_map->getPosition() + amount;
 	m_map->setPosition({

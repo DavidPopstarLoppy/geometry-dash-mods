@@ -245,6 +245,11 @@ void BattleLayer::drawMonsters() {
 			shield->setPosition(back->getPosition() + CCPoint { -14, 4 });
 			m_content->addChild(shield, 3);
 		}
+		if (now.isWeak(i) && now.health[i] > 0) {
+			auto weak = weakPicture(17);
+			weak->setPosition(back->getPosition() + CCPoint { BAR_WIDTH + 13, 4 });
+			m_content->addChild(weak, 3);
+		}
 
 		m_monsters.push_back(monster);
 		this->showHealth(i, now.health[i]);

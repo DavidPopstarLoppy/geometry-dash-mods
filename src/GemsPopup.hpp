@@ -6,6 +6,8 @@
 // Pictures drawn with shapes, so they don't need image files.
 cocos2d::CCNode* gemPicture(rules::Gem gem, float size);
 cocos2d::CCNode* shieldPicture(float size);
+// A purple arrow that points down, for weak monsters.
+cocos2d::CCNode* weakPicture(float size);
 cocos2d::ccColor3B gemColor(rules::Gem gem);
 
 // Where you choose which 2 gems you're using.
