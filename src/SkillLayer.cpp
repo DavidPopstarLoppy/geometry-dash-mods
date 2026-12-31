@@ -176,12 +176,12 @@ bool SkillLayer::init() {
 	infoPicture->setScale(.7f);
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
 		FLAlertLayer::create(nullptr, "Skill Tree", fmt::format(
-			"You get <cg>1 Skill Point</c> for every <cy>{} battle levels</c> you beat.\n"
+			"You get Skill Points every <cy>{} battle levels</c>: <cg>1</c> at level {}, <cg>2</c> at level {}, <cg>3</c> at level {} and so on.\n"
 			"Each skill costs <cg>1</c>. You can buy the inside and outside ones <cy>{} times</c>, and the middle ones <cy>once</c>.\n"
 			"Resetting your battle doesn't take your skills away, but you can't get the same points again.\n"
 			"Every <cy>{} battle levels</c> also gives you <cg>x2 Pack Score</c> forever, for everything except battles and selling.\n"
 			"Your highest level beaten: <cy>{}</c>",
-			rules::LEVELS_PER_POINT, rules::SKILL_MAX, rules::LEVELS_PER_DOUBLE, battle::current().best
+			rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT * 2, rules::LEVELS_PER_POINT * 3, rules::SKILL_MAX, rules::LEVELS_PER_DOUBLE, battle::current().best
 		), "OK", nullptr, 360)->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 40 });
@@ -380,7 +380,7 @@ void SkillLayer::clickSkill(int index) {
 	}
 	if (now.skillPoints() < 1) {
 		int next = (now.best / rules::LEVELS_PER_POINT + 1) * rules::LEVELS_PER_POINT;
-		about += fmt::format("\nYou don't have any Skill Points. Beat <cy>battle level {}</c> to get one!", next);
+		about += fmt::format("\nYou don't have any Skill Points. Beat <cy>battle level {}</c> to get {}!", next, next / rules::LEVELS_PER_POINT);
 		FLAlertLayer::create(info.name, about, "OK")->show();
 		return;
 	}

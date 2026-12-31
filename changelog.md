@@ -1,3 +1,7 @@
+# v1.30.0
+
+- More Skill Points! Battle level 10 gives 1, 20 gives 2, 30 gives 3, and so on. You get the extra ones for levels you already beat too.
+
 # v1.29.1
 
 - x2 Pack Score and Fewer Shields swapped places on the Skill Tree. You keep them if you already bought them.

@@ -8,6 +8,6 @@ Sell what you don't need, fuse 3 of the same thing into a Shiny one, 3 Shiny one
 
 After battle level 25, you pick a gem with a special power. Then you get another one every 15 levels. You can equip 2 at a time.
 
-Every 10 battle levels, you get a Skill Point to use in the Skill Tree. Every 50, you get twice as much Pack Score forever (but not from battles or selling).
+Every 10 battle levels, you get Skill Points to use in the Skill Tree: 1 at level 10, 2 at level 20, 3 at level 30 and so on. Every 50, you get twice as much Pack Score forever (but not from battles or selling).
 
 Put 2 things in the Dojo to make them stronger. Each rated level you beat adds 0.1 to their multiplier, and demons add 0.2, up to 5 times stronger.
