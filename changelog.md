@@ -1,3 +1,7 @@
+# v1.5.1
+
+- Layouts don't show in Recent anymore.
+
 # v1.5.0
 
 - Rated Unrateds can be marked as Layouts.
