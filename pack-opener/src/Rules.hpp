@@ -28,7 +28,7 @@ namespace rules {
 
 	// TRY THIS: change what the Skill Tree does!
 	constexpr int LEVELS_PER_POINT = 10;    // battle levels for each Skill Point
-	constexpr int SKILL_MAX = 3;            // how many times you can buy the first 3 skills
+	constexpr int SKILL_MAX = 3;            // how many times you can buy the inside and outside skills
 	constexpr double DAMAGE_SKILL = .1;     // +10% damage
 	constexpr double PRIZE_SKILL = .1;      // +10% Pack Score for winning a level
 	constexpr double HEALTH_SKILL = .05;    // taken off the Monster HP multiplier
@@ -39,8 +39,15 @@ namespace rules {
 	constexpr double OTHER_SCORE_SKILL = 2; // times more Pack Score from things that aren't battles or selling
 	constexpr double SHIELD_SKILL = .075;   // taken off the chance of a shield
 
-	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields };
-	constexpr int SKILL_COUNT = 6;
+	constexpr double CRITICAL_SKILL = .05;  // +5% chance of a critical hit
+	constexpr double WEAK_SKILL = .1;       // +10% chance that a monster is weak
+	constexpr double WEAK_TIMES = 1.33;     // times more damage a weak monster takes
+	constexpr double WEAK_SHIELD = .05;     // taken off the chance that its shield blocks
+	constexpr int MONSTER_SKILL = 2;        // added to MONSTER_PER_LEVEL
+
+	// New ones go at the end, because they're saved by their number.
+	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize };
+	constexpr int SKILL_COUNT = 9;
 	using Skills = std::array<int, SKILL_COUNT>; // how many times you've bought each one
 	int skillMax(Skill skill); // how many times you can buy it
 
@@ -68,6 +75,7 @@ namespace rules {
 		int level = 1;
 		std::vector<double> health; // what each monster has left
 		std::vector<bool> shields;  // which monsters have a shield
+		std::vector<bool> weak;     // which monsters are weak
 		std::array<int, MAX_TEAM> attacks {}; // how many times each fighter can attack
 		int attackBuffs = 0;
 		int scoreBuffs = 0;
@@ -89,6 +97,9 @@ namespace rules {
 		double otherTimes() const { return skill(Skill::OtherScore) ? OTHER_SCORE_SKILL : 1; }
 		double scoreTimes() const { return levelTimes() * otherTimes(); }
 		double shieldChance() const { return SHIELD_CHANCE - skill(Skill::Shields) * SHIELD_SKILL; }
+		double criticalChance() const { return skill(Skill::Critical) ? CRITICAL_CHANCE + skill(Skill::MoreCritical) * CRITICAL_SKILL : 0; }
+		double weakChance() const { return skill(Skill::Weakness) * WEAK_SKILL; }
+		bool isWeak(int monster) const { return monster < static_cast<int>(weak.size()) && weak[monster]; }
 
 		std::vector<double> fullHealth() const;
 		double healthTimes() const; // like 0.8, from the health buffs

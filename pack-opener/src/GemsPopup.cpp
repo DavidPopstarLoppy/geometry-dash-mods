@@ -55,6 +55,17 @@ CCNode* shieldPicture(float size) {
 	return node;
 }
 
+CCNode* weakPicture(float size) {
+	auto node = shapeNode(size);
+	auto addArrow = [&](float big, ccColor4F color) {
+		addShape(node, { { -.2f, -.02f }, { .2f, -.02f }, { .2f, .45f }, { -.2f, .45f } }, size * big, color);
+		addShape(node, { { -.45f, 0 }, { 0, -.5f }, { .45f, 0 } }, size * big, color);
+	};
+	addArrow(1.25f, { 0, 0, 0, 1 });
+	addArrow(1, { .8f, .35f, 1, 1 });
+	return node;
+}
+
 GemsPopup* GemsPopup::create(std::function<void()> closed) {
 	auto popup = new GemsPopup();
 	popup->m_closed = std::move(closed);

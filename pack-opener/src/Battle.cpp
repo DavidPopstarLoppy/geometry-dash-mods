@@ -38,6 +38,8 @@ rules::Battle& battle::current() {
 		}
 		for (int shield : mod->getSavedValue<std::vector<int>>("battle-shields")) found.shields.push_back(shield != 0);
 		found.shields.resize(found.health.size(), false);
+		for (int weak : mod->getSavedValue<std::vector<int>>("battle-weak")) found.weak.push_back(weak != 0);
+		found.weak.resize(found.health.size(), false);
 		found.turnNumber = mod->getSavedValue<int>("battle-turn-number") == 1 ? 1 : 0;
 		found.turnDamage = mod->getSavedValue<double>("battle-turn-damage");
 		found.turnAttacks = mod->getSavedValue<int>("battle-turn-attacks");
@@ -69,6 +71,7 @@ void battle::save() {
 	mod->setSavedValue("battle-gems", numbers(now.gems));
 	mod->setSavedValue("battle-equipped", numbers(now.equipped));
 	mod->setSavedValue("battle-shields", numbers(now.shields));
+	mod->setSavedValue("battle-weak", numbers(now.weak));
 	mod->setSavedValue("battle-turn-number", now.turnNumber);
 	mod->setSavedValue("battle-turn-damage", now.turnDamage);
 	mod->setSavedValue("battle-turn-attacks", now.turnAttacks);

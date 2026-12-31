@@ -1,3 +1,8 @@
+# v1.29.0
+
+- 3 new skills on the outside of the Skill Tree, and you can buy each one 3 times: +5% Critical Chance, Weakened Monsters, and +2x Monster Prize.
+- Weak monsters have a purple arrow next to their HP. They take 33% more damage, and their shields work 5% less often.
+
 # v1.28.0
 
 - Rated Unrateds you beat before they were rated give attacks and Dojo training too. You get them on the main menu.
