@@ -69,7 +69,8 @@ double Battle::monsterReward() const {
 int Battle::skillPoints() const {
 	int used = 0;
 	for (int times : skills) used += times;
-	return std::max(best / LEVELS_PER_POINT - used, 0);
+	int times = best / LEVELS_PER_POINT;
+	return std::max(times * (times + 1) / 2 - used, 0); // 1 + 2 + 3...
 }
 
 double Battle::levelTimes() const {
@@ -175,7 +176,7 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 	turn.reward = battle.reward();
 	if (battle.level > battle.best) {
 		battle.best = battle.level;
-		turn.newPoint = battle.best % LEVELS_PER_POINT == 0;
+		if (battle.best % LEVELS_PER_POINT == 0) turn.newPoints = battle.best / LEVELS_PER_POINT;
 		turn.newDouble = battle.best % LEVELS_PER_DOUBLE == 0;
 	}
 	battle.choosing = battle.level % LEVELS_PER_BUFF == 0;

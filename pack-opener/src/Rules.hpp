@@ -27,7 +27,7 @@ namespace rules {
 	constexpr double BLOCK_CHANCE = .25;
 
 	// TRY THIS: change what the Skill Tree does!
-	constexpr int LEVELS_PER_POINT = 10;    // battle levels for each Skill Point
+	constexpr int LEVELS_PER_POINT = 10;    // level 10 gives 1 Skill Point, 20 gives 2, 30 gives 3...
 	constexpr int SKILL_MAX = 3;            // how many times you can buy the inside and outside skills
 	constexpr double DAMAGE_SKILL = .1;     // +10% damage
 	constexpr double PRIZE_SKILL = .1;      // +10% Pack Score for winning a level
@@ -131,7 +131,7 @@ namespace rules {
 		std::vector<Hit> blast; // what the Blue Gem did at the end of the turn
 		bool won = false;
 		double reward = 0;
-		bool newPoint = false;  // you got a Skill Point
+		int newPoints = 0;      // the Skill Points you got
 		bool newDouble = false; // you got x2 Pack Score
 	};
 

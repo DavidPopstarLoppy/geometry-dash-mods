@@ -569,7 +569,10 @@ void BattleLayer::attack(int monster) {
 			Notification::create(
 				fmt::format("You beat level {}! +{} Pack Score", level, battle::bigText(turn.reward)), icon, 2.5f
 			)->show();
-			if (turn.newPoint) Notification::create("You got a Skill Point! Use it in the Skill Tree.", NotificationIcon::Success, 2.5f)->show();
+			if (turn.newPoints > 0) Notification::create(
+				fmt::format("You got {} Skill Point{}! Use {} in the Skill Tree.", turn.newPoints, turn.newPoints == 1 ? "" : "s", turn.newPoints == 1 ? "it" : "them"),
+				NotificationIcon::Success, 2.5f
+			)->show();
 			if (turn.newDouble) Notification::create("You get x2 Pack Score forever! (not for battles or selling)", NotificationIcon::Success, 3.f)->show();
 		}
 		this->refreshSoon();
