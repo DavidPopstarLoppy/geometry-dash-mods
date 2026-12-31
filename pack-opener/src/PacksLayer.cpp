@@ -1,4 +1,5 @@
 #include "PacksLayer.hpp"
+#include "AutoFuse.hpp"
 #include "BattleLayer.hpp"
 #include "Bonus.hpp"
 #include "DojoPopup.hpp"
@@ -90,6 +91,8 @@ void PacksLayer::keyBackClicked() {
 }
 
 void PacksLayer::refresh() {
+	// This runs after you open packs or close a menu, so it's a good time to auto-fuse.
+	autofuse::run();
 	m_content->removeAllChildren();
 	auto winSize = CCDirector::get()->getWinSize();
 	bool canOpen = packs::canOpen();

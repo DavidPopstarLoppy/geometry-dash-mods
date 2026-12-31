@@ -42,6 +42,10 @@ double rules::average(const std::vector<double>& times) {
 	return std::clamp(std::ceil(tidy(total / times.size() * 10)) / 10, 1., DOJO_MAX);
 }
 
+int rules::autoFuses(int amount, int startAt, int fuseCount) {
+	return amount >= std::max(startAt, fuseCount) ? amount / fuseCount : 0;
+}
+
 std::vector<double> Battle::fullHealth() const {
 	auto monsters = LEVELS[(level - 1) % LEVELS.size()];
 	// Every time the levels repeat, the monsters have 10 times more HP.

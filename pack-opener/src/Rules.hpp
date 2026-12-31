@@ -77,6 +77,9 @@ namespace rules {
 	// Fusing averages the training, and rounds it up to the next 0.1.
 	double average(const std::vector<double>& times);
 
+	// How many times the Auto-Fuser fuses when you have this many, and you told it to start at a number.
+	int autoFuses(int amount, int startAt, int fuseCount);
+
 	enum class Buff { Attack, Score, Health };
 
 	struct Battle {

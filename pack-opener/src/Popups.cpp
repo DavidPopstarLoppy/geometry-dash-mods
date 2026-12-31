@@ -1,4 +1,5 @@
 #include "Popups.hpp"
+#include "AutoFuse.hpp"
 #include "Battle.hpp"
 #include "Bonus.hpp"
 #include "DojoPopup.hpp"
@@ -556,11 +557,29 @@ FusePopup* FusePopup::create(std::function<void()> closed) {
 	auto popup = new FusePopup();
 	popup->m_closed = std::move(closed);
 	if (popup->init("Fuse", "Fuse 3 of the same to make a stronger one!", packs::KIND_COUNT)) {
+		popup->addAutoButton();
 		popup->autorelease();
 		return popup;
 	}
 	delete popup;
 	return nullptr;
+}
+
+// In the top right. It's gray until you find your first Vanguard.
+void FusePopup::addAutoButton() {
+	auto menu = CCMenu::create();
+	menu->setPosition({ 0, 0 });
+	m_mainLayer->addChild(menu);
+	auto picture = ButtonSprite::create("Auto-Fuse", "goldFont.fnt", autofuse::isUnlocked() ? "GJ_button_02.png" : "GJ_button_04.png", .8f);
+	picture->setScale(76 / picture->getContentSize().width);
+	auto button = CCMenuItemExt::createSpriteExtra(picture, [this](auto) {
+		if (autofuse::isUnlocked()) AutoFusePopup::create([self = Ref(this)] { self->showPageSoon(); })->show();
+		else FLAlertLayer::create(
+			"Auto-Fuse", fmt::format("It's <cr>locked</c>! Make your first <cy>{}</c> to unlock it.", packs::kindName(packs::BEST_KIND)), "OK"
+		)->show();
+	});
+	button->setPosition({ 368, 272 });
+	menu->addChild(button);
 }
 
 // Trained ones can be fused too, but not while they're in the dojo.
@@ -607,13 +626,13 @@ FuseAskPopup* FuseAskPopup::create(packs::Thing thing, std::function<void()> fus
 }
 
 bool FuseAskPopup::init(packs::Thing thing, std::function<void()> fused) {
-	if (!Popup::init(300, 210)) return false;
+	if (!Popup::init(400, 210)) return false;
 	this->setTitle("Fuse?");
 	m_fused = std::move(fused);
 	packs::Thing result { thing.pack, thing.item, thing.kind + 1 };
 
 	auto icon = packs::itemIcon(result, 50);
-	icon->setPosition({ 60, 135 });
+	icon->setPosition({ 100, 135 });
 	m_mainLayer->addChild(icon);
 
 	auto addLine = [&](const std::string& words, CCPoint position, float width, ccColor3B color) {
@@ -625,7 +644,7 @@ bool FuseAskPopup::init(packs::Thing thing, std::function<void()> fused) {
 		return label;
 	};
 	auto addInfo = [&](const std::string& words, float y, ccColor3B color) {
-		addLine(words, { 105, y }, 180, color)->setAnchorPoint({ 0, .5f });
+		addLine(words, { 145, y }, 200, color)->setAnchorPoint({ 0, .5f });
 	};
 	int owned = packs::owned(thing);
 	addInfo(packs::name(result), 160, packs::rarityColor(packs::get(thing).rarity));
@@ -637,25 +656,29 @@ bool FuseAskPopup::init(packs::Thing thing, std::function<void()> fused) {
 	int most = packs::mostFuses(thing);
 	bool hasTrained = !dojo::resting(thing).empty();
 	auto usesFighter = [&](int times) { return battle::spare(thing, -1) < times * packs::FUSE_COUNT; };
-	if (!hasTrained && usesFighter(1)) addLine("This uses a fighter on your team!", { 150, 87 }, 270, { 255, 170, 60 });
-	else if (usesFighter(most)) addLine("Fuse Max uses a fighter on your team!", { 150, 87 }, 270, { 255, 170, 60 });
+	auto warn = [&](const std::string& words) { addLine(words, { 200, 87 }, 360, { 255, 170, 60 }); };
+	if (!hasTrained && usesFighter(1)) warn("This uses a fighter on your team!");
+	else if (most >= 5 && usesFighter(5)) warn("Fuse 5 uses a fighter on your team!");
+	else if (most >= 10 && usesFighter(10)) warn("Fuse 10 uses a fighter on your team!");
+	else if (usesFighter(most)) warn("Fuse Max uses a fighter on your team!");
 
 	auto menu = CCMenu::create();
 	menu->setPosition({ 0, 0 });
 	m_mainLayer->addChild(menu);
-	auto addButton = [&](const char* name, const std::string& words, float x, auto clicked) {
-		auto sprite = ButtonSprite::create(name, "goldFont.fnt", "GJ_button_01.png", .8f);
-		sprite->setScale(std::min(1.f, 115 / sprite->getContentSize().width));
+	auto addButton = [&](const std::string& name, const std::string& words, float x, auto clicked, bool enough = true) {
+		auto sprite = ButtonSprite::create(name.c_str(), "goldFont.fnt", enough ? "GJ_button_01.png" : "GJ_button_04.png", .8f);
+		sprite->setScale(std::min(.9f, 82 / sprite->getContentSize().width));
 		auto button = CCMenuItemExt::createSpriteExtra(sprite, clicked);
 		button->setPosition({ x, 57 });
 		menu->addChild(button);
-		addLine(words, { x, 30 }, 120, { 255, 255, 255 });
+		addLine(words, { x, 30 }, 84, { 255, 255, 255 });
 	};
 	auto uses = [](int times) { return fmt::format("Uses {}, makes {}", times * packs::FUSE_COUNT, times); };
 
 	// With only 1 fuse left, Fuse Max would be the same as Fuse 1.
 	bool showMax = most > 1 || hasTrained;
-	float left = showMax ? 85 : 150;
+	float gap = 92;
+	float left = 200 - (showMax ? 1.5f : 1.f) * gap;
 	if (hasTrained) {
 		addButton("Pick 3", "You choose which ones", left, [this, thing](auto) {
 			// Closing deletes this popup, so copy what to do next before that.
@@ -666,7 +689,20 @@ bool FuseAskPopup::init(packs::Thing thing, std::function<void()> fused) {
 		});
 	}
 	else addButton("Fuse 1", uses(1), left, [this, thing](auto) { this->fuse(thing, 1); });
-	if (showMax) addButton("Fuse Max", uses(most), 215, [this, thing, most](auto) { this->fuse(thing, most); });
+	// These 2 are gray until you have enough.
+	float x = left;
+	for (int times : { 5, 10 }) {
+		x += gap;
+		bool enough = most >= times;
+		int needed = times * packs::FUSE_COUNT;
+		addButton(fmt::format("Fuse {}", times), enough ? uses(times) : fmt::format("Needs {}", needed), x, [this, thing, times, needed, enough](auto) {
+			if (enough) this->fuse(thing, times);
+			else Notification::create(
+				fmt::format("You need {} more {}!", needed - packs::owned(thing), packs::name(thing)), NotificationIcon::Info
+			)->show();
+		}, enough);
+	}
+	if (showMax) addButton("Fuse Max", uses(most), x + gap, [this, thing, most](auto) { this->fuse(thing, most); });
 	return true;
 }
 
