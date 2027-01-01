@@ -45,6 +45,11 @@ namespace rules {
 	constexpr double WEAK_SHIELD = .05;     // taken off the chance that its shield blocks
 	constexpr int MONSTER_SKILL = 2;        // added to MONSTER_PER_LEVEL
 
+	constexpr int BIG_COST = 2;             // Skill Points for the 3 skills in between the others
+	constexpr int SHIELD_HITS = 9;          // normal hits to break a shield with Weaker Shields
+	constexpr int CRITICAL_HITS = 3;        // a critical hit counts as this many, so 3 of them break it
+	constexpr int LEVELS_PER_EXTRA = 25;    // Skilled Methods: level 25 gives 1 more Skill Point, 50 gives 2, 75 gives 3...
+
 	// TRY THIS: change what Battle EXP does! Level 1 gives 1 EXP, level 2 gives 2, level 3 gives 3...
 	constexpr double EXP_BONUS = .01;     // how much each of the first three adds
 	constexpr int EXP_PER_ATTACK = 3;     // EXP for +0.01x attack
@@ -54,10 +59,11 @@ namespace rules {
 	constexpr int EXP_PRIZE = 1000;       // the Pack Score in it. No bonuses change this
 
 	// New ones go at the end, because they're saved by their number.
-	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize };
-	constexpr int SKILL_COUNT = 9;
+	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize, WeakerShields, SkilledMethods, Overkill };
+	constexpr int SKILL_COUNT = 12;
 	using Skills = std::array<int, SKILL_COUNT>; // how many times you've bought each one
 	int skillMax(Skill skill); // how many times you can buy it
+	int skillCost(Skill skill); // how many Skill Points it costs
 
 	enum class Gem { Red, Blue, Green, Yellow };
 	constexpr std::array GEMS = { Gem::Red, Gem::Blue, Gem::Green, Gem::Yellow };
@@ -88,6 +94,9 @@ namespace rules {
 		std::vector<double> health; // what each monster has left
 		std::vector<bool> shields;  // which monsters have a shield
 		std::vector<bool> weak;     // which monsters are weak
+		std::vector<int> shieldHits; // for Weaker Shields: how many hits each shield has taken
+		double overkill = 0;        // hits a random monster on your first attack in this level
+		double nextOverkill = 0;    // what you've got so far for the next level
 		std::array<int, MAX_TEAM> attacks {}; // how many times each fighter can attack
 		int attackBuffs = 0;
 		int scoreBuffs = 0;
@@ -104,6 +113,8 @@ namespace rules {
 
 		int skill(Skill which) const { return skills[static_cast<int>(which)]; }
 		int skillPoints() const;    // the ones you haven't used yet
+		int usedPoints() const;
+		int pointsAt(int level) const; // how many you get for beating this level
 		double expAttack() const { return 1 + exp / EXP_PER_ATTACK * EXP_BONUS; }
 		double expScore() const { return 1 + exp / EXP_PER_SCORE * EXP_BONUS; } // for all Pack Score, except from selling
 		double criticalTimes() const { return CRITICAL_TIMES + exp / EXP_PER_CRITICAL * EXP_BONUS; }
@@ -140,10 +151,12 @@ namespace rules {
 		bool boosted = false; // by the Red Gem
 		bool critical = false;
 		double score = 0;     // the Pack Score you get if this beat the monster
+		bool broke = false;   // it broke the shield
 	};
 
 	struct Turn {
-		std::vector<Hit> hits;  // empty if that attack isn't allowed, and 2 if the Green Gem worked
+		std::vector<Hit> overkill; // what the Overkill skill did first
+		std::vector<Hit> hits;  // 2 if the Green Gem worked, or empty if the overkill already beat everyone
 		std::vector<Hit> blast; // what the Blue Gem did at the end of the turn
 		bool won = false;
 		double reward = 0;
@@ -151,6 +164,8 @@ namespace rules {
 		int newExp = 0;
 		double expPrize = 0;    // Pack Score from getting 100 EXP
 		bool newDouble = false; // you got x2 Pack Score
+
+		bool happened() const { return !hits.empty() || !overkill.empty(); } // false if that attack isn't allowed
 	};
 
 	int expForLevels(int levels); // all the EXP from beating levels 1 to this one

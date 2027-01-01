@@ -1,3 +1,10 @@
+# v1.37.0
+
+- 3 new skills in the Skill Tree! They cost 2 Skill Points each, and you need the skills on both sides first.
+- Weaker Shields: 9 hits or 3 critical hits break a monster's shield.
+- Skilled Methods: extra Skill Points every 25 battle levels, and you get the ones from levels you already beat.
+- Overkill: extra damage from beating a monster hits a random monster in the next level, even through shields.
+
 # v1.36.0
 
 - The Auto-Fuser has a new number: how many to keep! Pick 1 and it always leaves you with at least 1 of everything, so you don't lose any Collection bonus.

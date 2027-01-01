@@ -72,11 +72,23 @@ double Battle::monsterReward() const {
 	return tidy(level * (MONSTER_PER_LEVEL + skill(Skill::MonsterPrize) * MONSTER_SKILL) * std::pow(BUFF, scoreBuffs) * bossTimes());
 }
 
-int Battle::skillPoints() const {
+int Battle::usedPoints() const {
 	int used = 0;
-	for (int times : skills) used += times;
-	int times = best / LEVELS_PER_POINT;
-	return std::max(times * (times + 1) / 2 - used, 0); // 1 + 2 + 3...
+	for (int i = 0; i < SKILL_COUNT; i++) used += skills[i] * skillCost(static_cast<Skill>(i));
+	return used;
+}
+
+int Battle::pointsAt(int level) const {
+	int points = level % LEVELS_PER_POINT == 0 ? level / LEVELS_PER_POINT : 0;
+	if (skill(Skill::SkilledMethods) && level % LEVELS_PER_EXTRA == 0) points += level / LEVELS_PER_EXTRA;
+	return points;
+}
+
+int Battle::skillPoints() const {
+	// This counts every level you've ever beaten, so Skilled Methods pays for the old ones too.
+	int total = 0;
+	for (int beaten = 1; beaten <= best; beaten++) total += pointsAt(beaten);
+	return std::max(total - usedPoints(), 0);
 }
 
 double Battle::levelTimes() const {
@@ -111,6 +123,7 @@ void rules::start(Battle& battle) {
 	battle.health = battle.fullHealth();
 	battle.shields.assign(battle.health.size(), false);
 	battle.weak.assign(battle.health.size(), false);
+	battle.shieldHits.assign(battle.health.size(), 0);
 	if (battle.level > SHIELDS_AFTER) {
 		for (size_t i = 0; i < battle.shields.size(); i++) battle.shields[i] = roll() < battle.shieldChance();
 	}
@@ -137,9 +150,20 @@ static rules::Hit strike(Battle& battle, int monster, double damage) {
 		damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1) * (hit.critical ? battle.criticalTimes() : 1)
 			* (weak ? rules::WEAK_TIMES : 1)
 	);
+	// Any damage the monster didn't need goes to the next level.
+	if (battle.skill(rules::Skill::Overkill)) battle.nextOverkill += std::max(tidy(hit.damage - battle.health[monster]), 0.0);
 	hurt(battle, monster, hit.damage);
 	hit.left = battle.health[monster];
 	battle.turnDamage += hit.damage;
+
+	// Blocked hits wear the shield down too, because they hit it.
+	if (battle.shields[monster] && battle.skill(rules::Skill::WeakerShields)) {
+		battle.shieldHits[monster] += hit.critical ? rules::CRITICAL_HITS : 1;
+		if (battle.shieldHits[monster] >= rules::SHIELD_HITS) {
+			battle.shields[monster] = false;
+			hit.broke = true;
+		}
+	}
 	return hit;
 }
 
@@ -148,17 +172,31 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 	if (battle.choosing || battle.choosingGem() || damage <= 0) return turn;
 	if (fighter < 0 || fighter >= battle.teamSize() || battle.attacks[fighter] < 1) return turn;
 	if (monster < 0 || monster >= static_cast<int>(battle.health.size()) || battle.health[monster] <= 0) return turn;
-	if (battle.shields.size() != battle.health.size()) battle.shields.resize(battle.health.size(), false);
+	battle.shields.resize(battle.health.size(), false);
+	battle.shieldHits.resize(battle.health.size(), 0);
 
-	battle.attacks[fighter]--;
-	battle.turnAttacks++;
-	turn.hits.push_back(strike(battle, monster, damage));
+	// The overkill from the last level goes first. Shields can't block it.
+	if (battle.overkill > 0) {
+		std::vector<int> alive;
+		for (int i = 0; i < static_cast<int>(battle.health.size()); i++) if (battle.health[i] > 0) alive.push_back(i);
+		int target = alive[std::min(static_cast<size_t>(roll() * alive.size()), alive.size() - 1)];
+		hurt(battle, target, battle.overkill);
+		turn.overkill.push_back({ target, battle.overkill, battle.health[target] });
+		battle.overkill = 0;
+	}
 
-	// The Green Gem attacks again for free. If that monster is beaten, it goes for the next one.
-	if (battle.has(Gem::Green) && !allBeaten(battle) && roll() < GREEN_CHANCE) {
+	// If a monster is already beaten, the attack goes for the next one.
+	auto strikeNext = [&] {
 		int target = monster;
 		while (battle.health[target] <= 0) target = (target + 1) % battle.health.size();
 		turn.hits.push_back(strike(battle, target, damage));
+	};
+	if (!allBeaten(battle)) { // if the overkill beat everyone, you keep your attack
+		battle.attacks[fighter]--;
+		battle.turnAttacks++;
+		strikeNext();
+		// The Green Gem attacks again for free.
+		if (battle.has(Gem::Green) && !allBeaten(battle) && roll() < GREEN_CHANCE) strikeNext();
 	}
 
 	// The end of the turn, when the Blue Gem hits every monster. Shields can't block this.
@@ -177,7 +215,7 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.turnNumber = 1 - battle.turnNumber;
 	}
 
-	for (auto hits : { &turn.hits, &turn.blast }) {
+	for (auto hits : { &turn.overkill, &turn.hits, &turn.blast }) {
 		for (auto& hit : *hits) if (hit.left <= 0) hit.score = battle.monsterReward();
 	}
 
@@ -188,15 +226,18 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.best = battle.level;
 		turn.newExp = battle.level;
 		battle.exp += turn.newExp;
-		if (battle.best % LEVELS_PER_POINT == 0) turn.newPoints = battle.best / LEVELS_PER_POINT;
+		turn.newPoints = battle.pointsAt(battle.best);
 		turn.newDouble = battle.best % LEVELS_PER_DOUBLE == 0;
 	}
+	battle.overkill = battle.nextOverkill;
+	battle.nextOverkill = 0;
 	battle.choosing = battle.level % LEVELS_PER_BUFF == 0;
 	battle.level++;
 	if (battle.choosing) { // they come out after you pick a buff
 		battle.health.clear();
 		battle.shields.clear();
 		battle.weak.clear();
+		battle.shieldHits.clear();
 	}
 	else start(battle);
 	return turn;
@@ -231,8 +272,13 @@ bool rules::pick(Battle& battle, Buff buff) {
 }
 
 int rules::skillMax(Skill skill) {
-	bool once = skill == Skill::Critical || skill == Skill::OtherScore || skill == Skill::Shields;
+	bool once = skill == Skill::Critical || skill == Skill::OtherScore || skill == Skill::Shields || skillCost(skill) > 1;
 	return once ? 1 : SKILL_MAX;
+}
+
+int rules::skillCost(Skill skill) {
+	bool big = skill == Skill::WeakerShields || skill == Skill::SkilledMethods || skill == Skill::Overkill;
+	return big ? BIG_COST : 1;
 }
 
 bool rules::isUnlocked(const Battle& battle, Skill skill) {
@@ -248,6 +294,10 @@ bool rules::isUnlocked(const Battle& battle, Skill skill) {
 		case Skill::MoreCritical: return has(Skill::Critical);
 		case Skill::Weakness: return has(Skill::Shields);
 		case Skill::MonsterPrize: return has(Skill::OtherScore);
+		// These 3 are in between two others, so they need both.
+		case Skill::WeakerShields: return has(Skill::Critical) && has(Skill::Shields);
+		case Skill::SkilledMethods: return has(Skill::Shields) && has(Skill::OtherScore);
+		case Skill::Overkill: return has(Skill::OtherScore) && has(Skill::Critical);
 		default: return true;
 	}
 }
@@ -261,12 +311,13 @@ bool rules::canBuy(const Battle& battle, Skill skill) {
 static void changeSkills(Battle& battle, const rules::Skills& skills) {
 	double before = battle.healthTimes();
 	battle.skills = skills;
+	if (!battle.skill(rules::Skill::Overkill)) battle.overkill = battle.nextOverkill = 0;
 	double change = battle.healthTimes() / before;
 	for (auto& hp : battle.health) if (hp > 0) hp = std::max(tidy(hp * change), .001);
 }
 
 bool rules::buy(Battle& battle, Skill skill) {
-	if (battle.skillPoints() < 1 || !isUnlocked(battle, skill) || !canBuy(battle, skill)) return false;
+	if (battle.skillPoints() < skillCost(skill) || !isUnlocked(battle, skill) || !canBuy(battle, skill)) return false;
 	auto skills = battle.skills;
 	skills[static_cast<int>(skill)]++;
 	changeSkills(battle, skills);
