@@ -42,6 +42,10 @@ rules::Battle& battle::current() {
 		found.shields.resize(found.health.size(), false);
 		for (int weak : mod->getSavedValue<std::vector<int>>("battle-weak")) found.weak.push_back(weak != 0);
 		found.weak.resize(found.health.size(), false);
+		found.shieldHits = mod->getSavedValue<std::vector<int>>("battle-shield-hits");
+		found.shieldHits.resize(found.health.size(), 0);
+		found.overkill = mod->getSavedValue<double>("battle-overkill");
+		found.nextOverkill = mod->getSavedValue<double>("battle-next-overkill");
 		found.turnNumber = mod->getSavedValue<int>("battle-turn-number") == 1 ? 1 : 0;
 		found.turnDamage = mod->getSavedValue<double>("battle-turn-damage");
 		found.turnAttacks = mod->getSavedValue<int>("battle-turn-attacks");
@@ -75,6 +79,9 @@ void battle::save() {
 	mod->setSavedValue("battle-equipped", numbers(now.equipped));
 	mod->setSavedValue("battle-shields", numbers(now.shields));
 	mod->setSavedValue("battle-weak", numbers(now.weak));
+	mod->setSavedValue("battle-shield-hits", now.shieldHits);
+	mod->setSavedValue("battle-overkill", now.overkill);
+	mod->setSavedValue("battle-next-overkill", now.nextOverkill);
 	mod->setSavedValue("battle-turn-number", now.turnNumber);
 	mod->setSavedValue("battle-turn-damage", now.turnDamage);
 	mod->setSavedValue("battle-turn-attacks", now.turnAttacks);
@@ -199,8 +206,8 @@ rules::Turn battle::attack(int slot, int monster) {
 	if (!fighter(slot)) return {};
 	double times = bonus::battleTimes(); // from before you win, so it matches the number on the screen
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
-	if (turn.hits.empty()) return turn;
-	for (auto hits : { &turn.hits, &turn.blast }) {
+	if (!turn.happened()) return turn;
+	for (auto hits : { &turn.overkill, &turn.hits, &turn.blast }) {
 		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score, times);
 	}
 	if (turn.won) {

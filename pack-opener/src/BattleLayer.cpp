@@ -10,6 +10,8 @@ using namespace geode::prelude;
 
 constexpr float BAR_WIDTH = 84;
 
+static constexpr ccColor3B OVERKILL = { 200, 120, 255 };
+
 static CCLabelBMFont* addText(
 	CCNode* parent, const std::string& words, const char* font, CCPoint position, float width, float scale
 ) {
@@ -206,6 +208,15 @@ void BattleLayer::refresh() {
 	addBuff("Win prize", now.prizeTimes(), { 255, 200, 80 });
 	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
+	if (now.overkill > 0 || now.nextOverkill > 0) {
+		// The overkill that's ready to hit, or what you've got so far for the next level.
+		auto words = now.overkill > 0 ? fmt::format("Overkill ready: {}", battle::bigText(now.overkill))
+			: fmt::format("Next overkill: {}", battle::bigText(now.nextOverkill));
+		auto label = addText(m_content, words, "bigFont.fnt", { 8, y }, buffWidth, .35f);
+		label->setAnchorPoint({ 0, .5f });
+		label->setColor(OVERKILL);
+		y += 14;
+	}
 	if (now.isBoosted()) addBuff("This turn", rules::RED_TIMES, gemColor(rules::Gem::Red));
 	if (now.has(rules::Gem::Red) || now.has(rules::Gem::Blue)) {
 		// How far through the turn you are, and its damage if you have the Blue Gem.
@@ -245,6 +256,12 @@ void BattleLayer::drawMonsters() {
 			auto shield = shieldPicture(22);
 			shield->setPosition(back->getPosition() + CCPoint { -14, 4 });
 			m_content->addChild(shield, 3);
+			if (now.skill(rules::Skill::WeakerShields)) {
+				// How close the shield is to breaking.
+				auto hits = addText(m_content, fmt::format("{}/{}", now.shieldHits[i], rules::SHIELD_HITS), "bigFont.fnt", shield->getPosition() - CCPoint { 0, 17 }, 24, .3f);
+				hits->setZOrder(3);
+				hits->setColor({ 150, 205, 255 });
+			}
 		}
 		if (now.isWeak(i) && now.health[i] > 0) {
 			auto weak = weakPicture(17);
@@ -575,7 +592,7 @@ void BattleLayer::attack(int monster) {
 	int slot = m_chosen;
 	int level = battle::current().level;
 	auto turn = battle::attack(slot, monster);
-	if (turn.hits.empty()) return;
+	if (!turn.happened()) return;
 	m_busy = true;
 	m_chosen = -1;
 
@@ -586,6 +603,19 @@ void BattleLayer::attack(int monster) {
 	};
 	// Wait a bit longer after beating a monster, so you can read what you got.
 	auto wait = [](const rules::Hit& hit) { return hit.score > 0 ? 1.25f : .85f; };
+	for (auto& hit : turn.overkill) {
+		later(time, [this, hit, free = turn.hits.empty()] {
+			auto winSize = CCDirector::get()->getWinSize();
+			auto words = addText(
+				m_content, free ? "Overkill! You keep your attack!" : "Overkill!", "goldFont.fnt", { winSize.width / 2, winSize.height / 2 + 84 }, 280, .8f
+			);
+			words->setZOrder(12);
+			words->runAction(CCFadeOut::create(free ? 1.2f : .8f));
+			playSound("explode_11.ogg");
+			this->showDamage(hit, OVERKILL);
+		});
+		time += wait(hit);
+	}
 	for (size_t i = 0; i < turn.hits.size(); i++) {
 		later(time, [this, slot, hit = turn.hits[i], again = i > 0] { this->showHit(slot, hit, again); });
 		time += wait(turn.hits[i]);
@@ -647,6 +677,11 @@ void BattleLayer::showHit(int slot, rules::Hit hit, bool again) {
 		CCEaseIn::create(CCMoveTo::create(.3f, target), 2),
 		CallFuncExt::create([this, hit, target, flying] {
 			flying->setVisible(false);
+			if (hit.broke && hit.left > 0) {
+				auto words = addText(m_content, "Shield broken!", "goldFont.fnt", target + CCPoint { 0, 62 }, 140, .6f);
+				words->setZOrder(12);
+				words->runAction(CCFadeOut::create(.8f));
+			}
 			if (hit.blocked) {
 				playSound("playSound_01.ogg");
 				auto shield = shieldPicture(56);

@@ -24,8 +24,9 @@ struct SkillInfo {
 	const char* about;
 	float angle, distance; // from the middle
 	int before = -1;       // the one you need first
+	int also = -1;         // and this one, if it's in between two
 };
-// The first 3 make a triangle, and the others go straight out from its corners.
+// The first 3 make a triangle, the next 6 go straight out from its corners, and the last 3 are in between those.
 static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
 	{ Skill::Damage, "+10% Damage", "Your fighters do <cg>10%</c> more damage.", 90, 75 },
 	{ Skill::Prize, "+10% Win Prize", "You get <cg>10%</c> more Pack Score for beating a battle level.", -30, 75 },
@@ -35,7 +36,10 @@ static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
 	{ Skill::Shields, "Fewer Shields", "New monsters have a <cg>7.5%</c> chance of a shield instead of <cr>15%</c>.", 210, 165, 2 },
 	{ Skill::MoreCritical, "+5% Critical Chance", "Critical hits happen <cg>5%</c> more often.", 90, 255, 3 },
 	{ Skill::Weakness, "Weakened Monsters", "New monsters have a <cg>+10%</c> chance to be <cp>weak</c>. Weak monsters take <cg>33%</c> more damage, and their shields work <cg>5%</c> less often.", 210, 255, 5 },
-	{ Skill::MonsterPrize, "+2x Monster Prize", "Every monster you beat gives <cg>+2x its level</c> more Pack Score.", -30, 255, 4 }
+	{ Skill::MonsterPrize, "+2x Monster Prize", "Every monster you beat gives <cg>+2x its level</c> more Pack Score.", -30, 255, 4 },
+	{ Skill::WeakerShields, "Weaker Shields", "<cg>9 hits</c> or <cg>3 critical hits</c> break a monster's <cb>shield</c>. Blocked hits count too!", 150, 145, 3, 5 },
+	{ Skill::SkilledMethods, "Skilled Methods", "You get extra Skill Points every <cy>25 battle levels</c>: <cg>1</c> at level 25, <cg>2</c> at level 50, <cg>3</c> at level 75 and so on. You also get the ones from levels you already beat!", -90, 145, 5, 4 },
+	{ Skill::Overkill, "Overkill", "If an attack does more damage than a monster needs, the <cg>extra damage</c> hits a <cy>random monster</c> in the next level. Shields can't block it!", 30, 145, 4, 3 }
 }};
 
 static CCPoint point(const SkillInfo& info) {
@@ -86,6 +90,17 @@ static CCNode* skillPicture(Skill skill) {
 		if (skill == Skill::MonsterPrize) addWords("+2", { 9, -9 }, .45f);
 		return box;
 	}
+	if (skill == Skill::WeakerShields) {
+		// A shield with a crack in it.
+		auto shield = shieldPicture(28);
+		shield->setPosition({ 0, 0 });
+		box->addChild(shield);
+		auto crack = CCDrawNode::create();
+		const CCPoint corners[] = { { 2, 14 }, { -3, 6 }, { 3, 0 }, { -3, -6 }, { 0, -14 } };
+		for (int i = 0; i < 4; i++) crack->drawSegment(corners[i], corners[i + 1], 1, { .05f, .06f, .1f, 1 });
+		box->addChild(crack, 1);
+		return box;
+	}
 	if (skill == Skill::Shields) {
 		auto shield = shieldPicture(28);
 		shield->setPosition({ 0, 0 });
@@ -118,6 +133,29 @@ static CCNode* skillPicture(Skill skill) {
 		addCircle(shapes, { 0, 0 }, 30, yellow);
 		addWords(skill == Skill::Critical ? "!" : "+", { 0, 0 }, .55f);
 	}
+	else if (skill == Skill::SkilledMethods) {
+		// A blue star.
+		ccColor4F blue = { .3f, .75f, 1, 1 };
+		for (int i = 0; i < 5; i++) {
+			auto around = [&](float turn, float distance) {
+				float angle = (i + turn) * 2 * M_PI / 5 + M_PI / 2;
+				return CCPoint { std::cos(angle) * distance, std::sin(angle) * distance };
+			};
+			addShape(shapes, { { 0, 0 }, around(-.5f, 25), around(0, 54), around(.5f, 25) }, blue);
+		}
+		addWords("+", { 0, 0 }, .55f);
+	}
+	else if (skill == Skill::Overkill) {
+		// A skull.
+		ccColor4F bone = { .93f, .9f, 1, 1 };
+		ccColor4F hole = { .45f, .12f, .6f, 1 };
+		addCircle(shapes, { 0, 10 }, 38, bone);
+		addShape(shapes, { { -21, -44 }, { 21, -44 }, { 21, -10 }, { -21, -10 } }, bone);
+		addCircle(shapes, { -15, 6 }, 11, hole);
+		addCircle(shapes, { 15, 6 }, 11, hole);
+		addShape(shapes, { { -5, -16 }, { 5, -16 }, { 0, -6 } }, hole);
+		for (float x : { -9.f, 5.f }) addShape(shapes, { { x, -44 }, { x + 4, -44 }, { x + 4, -28 }, { x, -28 } }, hole);
+	}
 	else {
 		// A heart with a minus on it.
 		ccColor4F pink = { 1, .3f, .5f, 1 };
@@ -146,8 +184,8 @@ bool SkillLayer::init() {
 
 	m_map = CCNode::create();
 	// This fits the whole tree on the screen.
-	m_map->setScale(.58f);
-	m_map->setPosition({ winSize.width / 2, winSize.height / 2 - 40 });
+	m_map->setScale(.55f);
+	m_map->setPosition({ winSize.width / 2, winSize.height / 2 - 29 });
 	this->addChild(m_map);
 
 	auto title = CCLabelBMFont::create("Skill Tree", "goldFont.fnt");
@@ -177,11 +215,11 @@ bool SkillLayer::init() {
 	auto info = CCMenuItemExt::createSpriteExtra(infoPicture, [](auto) {
 		FLAlertLayer::create(nullptr, "Skill Tree", fmt::format(
 			"You get Skill Points every <cy>{} battle levels</c>: <cg>1</c> at level {}, <cg>2</c> at level {}, <cg>3</c> at level {} and so on.\n"
-			"Each skill costs <cg>1</c>. You can buy the inside and outside ones <cy>{} times</c>, and the middle ones <cy>once</c>.\n"
+			"Most skills cost <cg>1</c>. The 3 in between the others cost <cg>{}</c>, and you need the skills on both sides first.\n"
 			"Resetting your battle doesn't take your skills away, but you can't get the same points again.\n"
 			"Every <cy>{} battle levels</c> also gives you <cg>x2 Pack Score</c> forever, for everything except battles and selling.\n"
 			"Your highest level beaten: <cy>{}</c>",
-			rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT * 2, rules::LEVELS_PER_POINT * 3, rules::SKILL_MAX, rules::LEVELS_PER_DOUBLE, battle::current().best
+			rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT, rules::LEVELS_PER_POINT * 2, rules::LEVELS_PER_POINT * 3, rules::BIG_COST, rules::LEVELS_PER_DOUBLE, battle::current().best
 		), "OK", nullptr, 360)->show();
 	});
 	info->setPosition({ winSize.width - 22, winSize.height - 40 });
@@ -227,7 +265,9 @@ void SkillLayer::drawMap() {
 	for (int i = 0; i < 3; i++) lines->drawSegment(point(SKILLS[i]), point(SKILLS[(i + 1) % 3]), .8f, LINE);
 	for (auto& info : SKILLS) {
 		if (info.before == -1) continue;
-		lines->drawSegment(point(SKILLS[info.before]), point(info), .8f, rules::isUnlocked(now, info.skill) ? LINE : LOCKED);
+		for (int from : { info.before, info.also }) {
+			if (from != -1) lines->drawSegment(point(SKILLS[from]), point(info), .8f, rules::isUnlocked(now, info.skill) ? LINE : LOCKED);
+		}
 	}
 
 	auto dark = ccColor4F { BACKGROUND.r / 255.f, BACKGROUND.g / 255.f, BACKGROUND.b / 255.f, 1 };
@@ -254,21 +294,23 @@ void SkillLayer::drawMap() {
 			m_map->addChild(lock, 4);
 		}
 
-		// The words go under each one, or next to it if there's a line going up.
-		bool beside = info.skill == Skill::Critical || info.skill == Skill::MoreCritical;
+		// The words go under each one, or next to it if there's a line in the way.
+		bool left = info.skill == Skill::WeakerShields;
+		bool beside = left || info.skill == Skill::Critical || info.skill == Skill::MoreCritical || info.skill == Skill::Overkill;
+		float side = left ? -1 : 1;
 		float edge = SKILL_SIZE / 2;
 		auto count = CCLabelBMFont::create(
 			full && bought < most ? "MAX" : fmt::format("{}/{}", bought, most).c_str(), "bigFont.fnt"
 		);
 		count->setScale(.4f);
-		if (beside) count->setAnchorPoint({ 0, .5f });
-		count->setPosition(point(info) + (beside ? CCPoint { edge + 8, 8 } : CCPoint { 0, -edge - 12 }));
+		if (beside) count->setAnchorPoint({ left ? 1.f : 0.f, .5f });
+		count->setPosition(point(info) + (beside ? CCPoint { side * (edge + 8), 8 } : CCPoint { 0, -edge - 12 }));
 		if (full) count->setColor({ 120, 255, 120 });
 		m_map->addChild(count, 2);
 		auto name = CCLabelBMFont::create(info.name, "bigFont.fnt");
 		name->setScale(.32f);
-		if (beside) name->setAnchorPoint({ 0, .5f });
-		name->setPosition(point(info) + (beside ? CCPoint { edge + 8, -7 } : CCPoint { 0, -edge - 25 }));
+		if (beside) name->setAnchorPoint({ left ? 1.f : 0.f, .5f });
+		name->setPosition(point(info) + (beside ? CCPoint { side * (edge + 8), -7 } : CCPoint { 0, -edge - 25 }));
 		m_map->addChild(name, 2);
 	}
 }
@@ -344,19 +386,22 @@ void SkillLayer::update(float) {
 }
 
 void SkillLayer::askRespec() {
-	int used = 0;
-	for (int times : battle::current().skills) used += times;
-	if (used == 0) {
+	if (battle::current().usedPoints() == 0) {
 		Notification::create("You haven't bought any skills yet!", NotificationIcon::Info)->show();
 		return;
 	}
-	auto points = fmt::format("{} Skill Point{}", used, used == 1 ? "" : "s");
+	// Skilled Methods goes away too, so its extra points do as well until you buy it again.
+	auto after = battle::current();
+	rules::respec(after);
+	int left = after.skillPoints();
+	auto points = fmt::format("{} Skill Point{}", left, left == 1 ? "" : "s");
 	createQuickPopup("Respec?", fmt::format(
-		"This <cr>takes away</c> all your skills, but you get your <cg>{}</c> back to use again.", points
+		"This <cr>takes away</c> all your skills, and then you have <cg>{}</c> to use again.{}", points,
+		battle::current().skill(Skill::SkilledMethods) ? "\nThe extra points from <cy>Skilled Methods</c> come back when you buy it again." : ""
 	), "Cancel", "Respec", [self = Ref(this), points](auto, bool yes) {
 		if (!yes || !rules::respec(battle::current())) return;
 		battle::save();
-		packs::news(fmt::format("You got {} back!", points), NotificationIcon::Success);
+		packs::news(fmt::format("You have {} to use!", points), NotificationIcon::Success);
 		self->drawMap();
 	});
 }
@@ -368,7 +413,12 @@ void SkillLayer::clickSkill(int index) {
 	auto about = fmt::format("{}\nYou have <cy>{}/{}</c>.", info.about, bought, rules::skillMax(info.skill));
 
 	if (!rules::isUnlocked(now, info.skill)) {
-		about += fmt::format("\nIt's <cr>locked</c>! Buy <cy>{}</c> first.", SKILLS[info.before].name);
+		std::string needed;
+		for (int from : { info.before, info.also }) {
+			if (from == -1 || now.skill(SKILLS[from].skill) > 0) continue;
+			needed += fmt::format("{}<cy>{}</c>", needed.empty() ? "" : " and ", SKILLS[from].name);
+		}
+		about += fmt::format("\nIt's <cr>locked</c>! Buy {} first.", needed);
 		FLAlertLayer::create(info.name, about, "OK")->show();
 		return;
 	}
@@ -378,15 +428,21 @@ void SkillLayer::clickSkill(int index) {
 		FLAlertLayer::create(info.name, about, "OK")->show();
 		return;
 	}
-	if (now.skillPoints() < 1) {
-		int next = (now.best / rules::LEVELS_PER_POINT + 1) * rules::LEVELS_PER_POINT;
-		about += fmt::format("\nYou don't have any Skill Points. Beat <cy>battle level {}</c> to get {}!", next, next / rules::LEVELS_PER_POINT);
+	int cost = rules::skillCost(info.skill);
+	auto price = fmt::format("{} Skill Point{}", cost, cost == 1 ? "" : "s");
+	if (now.skillPoints() < cost) {
+		int next = now.best + 1;
+		while (now.pointsAt(next) == 0) next++;
+		about += fmt::format("\nIt costs <cr>{}</c>, and you have {}. Beat <cy>battle level {}</c> to get {}!", price, now.skillPoints(), next, now.pointsAt(next));
 		FLAlertLayer::create(info.name, about, "OK")->show();
 		return;
 	}
-	createQuickPopup(info.name, about + "\nBuy it for <cg>1 Skill Point</c>?", "Cancel", "Buy", [self = Ref(this), skill = info.skill](auto, bool yes) {
+	createQuickPopup(info.name, about + fmt::format("\nBuy it for <cg>{}</c>?", price), "Cancel", "Buy", [self = Ref(this), skill = info.skill, cost](auto, bool yes) {
+		int before = battle::current().skillPoints();
 		if (!yes || !rules::buy(battle::current(), skill)) return;
 		battle::save();
+		int extra = battle::current().skillPoints() - before + cost;
+		if (extra > 0) packs::news(fmt::format("Skilled Methods gave you {} Skill Point{}!", extra, extra == 1 ? "" : "s"), NotificationIcon::Success);
 		FMODAudioEngine::sharedEngine()->playEffect("achievement_01.ogg");
 		self->drawMap();
 	});
