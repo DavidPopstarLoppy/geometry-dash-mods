@@ -64,6 +64,10 @@ double Battle::attackTimes() const {
 	return std::pow(BUFF, attackBuffs) * (1 + skill(Skill::Damage) * DAMAGE_SKILL) * expAttack();
 }
 
+double Battle::warmUpTimes() const {
+	return skill(Skill::WarmUp) ? 1 + std::min(levelAttacks * WARM_UP, WARM_UP_MAX) : 1;
+}
+
 double Battle::reward() const {
 	return tidy(level * SCORE_PER_LEVEL * std::pow(BUFF, scoreBuffs) * prizeTimes() * bossTimes());
 }
@@ -123,12 +127,18 @@ void rules::start(Battle& battle) {
 	battle.health = battle.fullHealth();
 	battle.shields.assign(battle.health.size(), false);
 	battle.weak.assign(battle.health.size(), false);
+	battle.gold.assign(battle.health.size(), false);
 	battle.shieldHits.assign(battle.health.size(), 0);
+	battle.levelAttacks = 0;
 	if (battle.level > SHIELDS_AFTER) {
 		for (size_t i = 0; i < battle.shields.size(); i++) battle.shields[i] = roll() < battle.shieldChance();
 	}
-	if (battle.weakChance() <= 0) return;
-	for (size_t i = 0; i < battle.weak.size(); i++) battle.weak[i] = roll() < battle.weakChance();
+	if (battle.weakChance() > 0) {
+		for (size_t i = 0; i < battle.weak.size(); i++) battle.weak[i] = roll() < battle.weakChance();
+	}
+	if (battle.skill(Skill::Treasure)) {
+		for (size_t i = 0; i < battle.gold.size(); i++) battle.gold[i] = roll() < GOLD_CHANCE;
+	}
 }
 
 static bool allBeaten(const Battle& battle) {
@@ -147,9 +157,11 @@ static rules::Hit strike(Battle& battle, int monster, double damage) {
 	hit.blocked = battle.shields[monster] && rules::roll() < rules::BLOCK_CHANCE - (weak ? rules::WEAK_SHIELD : 0);
 	hit.critical = !hit.blocked && battle.skill(rules::Skill::Critical) && rules::roll() < battle.criticalChance();
 	if (!hit.blocked) hit.damage = tidy(
-		damage * battle.attackTimes() * (hit.boosted ? rules::RED_TIMES : 1) * (hit.critical ? battle.criticalTimes() : 1)
-			* (weak ? rules::WEAK_TIMES : 1)
+		damage * battle.attackTimes() * (hit.boosted ? battle.redTimes() : 1) * (hit.critical ? battle.criticalTimes() : 1)
+			* (weak ? battle.weakTimes() : 1) * battle.slayerTimes() * battle.warmUpTimes()
 	);
+	battle.levelAttacks++;
+	if (battle.skill(rules::Skill::PricedAttacks)) hit.paid = tidy(hit.damage / rules::DAMAGE_PER_SCORE);
 	// Any damage the monster didn't need goes to the next level.
 	if (battle.skill(rules::Skill::Overkill)) battle.nextOverkill += std::max(tidy(hit.damage - battle.health[monster]), 0.0);
 	hurt(battle, monster, hit.damage);
@@ -162,6 +174,16 @@ static rules::Hit strike(Battle& battle, int monster, double damage) {
 		if (battle.shieldHits[monster] >= rules::SHIELD_HITS) {
 			battle.shields[monster] = false;
 			hit.broke = true;
+		}
+	}
+	if (hit.broke && battle.skill(rules::Skill::ShieldExplosion)) {
+		// Nothing makes this stronger or blocks it: it's always the same part of their full HP.
+		auto full = battle.fullHealth();
+		for (int i = 0; i < static_cast<int>(std::min(full.size(), battle.health.size())); i++) {
+			if (i == monster || battle.health[i] <= 0) continue;
+			double damage = std::max(tidy(full[i] * rules::EXPLOSION), .001);
+			hurt(battle, i, damage);
+			hit.explosion.push_back({ i, damage, battle.health[i] });
 		}
 	}
 	return hit;
@@ -180,8 +202,9 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		std::vector<int> alive;
 		for (int i = 0; i < static_cast<int>(battle.health.size()); i++) if (battle.health[i] > 0) alive.push_back(i);
 		int target = alive[std::min(static_cast<size_t>(roll() * alive.size()), alive.size() - 1)];
-		hurt(battle, target, battle.overkill);
-		turn.overkill.push_back({ target, battle.overkill, battle.health[target] });
+		double damage = tidy(battle.overkill * battle.overkillTimes());
+		hurt(battle, target, damage);
+		turn.overkill.push_back({ target, damage, battle.health[target] });
 		battle.overkill = 0;
 	}
 
@@ -196,16 +219,16 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.turnAttacks++;
 		strikeNext();
 		// The Green Gem attacks again for free.
-		if (battle.has(Gem::Green) && !allBeaten(battle) && roll() < GREEN_CHANCE) strikeNext();
+		if (battle.has(Gem::Green) && !allBeaten(battle) && roll() < battle.greenChance()) strikeNext();
 	}
 
 	// The end of the turn, when the Blue Gem hits every monster. Shields can't block this.
 	if (battle.turnAttacks >= teamCount) {
-		double blast = tidy(battle.turnDamage * BLUE_PART);
+		double blast = tidy(battle.turnDamage * battle.bluePart());
 		if (battle.has(Gem::Blue) && blast > 0) {
 			for (int i = 0; i < static_cast<int>(battle.health.size()); i++) {
 				if (battle.health[i] <= 0) continue;
-				double damage = tidy(blast * (battle.isWeak(i) ? WEAK_TIMES : 1));
+				double damage = tidy(blast * (battle.isWeak(i) ? battle.weakTimes() : 1));
 				hurt(battle, i, damage);
 				turn.blast.push_back({ i, damage, battle.health[i] });
 			}
@@ -215,8 +238,14 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.turnNumber = 1 - battle.turnNumber;
 	}
 
+	auto reward = [&](Hit& hit) {
+		if (hit.left <= 0) hit.score = tidy(battle.monsterReward() * (battle.isGold(hit.monster) ? GOLD_TIMES : 1));
+	};
 	for (auto hits : { &turn.overkill, &turn.hits, &turn.blast }) {
-		for (auto& hit : *hits) if (hit.left <= 0) hit.score = battle.monsterReward();
+		for (auto& hit : *hits) {
+			reward(hit);
+			for (auto& other : hit.explosion) reward(other);
+		}
 	}
 
 	if (!allBeaten(battle)) return turn;
@@ -237,6 +266,7 @@ rules::Turn rules::attack(Battle& battle, int fighter, int monster, double damag
 		battle.health.clear();
 		battle.shields.clear();
 		battle.weak.clear();
+		battle.gold.clear();
 		battle.shieldHits.clear();
 	}
 	else start(battle);
@@ -272,13 +302,19 @@ bool rules::pick(Battle& battle, Buff buff) {
 }
 
 int rules::skillMax(Skill skill) {
-	bool once = skill == Skill::Critical || skill == Skill::OtherScore || skill == Skill::Shields || skillCost(skill) > 1;
-	return once ? 1 : SKILL_MAX;
+	switch (skill) {
+		case Skill::Damage: case Skill::Prize: case Skill::Health:
+		case Skill::MoreCritical: case Skill::Weakness: case Skill::MonsterPrize: return SKILL_MAX;
+		default: return 1;
+	}
 }
 
 int rules::skillCost(Skill skill) {
-	bool big = skill == Skill::WeakerShields || skill == Skill::SkilledMethods || skill == Skill::Overkill;
-	return big ? BIG_COST : 1;
+	switch (skill) {
+		case Skill::WeakerShields: case Skill::SkilledMethods: case Skill::Overkill:
+		case Skill::GemPower: case Skill::Bloodshot: case Skill::PricedAttacks: return BIG_COST;
+		default: return 1;
+	}
 }
 
 bool rules::isUnlocked(const Battle& battle, Skill skill) {
@@ -294,10 +330,16 @@ bool rules::isUnlocked(const Battle& battle, Skill skill) {
 		case Skill::MoreCritical: return has(Skill::Critical);
 		case Skill::Weakness: return has(Skill::Shields);
 		case Skill::MonsterPrize: return has(Skill::OtherScore);
-		// These 3 are in between two others, so they need both.
+		case Skill::WarmUp: case Skill::BossSlayer: return has(Skill::Critical);
+		case Skill::SuperWeak: case Skill::ShieldExplosion: return has(Skill::Shields);
+		case Skill::BossBounty: case Skill::Treasure: return has(Skill::OtherScore);
+		// These 6 are in between two others, so they need both.
 		case Skill::WeakerShields: return has(Skill::Critical) && has(Skill::Shields);
 		case Skill::SkilledMethods: return has(Skill::Shields) && has(Skill::OtherScore);
 		case Skill::Overkill: return has(Skill::OtherScore) && has(Skill::Critical);
+		case Skill::GemPower: return has(Skill::MoreCritical) && has(Skill::MonsterPrize);
+		case Skill::Bloodshot: return has(Skill::MoreCritical) && has(Skill::Weakness);
+		case Skill::PricedAttacks: return has(Skill::Weakness) && has(Skill::MonsterPrize);
 		default: return true;
 	}
 }

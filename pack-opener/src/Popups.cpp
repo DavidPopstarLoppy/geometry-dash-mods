@@ -246,7 +246,8 @@ bool InfoPopup::init() {
 		{ fmt::format("Sell plants for ${}", bonus::DOLLARS_PER_SCORE), "+1" },
 		{ fmt::format("Get {} Mana Orbs", bonus::ORBS_PER_SCORE), "+1" },
 		{ "Beat a Battle monster", fmt::format("+{} x its level", rules::MONSTER_PER_LEVEL) },
-		{ fmt::format("Win a Battle level (x{} for bosses)", rules::BOSS_SCORE), fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
+		{ fmt::format("Win a Battle level (x{} for bosses)", battle::current().bossBonus()), fmt::format("+{} x its level", rules::SCORE_PER_LEVEL) },
+		{ fmt::format("Do {} damage with the Priced Attacks skill", rules::DAMAGE_PER_SCORE), "+1 (no bonuses)" },
 		{ "Sell things in your Collection", fmt::format("+{} to +{}", packs::text(packs::sellPrice({ 0, 0 })), packs::text(packs::sellPrice({ 0, static_cast<int>(packs::all()[0].items.size()) - 1, packs::BEST_KIND }))) },
 		{ "Each different collectable (not for selling)", fmt::format("+{}x bonus", packs::text(bonus::PER_COLLECTABLE)) },
 		{ fmt::format("Every {} Battle levels (not for battles or selling)", rules::LEVELS_PER_DOUBLE), "x2 forever" },
@@ -268,7 +269,7 @@ bool InfoPopup::init() {
 		right->setPosition({ 378, y });
 		right->setColor({ 120, 255, 120 });
 		m_mainLayer->addChild(right);
-		y -= 9.5f;
+		y -= 9.1f;
 	}
 
 	auto note = CCLabelBMFont::create("Levels only count the first time you beat them!", "goldFont.fnt");

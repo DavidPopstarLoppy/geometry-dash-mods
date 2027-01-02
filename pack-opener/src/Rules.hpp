@@ -45,10 +45,24 @@ namespace rules {
 	constexpr double WEAK_SHIELD = .05;     // taken off the chance that its shield blocks
 	constexpr int MONSTER_SKILL = 2;        // added to MONSTER_PER_LEVEL
 
-	constexpr int BIG_COST = 2;             // Skill Points for the 3 skills in between the others
+	constexpr int BIG_COST = 2;             // Skill Points for the 6 skills in between the others
 	constexpr int SHIELD_HITS = 9;          // normal hits to break a shield with Weaker Shields
 	constexpr int CRITICAL_HITS = 3;        // a critical hit counts as this many, so 3 of them break it
 	constexpr int LEVELS_PER_EXTRA = 25;    // Skilled Methods: level 25 gives 1 more Skill Point, 50 gives 2, 75 gives 3...
+
+	constexpr double WARM_UP = .05;         // each attack in a level does this much more than the one before
+	constexpr double WARM_UP_MAX = .5;      // up to +50%
+	constexpr double BOSS_DAMAGE = 1.25;    // Boss Slayer
+	constexpr double SUPER_WEAK = 1.5;      // instead of WEAK_TIMES
+	constexpr double EXPLOSION = .1;        // the part of everyone else's full HP that Shield Explosion takes
+	constexpr double BOSS_BOUNTY = 2.5;     // instead of BOSS_SCORE
+	constexpr double GOLD_CHANCE = .1;      // Treasure Monsters
+	constexpr double GOLD_TIMES = 2.5;      // times more Pack Score for beating a gold monster
+	constexpr double POWER_RED = 1.75;      // Gem Power, instead of RED_TIMES, BLUE_PART and GREEN_CHANCE
+	constexpr double POWER_BLUE = .35;
+	constexpr double POWER_GREEN = .35;
+	constexpr double BLOODSHOT = 2.5;       // times more overkill damage
+	constexpr double DAMAGE_PER_SCORE = 250; // Priced Attacks: damage for 1 Pack Score
 
 	// TRY THIS: change what Battle EXP does! Level 1 gives 1 EXP, level 2 gives 2, level 3 gives 3...
 	constexpr double EXP_BONUS = .01;     // how much each of the first three adds
@@ -59,8 +73,9 @@ namespace rules {
 	constexpr int EXP_PRIZE = 1000;       // the Pack Score in it. No bonuses change this
 
 	// New ones go at the end, because they're saved by their number.
-	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize, WeakerShields, SkilledMethods, Overkill };
-	constexpr int SKILL_COUNT = 12;
+	enum class Skill { Damage, Prize, Health, Critical, OtherScore, Shields, MoreCritical, Weakness, MonsterPrize, WeakerShields, SkilledMethods, Overkill,
+		WarmUp, BossSlayer, SuperWeak, ShieldExplosion, BossBounty, Treasure, GemPower, Bloodshot, PricedAttacks };
+	constexpr int SKILL_COUNT = 21;
 	using Skills = std::array<int, SKILL_COUNT>; // how many times you've bought each one
 	int skillMax(Skill skill); // how many times you can buy it
 	int skillCost(Skill skill); // how many Skill Points it costs
@@ -94,6 +109,8 @@ namespace rules {
 		std::vector<double> health; // what each monster has left
 		std::vector<bool> shields;  // which monsters have a shield
 		std::vector<bool> weak;     // which monsters are weak
+		std::vector<bool> gold;     // which monsters are gold, from Treasure Monsters
+		int levelAttacks = 0;       // for Warm Up: how many attacks there have been in this level
 		std::vector<int> shieldHits; // for Weaker Shields: how many hits each shield has taken
 		double overkill = 0;        // hits a random monster on your first attack in this level
 		double nextOverkill = 0;    // what you've got so far for the next level
@@ -128,13 +145,23 @@ namespace rules {
 		double weakChance() const { return skill(Skill::Weakness) * WEAK_SKILL; }
 		bool isWeak(int monster) const { return monster < static_cast<int>(weak.size()) && weak[monster]; }
 
+		bool isGold(int monster) const { return monster < static_cast<int>(gold.size()) && gold[monster]; }
+		double weakTimes() const { return skill(Skill::SuperWeak) ? SUPER_WEAK : WEAK_TIMES; }
+		double warmUpTimes() const; // like 1.15, and it grows with every attack
+		double slayerTimes() const { return isBoss() && skill(Skill::BossSlayer) ? BOSS_DAMAGE : 1; }
+		double overkillTimes() const { return skill(Skill::Bloodshot) ? BLOODSHOT : 1; }
+		double redTimes() const { return skill(Skill::GemPower) ? POWER_RED : RED_TIMES; }
+		double bluePart() const { return skill(Skill::GemPower) ? POWER_BLUE : BLUE_PART; }
+		double greenChance() const { return skill(Skill::GemPower) ? POWER_GREEN : GREEN_CHANCE; }
+
 		std::vector<double> fullHealth() const;
 		double healthTimes() const; // like 0.8, from the health buffs
 		bool healthIsMax() const { return healthTimes() <= LOWEST_HEALTH; }
 		double attackTimes() const; // like 1.25, from the attack buffs, skills and EXP
-		double bossTimes() const { return isBoss() ? BOSS_SCORE : 1; }
+		double bossBonus() const { return skill(Skill::BossBounty) ? BOSS_BOUNTY : BOSS_SCORE; }
+		double bossTimes() const { return isBoss() ? bossBonus() : 1; }
 		double reward() const;      // Pack Score for beating this level
-		double monsterReward() const; // and for each monster
+		double monsterReward() const; // and for each monster that isn't gold
 		bool isBoss() const { return level % 10 == 0; }
 		bool has(Gem gem) const;     // true if it's equipped
 		bool owns(Gem gem) const;
@@ -152,6 +179,8 @@ namespace rules {
 		bool critical = false;
 		double score = 0;     // the Pack Score you get if this beat the monster
 		bool broke = false;   // it broke the shield
+		double paid = 0;      // Pack Score from Priced Attacks. Nothing multiplies this
+		std::vector<Hit> explosion; // what the Shield Explosion did to everyone else
 	};
 
 	struct Turn {
