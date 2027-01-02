@@ -51,7 +51,7 @@ namespace rules {
 	constexpr int LEVELS_PER_EXTRA = 25;    // Skilled Methods: level 25 gives 1 more Skill Point, 50 gives 2, 75 gives 3...
 
 	constexpr double WARM_UP = .05;         // each attack in a level does this much more than the one before
-	constexpr double WARM_UP_MAX = .5;      // up to +50%
+	constexpr double WARM_UP_MAX = 1;       // up to +100%, so x2
 	constexpr double BOSS_DAMAGE = 1.25;    // Boss Slayer
 	constexpr double SUPER_WEAK = 1.5;      // instead of WEAK_TIMES
 	constexpr double EXPLOSION = .1;        // the part of everyone else's full HP that Shield Explosion takes
