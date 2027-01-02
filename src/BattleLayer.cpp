@@ -43,14 +43,14 @@ static CCPoint monsterPosition(int monster, int count) {
 }
 
 // The game's own monster object, made of two jaws and an eye.
-static CCNode* monsterPicture(bool boss) {
+static CCNode* monsterPicture(bool boss, bool gold) {
 	float scale = boss ? 1.75f : 1.15f;
 	auto body = CCNode::create();
 	body->setContentSize({ 76, 64 });
 	body->setAnchorPoint({ .5f, .5f });
 	body->setScale(scale);
 
-	auto color = boss ? ccColor3B { 95, 0, 15 } : ccColor3B { 0, 0, 0 };
+	auto color = gold ? ccColor3B { 215, 160, 20 } : boss ? ccColor3B { 95, 0, 15 } : ccColor3B { 0, 0, 0 };
 	auto jaw = [&](const char* name, CCPoint position, float move) {
 		auto sprite = CCSprite::createWithSpriteFrameName(name);
 		if (!sprite) return static_cast<CCSprite*>(nullptr);
@@ -206,18 +206,19 @@ void BattleLayer::refresh() {
 	addBuff("Monster HP", now.healthTimes(), { 255, 150, 220 });
 	addBuff("Pack Score", std::pow(rules::BUFF, now.scoreBuffs), { 255, 230, 110 });
 	addBuff("Win prize", now.prizeTimes(), { 255, 200, 80 });
-	addBuff("Attack", now.attackTimes(), { 130, 220, 255 });
+	addBuff("Attack", now.attackTimes() * now.slayerTimes(), { 130, 220, 255 });
+	addBuff("Warm Up", now.warmUpTimes(), { 255, 150, 60 });
 	addBuff("Same pack", battle::teamBonus(), { 120, 255, 120 });
 	if (now.overkill > 0 || now.nextOverkill > 0) {
 		// The overkill that's ready to hit, or what you've got so far for the next level.
-		auto words = now.overkill > 0 ? fmt::format("Overkill ready: {}", battle::bigText(now.overkill))
-			: fmt::format("Next overkill: {}", battle::bigText(now.nextOverkill));
+		auto words = now.overkill > 0 ? fmt::format("Overkill ready: {}", battle::bigText(now.overkill * now.overkillTimes()))
+			: fmt::format("Next overkill: {}", battle::bigText(now.nextOverkill * now.overkillTimes()));
 		auto label = addText(m_content, words, "bigFont.fnt", { 8, y }, buffWidth, .35f);
 		label->setAnchorPoint({ 0, .5f });
 		label->setColor(OVERKILL);
 		y += 14;
 	}
-	if (now.isBoosted()) addBuff("This turn", rules::RED_TIMES, gemColor(rules::Gem::Red));
+	if (now.isBoosted()) addBuff("This turn", now.redTimes(), gemColor(rules::Gem::Red));
 	if (now.has(rules::Gem::Red) || now.has(rules::Gem::Blue)) {
 		// How far through the turn you are, and its damage if you have the Blue Gem.
 		auto words = fmt::format("Turn {}/{}", now.turnAttacks, battle::teamCount());
@@ -238,7 +239,7 @@ void BattleLayer::drawMonsters() {
 		monster.full = full[i];
 		float bottom = now.isBoss() ? 68 : 50;
 
-		auto body = monsterPicture(now.isBoss());
+		auto body = monsterPicture(now.isBoss(), now.isGold(i));
 		auto button = CCMenuItemExt::createSpriteExtra(body, [this, i](auto) { this->attack(i); });
 		button->setPosition(position);
 		m_menu->addChild(button);
@@ -267,6 +268,10 @@ void BattleLayer::drawMonsters() {
 			auto weak = weakPicture(17);
 			weak->setPosition(back->getPosition() + CCPoint { BAR_WIDTH + 13, 4 });
 			m_content->addChild(weak, 3);
+		}
+
+		if (now.isGold(i) && now.health[i] > 0) {
+			addText(m_content, fmt::format("Gold! x{} prize", packs::text(rules::GOLD_TIMES)), "goldFont.fnt", position + CCPoint { 0, now.isBoss() ? 66.f : 47.f }, 110, .45f);
 		}
 
 		m_monsters.push_back(monster);
@@ -504,7 +509,7 @@ void BattleLayer::drawTeam() {
 			auto icon = packs::itemIcon(*thing, 36);
 			icon->setPosition({ 40, 46 });
 			card->addChild(icon);
-			double damage = battle::damage(slot) * battle::current().attackTimes();
+			double damage = battle::damage(slot) * battle::current().attackTimes() * battle::current().slayerTimes() * battle::current().warmUpTimes();
 			addText(card, fmt::format("{} Attack", battle::bigText(damage)), "bigFont.fnt", { 40, 20 }, 70, .35f);
 			if (int id = battle::trainedFighter(slot)) {
 				auto trained = addText(
@@ -619,6 +624,21 @@ void BattleLayer::attack(int monster) {
 	for (size_t i = 0; i < turn.hits.size(); i++) {
 		later(time, [this, slot, hit = turn.hits[i], again = i > 0] { this->showHit(slot, hit, again); });
 		time += wait(turn.hits[i]);
+		auto& explosion = turn.hits[i].explosion;
+		if (explosion.empty()) continue;
+		later(time, [this, explosion] {
+			auto winSize = CCDirector::get()->getWinSize();
+			auto words = addText(
+				m_content, "Shield Explosion!", "goldFont.fnt", { winSize.width / 2, winSize.height / 2 + 84 }, 240, .8f
+			);
+			words->setZOrder(12);
+			words->runAction(CCFadeOut::create(.8f));
+			playSound("explode_11.ogg");
+			for (auto& hit : explosion) this->showDamage(hit, { 150, 205, 255 });
+		});
+		float longest = 0;
+		for (auto& hit : explosion) longest = std::max(longest, wait(hit));
+		time += longest;
 	}
 	if (!turn.blast.empty()) {
 		later(time, [this, blast = turn.blast] {
@@ -675,8 +695,16 @@ void BattleLayer::showHit(int slot, rules::Hit hit, bool again) {
 	flying->runAction(CCRotateBy::create(.3f, 360));
 	flying->runAction(CCSequence::create(
 		CCEaseIn::create(CCMoveTo::create(.3f, target), 2),
-		CallFuncExt::create([this, hit, target, flying] {
+		CallFuncExt::create([this, slot, hit, target, flying] {
 			flying->setVisible(false);
+			if (hit.paid > 0) {
+				// Priced Attacks, above the fighter that attacked.
+				auto words = addText(m_content, fmt::format("+{} Pack Score", battle::bigText(hit.paid)), "bigFont.fnt", fighterPosition(slot) + CCPoint { 0, 24 }, 110, .45f);
+				words->setZOrder(12);
+				words->setColor({ 255, 215, 70 });
+				words->runAction(CCMoveBy::create(.6f, { 0, 16 }));
+				words->runAction(CCFadeOut::create(.8f));
+			}
 			if (hit.broke && hit.left > 0) {
 				auto words = addText(m_content, "Shield broken!", "goldFont.fnt", target + CCPoint { 0, 62 }, 140, .6f);
 				words->setZOrder(12);

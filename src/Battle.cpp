@@ -42,6 +42,9 @@ rules::Battle& battle::current() {
 		found.shields.resize(found.health.size(), false);
 		for (int weak : mod->getSavedValue<std::vector<int>>("battle-weak")) found.weak.push_back(weak != 0);
 		found.weak.resize(found.health.size(), false);
+		for (int gold : mod->getSavedValue<std::vector<int>>("battle-gold")) found.gold.push_back(gold != 0);
+		found.gold.resize(found.health.size(), false);
+		found.levelAttacks = mod->getSavedValue<int>("battle-level-attacks");
 		found.shieldHits = mod->getSavedValue<std::vector<int>>("battle-shield-hits");
 		found.shieldHits.resize(found.health.size(), 0);
 		found.overkill = mod->getSavedValue<double>("battle-overkill");
@@ -79,6 +82,8 @@ void battle::save() {
 	mod->setSavedValue("battle-equipped", numbers(now.equipped));
 	mod->setSavedValue("battle-shields", numbers(now.shields));
 	mod->setSavedValue("battle-weak", numbers(now.weak));
+	mod->setSavedValue("battle-gold", numbers(now.gold));
+	mod->setSavedValue("battle-level-attacks", now.levelAttacks);
 	mod->setSavedValue("battle-shield-hits", now.shieldHits);
 	mod->setSavedValue("battle-overkill", now.overkill);
 	mod->setSavedValue("battle-next-overkill", now.nextOverkill);
@@ -208,7 +213,11 @@ rules::Turn battle::attack(int slot, int monster) {
 	auto turn = rules::attack(current(), slot, monster, damage(slot), teamCount());
 	if (!turn.happened()) return turn;
 	for (auto hits : { &turn.overkill, &turn.hits, &turn.blast }) {
-		for (auto& hit : *hits) if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score, times);
+		for (auto& hit : *hits) {
+			if (hit.score > 0) hit.score = bonus::earnFromBattle(hit.score, times);
+			for (auto& other : hit.explosion) if (other.score > 0) other.score = bonus::earnFromBattle(other.score, times);
+			if (hit.paid > 0) packs::addScore(hit.paid); // Priced Attacks don't get any bonuses
+		}
 	}
 	if (turn.won) {
 		turn.reward = bonus::earnFromBattle(turn.reward, times);
@@ -241,9 +250,9 @@ const char* battle::gemName(rules::Gem gem) {
 std::string battle::gemAbout(rules::Gem gem) {
 	auto percent = [](double part) { return packs::text(part * 100); };
 	switch (gem) {
-		case rules::Gem::Red: return fmt::format("Every other turn\ndoes x{} damage", packs::text(rules::RED_TIMES));
-		case rules::Gem::Blue: return fmt::format("{}% of each turn's\ndamage hits everyone", percent(rules::BLUE_PART));
-		case rules::Gem::Green: return fmt::format("{}% chance to\nattack again", percent(rules::GREEN_CHANCE));
+		case rules::Gem::Red: return fmt::format("Every other turn\ndoes x{} damage", packs::text(current().redTimes()));
+		case rules::Gem::Blue: return fmt::format("{}% of each turn's\ndamage hits everyone", percent(current().bluePart()));
+		case rules::Gem::Green: return fmt::format("{}% chance to\nattack again", percent(current().greenChance()));
 		default: return "1 more fighter\non your team";
 	}
 }

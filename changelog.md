@@ -1,3 +1,12 @@
+# v1.38.0
+
+- 9 new skills in the Skill Tree!
+- After Critical Hits: Warm Up (each attack in a level does 5% more, up to +50%) and Boss Slayer (25% more damage to bosses).
+- After Fewer Shields: Super Weak (weak monsters take 50% more damage) and Shield Explosion (a breaking shield takes 10% of everyone else's HP).
+- After x2 Pack Score: Boss Bounty (bosses give 2.5x Pack Score) and Treasure Monsters (10% of monsters are gold and give 2.5x).
+- In between the outside ones, for 2 Skill Points each: Gem Power (stronger gems), Bloodshot (2.5x overkill damage) and Priced Attacks (Pack Score for your damage).
+- The Skill Tree is bigger now, so scroll to zoom in!
+
 # v1.37.0
 
 - 3 new skills in the Skill Tree! They cost 2 Skill Points each, and you need the skills on both sides first.
