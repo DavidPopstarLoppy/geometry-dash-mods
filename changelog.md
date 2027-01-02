@@ -1,3 +1,7 @@
+# v1.5.5
+
+- New info button next to the Rated Unrateds title! It says how the levels get rated.
+
 # v1.5.4
 
 - The info button is next to the Layouts button in the menu now.
