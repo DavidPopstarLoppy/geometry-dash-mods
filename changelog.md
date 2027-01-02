@@ -1,3 +1,7 @@
+# v1.5.6
+
+- When the real game rates a level, it comes off the Rated Unrateds list by itself.
+
 # v1.5.5
 
 - New info button next to the Rated Unrateds title! It says how the levels get rated.

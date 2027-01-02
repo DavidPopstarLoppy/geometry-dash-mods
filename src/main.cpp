@@ -155,6 +155,7 @@ class $modify(RULevelInfoLayer, LevelInfoLayer) {
 		this->removeChildByID("layout"_spr);
 		if (!m_fields->normalFace) m_fields->normalFace = m_difficultySprite->displayFrame();
 
+		if (m_level->m_stars.value() > 0) ratings::takeOff({ m_level->m_levelID.value() });
 		auto rating = ratingOf(m_level);
 		if (!rating) return;
 		faces::dress(this, m_difficultySprite, *rating, GJDifficultyName::Long);
@@ -371,7 +372,10 @@ class $modify(RUProfilePage, ProfilePage) {
 
 class UpdateTimer : public CCObject {
 public:
-	void tick(float) { ratings::download(); }
+	void tick(float) {
+		ratings::download();
+		ratings::checkForRated();
+	}
 };
 
 class $modify(RUMenuLayer, MenuLayer) {
@@ -379,6 +383,7 @@ class $modify(RUMenuLayer, MenuLayer) {
 		// Before the menu opens, because Pack Opener and Deserved Stars look at these when it does.
 		ratings::tellOthers();
 		if (!MenuLayer::init()) return false;
+		ratings::checkForRated();
 		static UpdateTimer* timer = nullptr;
 		if (!timer) {
 			timer = new UpdateTimer(); // stays until the game closes, on every screen

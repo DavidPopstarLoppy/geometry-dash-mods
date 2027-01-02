@@ -1,6 +1,6 @@
 # Rated Unrateds
 
-Some great levels never get rated. This mod has a list of unrated levels that DavidPopstarLoppy rated!
+Some great levels never get rated. This mod has a list of unrated levels that DavidPopstarLoppy rated! If the real game rates one later, it comes off the list.
 
 Beat a Rated Unrated to get **Sparks**, or **Bolts** if it's a platformer. Find them all with the Rated Unrateds button in the create menu. It has Recent, Likes and Downloads tabs, a Layouts button, a search bar and filters.
 
