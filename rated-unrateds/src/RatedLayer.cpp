@@ -169,8 +169,13 @@ void RatedLayer::loadLevelsFinished(CCArray* levels, const char*) {
 	auto now = std::time(nullptr);
 	// Levels that don't come back were deleted, so they stay empty.
 	for (int id : m_asking) loaded()[id] = { nullptr, now };
-	for (auto level : CCArrayExt<GJGameLevel*>(levels)) loaded()[level->m_levelID.value()] = { level, now };
+	std::vector<int> rated;
+	for (auto level : CCArrayExt<GJGameLevel*>(levels)) {
+		loaded()[level->m_levelID.value()] = { level, now };
+		if (level->m_stars.value() > 0) rated.push_back(level->m_levelID.value());
+	}
 	m_asking.clear();
+	ratings::takeOff(rated);
 	this->refresh();
 	// Ask for the rest next frame, so this list can't be mistaken for the next one.
 	Loader::get()->queueInMainThread([self = Ref(this)] {

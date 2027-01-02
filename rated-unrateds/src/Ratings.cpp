@@ -4,6 +4,7 @@
 #include <matjson/std.hpp>
 #define USER_DATA_API_EVENTS
 #include <hiimjasmine00.user_data_api/UserDataAPI.hpp>
+#include <ctime>
 #include <optional>
 #include <string_view>
 
@@ -154,6 +155,74 @@ void ratings::unrate(int levelID) {
 	if (!canRate()) return;
 	std::erase_if(list().levels, [&](auto& rating) { return rating.id == levelID; });
 	save();
+}
+
+// ---------- Levels that the game rated ----------
+
+bool ratings::takeOff(const std::vector<int>& levelIDs) {
+	std::vector<std::string> names;
+	std::erase_if(list().levels, [&](auto& rating) {
+		if (std::ranges::find(levelIDs, rating.id) == levelIDs.end()) return false;
+		names.push_back(rating.name);
+		return true;
+	});
+	if (names.empty()) return false;
+	log::info("The game rated these, so they're off the list: {}", fmt::join(names, ", "));
+	if (!canRate()) {
+		tellOthers(); // everyone else gets the new list from GitHub soon
+		return true;
+	}
+	save();
+	auto words = names.size() == 1 ? fmt::format("{} got rated, so it's off your list!", names[0])
+		: fmt::format("{} levels got rated, so they're off your list!", names.size());
+	Notification::create(words, NotificationIcon::Success, 3.f)->show();
+	return true;
+}
+
+// The levels in the server's answer that have stars (or moons). They look like
+// "1:level ID:2:name:18:stars|1:level ID:..." and then a # with other things after it.
+static std::vector<int> ratedIn(const std::string& answer) {
+	std::vector<int> ids;
+	for (auto& level : utils::string::split(answer.substr(0, answer.find('#')), "|")) {
+		auto parts = utils::string::split(level, ":");
+		int id = 0, stars = 0;
+		for (size_t i = 0; i + 1 < parts.size(); i += 2) {
+			if (parts[i] == "1") id = numFromString<int>(parts[i + 1]).unwrapOr(0);
+			if (parts[i] == "18") stars = numFromString<int>(parts[i + 1]).unwrapOr(0);
+		}
+		if (id > 0 && stars > 0) ids.push_back(id);
+	}
+	return ids;
+}
+
+// Asks about 50 levels, and then the next 50.
+static void askAbout(std::vector<int> ids) {
+	if (ids.empty()) return;
+	size_t amount = std::min<size_t>(ids.size(), 50);
+	std::vector<int> some(ids.begin(), ids.begin() + amount);
+	ids.erase(ids.begin(), ids.begin() + amount);
+	// This is how the game gets the levels in a level list.
+	auto request = web::WebRequest().timeout(asp::Duration::fromSecs(20)).userAgent("")
+		.bodyString(fmt::format("secret=Wmfd2893gb7&type=26&str={}", fmt::join(some, ",")))
+		.header("Content-Type", "application/x-www-form-urlencoded");
+	async::spawn(request.post("https://www.boomlings.com/database/getGJLevels21.php"), [ids = std::move(ids)](web::WebResponse response) {
+		if (!response.ok()) {
+			log::warn("Couldn't check if any levels got rated ({})", response.code());
+			return;
+		}
+		if (ratings::takeOff(ratedIn(response.string().unwrapOr(""))) && s_updated) s_updated();
+		askAbout(ids);
+	});
+}
+
+void ratings::checkForRated() {
+	static std::time_t last = 0;
+	auto now = std::time(nullptr);
+	if (!canRate() || now - last < CHECK_SECONDS) return;
+	last = now;
+	std::vector<int> ids;
+	for (auto& rating : all()) ids.push_back(rating.id);
+	askAbout(std::move(ids));
 }
 
 // ---------- Sparks and Bolts ----------

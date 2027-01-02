@@ -32,6 +32,7 @@ namespace ratings {
 	constexpr std::array<const char*, 5> GLOWS = { "Rated", "Featured", "Epic", "Legendary", "Mythic" };
 	constexpr int MOST_SPARKS = 9; // for levels that aren't demons
 	constexpr int UPDATE_SECONDS = 300;
+	constexpr int CHECK_SECONDS = 1800; // how often to look for levels that the game rated
 
 	// What a rating looks like.
 	struct Look {
@@ -56,6 +57,12 @@ namespace ratings {
 	const Rating* find(int levelID);
 	void rate(GJGameLevel* level, const Look& look, int sparks);
 	void unrate(int levelID);
+
+	// Takes levels off the list, because the real game rated them. It's fine if they aren't on it.
+	// When the owner's game does this, the new list gets shared with everyone.
+	bool takeOff(const std::vector<int>& levelIDs);
+	// Asks the game's server if any levels on the list got rated. Only the owner's game does this.
+	void checkForRated();
 
 	bool isBeaten(int levelID);
 	int total(bool bolts);
