@@ -43,7 +43,7 @@ static const std::array<SkillInfo, rules::SKILL_COUNT> SKILLS = {{
 	{ Skill::WeakerShields, "Weaker Shields", "<cg>9 hits</c> or <cg>3 critical hits</c> break a monster's <cb>shield</c>. Blocked hits count too!", 150, 150, 3, 5, { -30, 8 }, 1 },
 	{ Skill::SkilledMethods, "Skilled Methods", "You get extra Skill Points every <cy>25 battle levels</c>: <cg>1</c> at level 25, <cg>2</c> at level 50, <cg>3</c> at level 75 and so on. You also get the ones from levels you already beat!", -90, 150, 5, 4 },
 	{ Skill::Overkill, "Overkill", "If an attack does more damage than a monster needs, the <cg>extra damage</c> hits a <cy>random monster</c> in the next level. Shields can't block it!", 30, 150, 4, 3, { 30, 8 }, 0 },
-	{ Skill::WarmUp, "Warm Up", "Each attack in a level does <cg>5%</c> more damage than the one before it, up to <cg>+50%</c>. It starts over in the next level.", 118.4f, 210.3f, 3 },
+	{ Skill::WarmUp, "Warm Up", "Each attack in a level does <cg>5%</c> more damage than the one before it, up to <cg>x2</c>. It starts over in the next level.", 118.4f, 210.3f, 3 },
 	{ Skill::BossSlayer, "Boss Slayer", "Your fighters do <cg>25%</c> more damage on <cr>boss levels</c> (10, 20, 30...).", 61.6f, 210.3f, 3 },
 	{ Skill::SuperWeak, "Super Weak", "<cp>Weak</c> monsters take <cg>50%</c> more damage instead of 33%.", 238.4f, 210.3f, 5, -1, { -10, -31 }, 0 },
 	{ Skill::ShieldExplosion, "Shield Explosion", "When a <cb>shield</c> breaks, all the other monsters lose <cg>10%</c> of their full HP.", 181.6f, 210.3f, 5, -1, { 11, 46 } },

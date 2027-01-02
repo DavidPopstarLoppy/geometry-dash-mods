@@ -1,3 +1,7 @@
+# v1.38.1
+
+- Warm Up goes up to x2 damage now, instead of +50%!
+
 # v1.38.0
 
 - 9 new skills in the Skill Tree!
