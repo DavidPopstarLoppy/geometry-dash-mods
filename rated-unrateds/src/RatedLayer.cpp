@@ -9,6 +9,16 @@ static constexpr int PER_PAGE = 10;
 static constexpr size_t ASK_FOR = 50; // how many levels to ask the server for at once
 static constexpr float LIST_WIDTH = 356;
 
+// TRY THIS: change what it says when you click the info button next to "Rated Unrateds"!
+static constexpr const char* HOW_I_RATE =
+	"Here's how I \"rate\" the levels:\n\n"
+	"I rate generously, so a level that RobTop might see as not rate-worthy, I would, so I would rate it.\n\n"
+	"Unlike RobTop, I won't make every single level in the whole entire world <cy>featured</c> like he does for some reason, only ones I think deserve to be better than just rated.\n\n"
+	"For <co>epics</c>, I just find an amazing level, but it's not quite legendary.\n\n"
+	"But for <cp>legendaries</c>, I make sure they are objectively AMAZING levels. Also, no other level is better, but it's not the best level in the world.\n\n"
+	"But <cj>mythics</c> are the BEST RATING IN THE WORLD, so those are VERY special, and I will only give a few ever, probably.\n\n"
+	"But even if your level doesn't get rated by RobTop or me and it's just a <cg>layout</c>, there's a whole tab for that!";
+
 // What the server said about each level. This stays for a few minutes, so going back is fast.
 struct Loaded {
 	Ref<GJGameLevel> level; // nothing if the server doesn't have it anymore
@@ -85,6 +95,15 @@ bool RatedLayer::init() {
 	});
 	info->setPosition({ 24, 24 });
 	menu->addChild(info);
+
+	// How the levels get rated, right next to the title. It's long, so you can scroll it.
+	auto howPicture = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
+	howPicture->setScale(.7f);
+	auto how = CCMenuItemExt::createSpriteExtra(howPicture, [](auto) {
+		FLAlertLayer::create(nullptr, "How I Rate", HOW_I_RATE, "OK", nullptr, 400, true, 200, 1)->show();
+	});
+	how->setPosition(title->getPosition() + CCPoint { title->getScaledContentSize().width / 2 + 14, 1 });
+	menu->addChild(how);
 
 	auto reload = CCMenuItemExt::createSpriteExtra(CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png"), [this](auto) {
 		if (!m_asking.empty()) return;
